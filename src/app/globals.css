@@ -1,26 +1,254 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Brand Tokens: Primary Petroleum Teal #288596 */
+  --primary: #288596;
+  --primary-dark: #1e6b7a;
+  --primary-light: #f0f8f9;
+  --primary-tint: #f8fafb;
+  --primary-foreground: #ffffff;
+
+  /* Deep Navy / Petroleum from kfr.sa */
+  --navy: #0a2c3d;             /* Used for titles, headings, and bold elements in kfr.sa */
+  --navy-dark: #071e2a;
+
+  /* Logo Gold / Bronze from kfr.sa SVG */
+  --bronze: #837c50;           /* Exact SVG text color */
+  --bronze-dark: #655f3c;
+  --bronze-light: #f7f6f0;
+
+  /* Neutrals & Surfaces from kfr.sa */
   --background: #ffffff;
-  --foreground: #171717;
+  --surface: #eff7f8;          /* rgb(239, 247, 248) */
+  --surface-alt: #f5f7f9;
+  --foreground: #212529;       /* Charcoal body text from kfr.sa */
+  --muted-foreground: #5c727d; /* Slate text from kfr.sa */
+  --border: #d8e6e8;           /* Subtle cool teal border */
+  --muted: #eff7f8;
+
+  /* Functional Semantics */
+  --destructive: #dc2626;
+  --success: #16a34a;
+  --warning: #d97706;
+
+  /* Strict 4px radius */
+  --radius: 0.25rem;
+
+  /* Shadcn Semantic Mapping */
+  --card: #ffffff;
+  --card-foreground: #212529;
+  --popover: #ffffff;
+  --popover-foreground: #212529;
+  --secondary: #eff7f8;
+  --secondary-foreground: #0a2c3d;
+  --accent: #eff7f8;
+  --accent-foreground: #389da8;
+  --input: #d8e6e8;
+  --ring: #389da8;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #212529;
+  --sidebar-primary: #389da8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eff7f8;
+  --sidebar-accent-foreground: #0a2c3d;
+  --sidebar-border: #d8e6e8;
+  --sidebar-ring: #389da8;
 }
 
 @theme inline {
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-light: var(--primary-light);
+  --color-primary-tint: var(--primary-tint);
+
+  --color-navy: var(--navy);
+  --color-navy-dark: var(--navy-dark);
+
+  --color-bronze: var(--bronze);
+  --color-bronze-dark: var(--bronze-dark);
+  --color-bronze-light: var(--bronze-light);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+
+  --font-bigvesta: 'BigVesta', var(--font-bigvesta), sans-serif;
+  --font-heading: 'BigVesta', var(--font-bigvesta), sans-serif;
+  --font-sans: 'BigVesta', var(--font-bigvesta), sans-serif;
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.dark {
+  --background: #07161d;
+  --foreground: #f1fdff;
+  --surface: #0a232e;
+  --surface-alt: #0e2d3b;
+  --card: #0a232e;
+  --card-foreground: #f1fdff;
+  --popover: #0a232e;
+  --popover-foreground: #f1fdff;
+
+  --primary: #389da8;
+  --primary-dark: #2c818b;
+  --primary-light: #0d323e;
+  --primary-foreground: #ffffff;
+
+  --navy: #e0f2f5;
+  --navy-dark: #b8e0e6;
+
+  --secondary: #0d323e;
+  --secondary-foreground: #d6c7b2;
+  --muted: #0d323e;
+  --muted-foreground: #8aa1ac;
+  --accent: #0d323e;
+  --accent-foreground: #389da8;
+
+  --destructive: #ef4444;
+  --border: #1a3c4a;
+  --input: #1a3c4a;
+  --ring: #389da8;
+
+  --sidebar: #07161d;
+  --sidebar-foreground: #f1fdff;
+  --sidebar-primary: #389da8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0d323e;
+  --sidebar-accent-foreground: #e0f2f5;
+  --sidebar-border: #1a3c4a;
+  --sidebar-ring: #389da8;
+}
+
+@font-face {
+  font-family: 'BigVesta';
+  src: url('/fonts/BigVesta-Arabic-Regular.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Base styles and fonts */
+* {
+  border-color: var(--border);
+}
+
+html:not([lang="en"]),
+html:not([lang="en"]) body,
+html:not([lang="en"]) h1,
+html:not([lang="en"]) h2,
+html:not([lang="en"]) h3,
+html:not([lang="en"]) h4,
+html:not([lang="en"]) h5,
+html:not([lang="en"]) h6,
+html:not([lang="en"]) button,
+html:not([lang="en"]) input,
+html:not([lang="en"]) select,
+html:not([lang="en"]) textarea,
+html:not([lang="en"]) a,
+html:not([lang="en"]) p,
+html:not([lang="en"]) span {
+  font-family: 'BigVesta', var(--font-bigvesta), sans-serif !important;
+}
+
+html[lang="en"],
+html[lang="en"] body,
+html[lang="en"] h1,
+html[lang="en"] h2,
+html[lang="en"] h3,
+html[lang="en"] h4,
+html[lang="en"] h5,
+html[lang="en"] h6,
+html[lang="en"] button,
+html[lang="en"] input,
+html[lang="en"] select,
+html[lang="en"] textarea,
+html[lang="en"] a,
+html[lang="en"] p,
+html[lang="en"] span {
+  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
+
+/* Input focus matching kfr.sa style.css (border: 1px solid rgb(56, 157, 168) !important) */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 1px var(--primary) !important;
+}
+
+/* Strict overlay shadows only */
+.shadow-overlay {
+  box-shadow: 0 1px 3px rgba(10, 44, 61, 0.08);
+}
+
+/* Transitions */
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, opacity, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Seamless Continuous Marquee for Partners Strip */
+@keyframes partnersMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-1024px);
+  }
+}
+
+.animate-partners-marquee {
+  display: flex;
+  width: max-content;
+  animation: partnersMarquee 28s linear infinite;
 }

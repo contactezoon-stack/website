@@ -1,0 +1,292 @@
+"use client";
+
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useTranslation } from "@/i18n/context";
+import {
+  ShieldCheck,
+  Phone,
+  MapPin,
+  Clock,
+  CheckCircle2,
+  MessageCircle,
+  Mail,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+} from "lucide-react";
+
+export function Footer() {
+  const { t, locale, direction } = useTranslation();
+  const ChevronIcon = direction === "rtl" ? ChevronLeft : ChevronRight;
+
+  return (
+    <footer className="w-full mt-auto border-t border-[#e8edf0] bg-[#f8fafb] text-[#212529]" dir={direction}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16">
+        {/* Top Header with Brand and Social */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-10 border-b border-[#e8edf0]">
+          <div className="flex items-center gap-3.5">
+            <div className="relative w-12 h-12 flex items-center justify-center shrink-0 p-1 bg-white rounded-xl border border-[#e8edf0] shadow-2xs">
+              <Image
+                src="/logo.svg"
+                alt={t.common.brandName}
+                width={44}
+                height={44}
+                className="object-contain"
+              />
+            </div>
+            <div>
+              <div className="font-extrabold text-xl text-[#0a2c3d]">
+                {t.common.brandName}
+              </div>
+              <div className="text-[10px] font-mono text-[#837c50] uppercase tracking-wider font-bold">
+                {t.common.brandSubtitle}
+              </div>
+            </div>
+          </div>
+
+          {/* Social Links */}
+          <div className="flex items-center gap-2.5">
+            <a
+              href="https://x.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X (Twitter)"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+            >
+              𝕏
+            </a>
+            <a
+              href="https://www.instagram.com/with.kafaa/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram @with.kafaa"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+            >
+              IG
+            </a>
+            <a
+              href="https://tiktok.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+            >
+              TT
+            </a>
+            <a
+              href="https://snapchat.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Snapchat"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+            >
+              SC
+            </a>
+          </div>
+        </div>
+
+        {/* 4 Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pt-10">
+          {/* Col 1: About & Licensing */}
+          <div className="space-y-4">
+            <p className="text-xs text-[#5c727d] leading-relaxed">
+              {t.common.aboutText}
+            </p>
+
+            <ul className="space-y-2 text-xs text-[#5c727d]">
+              <li className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#288596] shrink-0" />
+                <span>
+                  {t.common.musanedLicense}: <strong>{t.common.licenseNumber}</strong>
+                </span>
+              </li>
+              <li className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#837c50] shrink-0" />
+                <span>{t.common.ministrySupervision}</span>
+              </li>
+            </ul>
+
+            <div className="flex items-center gap-3 pt-2">
+              <a
+                href="https://musaned.com.sa"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#e8edf0] hover:border-[#288596] text-[11px] font-bold text-[#288596] shadow-2xs transition-colors"
+              >
+                <span>{t.nav.musanedInitiative}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+
+          {/* Col 2: Policy & Legal Notice */}
+          <div className="space-y-3.5 text-xs">
+            <h4 className="font-extrabold text-[#0a2c3d] uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] pb-2">
+              {locale === "en" ? "Service Guarantees" : "سياسات وضمانات الخدمة"}
+            </h4>
+            <ul className="space-y-2.5 text-[#5c727d]">
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <span>{locale === "en" ? "Domestic recruitment under official work visas only" : "استقدام عمالة منزلية بتأشيرة عمل رسمية فقط"}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <span>{locale === "en" ? "100% certified Musaned electronic contracts" : "عقود موثقة عبر منصة مساند الحكومية المعتمدة"}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <span>{locale === "en" ? "Comprehensive certified GCC Wafid medical clearances" : "فحص طبي معتمد Wafid وخلو تام من الأمراض"}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <span>{locale === "en" ? "Official 90-day warranty according to Ministry regulations" : "ضمان استبدال نظامي لمدة 90 يوماً"}</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 3: Quick Links */}
+          <div className="space-y-3.5 text-xs">
+            <h4 className="font-extrabold text-[#0a2c3d] uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] pb-2">
+              {locale === "en" ? "Quick Navigation" : "الوصول السريع"}
+            </h4>
+            <ul className="space-y-2.5 text-[#5c727d]">
+              <li>
+                <Link
+                  href="/workers"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.chooseWorker}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/track"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.trackOrder}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#requirements"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.documents}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#steps"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.officialSteps}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="#faq"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.faq}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/agency/upload-cv"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.agencyPortal}</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 4: Contact & Office */}
+          <div className="space-y-3.5 text-xs">
+            <h4 className="font-extrabold text-[#0a2c3d] uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] pb-2">
+              {locale === "en" ? "Contact & HQ" : "التواصل والمقر"}
+            </h4>
+            <div className="space-y-3 text-[#5c727d]">
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-[#288596] shrink-0" />
+                <div className="font-mono text-[#0a2c3d] text-xs font-bold">
+                  <a
+                    href="tel:0163637171"
+                    className="hover:text-[#288596]"
+                    dir="ltr"
+                  >
+                    0163637171
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
+                <div className="font-mono text-[#0a2c3d] text-xs font-bold">
+                  <a
+                    href="https://api.whatsapp.com/send?phone=966532986666"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#288596]"
+                    dir="ltr"
+                  >
+                    0532986666
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs">
+                <Mail className="w-4 h-4 text-[#288596] shrink-0" />
+                <a
+                  href="mailto:info@kfr.sa"
+                  className="text-[#0a2c3d] hover:text-[#288596] font-mono font-medium transition-colors"
+                >
+                  info@kfr.sa
+                </a>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-[#288596] shrink-0 mt-0.5" />
+                <a
+                  href="https://maps.google.com/?cid=7474591436681583481"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="leading-snug hover:text-[#288596] transition-colors"
+                >
+                  {t.home.contact.address}
+                </a>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1 border-t border-[#e8edf0]">
+                <Clock className="w-4 h-4 text-[#837c50] shrink-0" />
+                <span>{t.home.contact.hours}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Bar */}
+      <div className="bg-[#f0f4f6] text-[#5c727d] py-4 px-4 sm:px-8 border-t border-[#e8edf0]">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div>
+            {locale === "en"
+              ? `All rights reserved © ${new Date().getFullYear()} ${t.common.brandName} • Musaned License No. ${t.common.licenseNumber}`
+              : `جميع الحقوق محفوظة © ${new Date().getFullYear()} ${t.common.brandName} • ترخيص مساند رقم ${t.common.licenseNumber}`}
+          </div>
+
+          <div>{t.common.ministrySupervision}</div>
+        </div>
+      </div>
+    </footer>
+  );
+}
