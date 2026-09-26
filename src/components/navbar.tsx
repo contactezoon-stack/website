@@ -139,13 +139,7 @@ export function Navbar() {
               </button>
 
               {servicesOpen && (
-                <div className={`absolute top-full ${locale === "ar" ? "right-0" : "left-0"} w-48 bg-white text-[#212529] border border-[#e8edf0] rounded-xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150`}>
-                  <Link
-                    href="/workers"
-                    className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors"
-                  >
-                    {t.nav.orderWorker}
-                  </Link>
+                <div className={`absolute top-full ${locale === "ar" ? "right-0" : "left-0"} w-52 bg-white text-[#212529] border border-[#e8edf0] rounded-xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150`}>
                   <Link
                     href="/workers"
                     className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors"
@@ -154,7 +148,7 @@ export function Navbar() {
                   </Link>
                   <Link
                     href="/track"
-                    className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors"
+                    className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors border-t border-slate-100"
                   >
                     {t.nav.trackOrder}
                   </Link>
@@ -179,13 +173,13 @@ export function Navbar() {
               {journeyOpen && (
                 <div className={`absolute top-full ${locale === "ar" ? "right-0" : "left-0"} w-48 bg-white text-[#212529] border border-[#e8edf0] rounded-xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150`}>
                   <Link
-                    href="#steps"
+                    href="/procedures"
                     className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors"
                   >
                     {t.nav.officialSteps}
                   </Link>
                   <Link
-                    href="#requirements"
+                    href="/requirements"
                     className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors"
                   >
                     {t.nav.documents}
@@ -199,7 +193,7 @@ export function Navbar() {
                     {t.nav.musanedInitiative}
                   </Link>
                   <Link
-                    href="#faq"
+                    href="/procedures#faq"
                     className="block px-4 py-2 text-xs font-bold text-[#0a2c3d] hover:bg-[#f0f8f9] hover:text-[#288596] transition-colors border-t border-slate-100"
                   >
                     {t.nav.faq}
@@ -209,31 +203,36 @@ export function Navbar() {
             </div>
 
             <Link
-              href="#packages"
-              className="whitespace-nowrap px-2.5 xl:px-3 py-2 text-slate-700 hover:text-[#288596] hover:bg-[#f0f8f9] rounded-lg transition-all"
+              href="/packages"
+              className={`whitespace-nowrap px-2.5 xl:px-3 py-2 rounded-lg transition-all ${
+                isActive("/packages")
+                  ? "bg-[#f0f8f9] text-[#288596] shadow-2xs font-bold"
+                  : "text-slate-700 hover:text-[#288596] hover:bg-[#f0f8f9]"
+              }`}
             >
               {t.nav.packages}
             </Link>
 
             <Link
-              href="#about"
-              className="whitespace-nowrap px-2.5 xl:px-3 py-2 text-slate-700 hover:text-[#288596] hover:bg-[#f0f8f9] rounded-lg transition-all"
+              href="/about"
+              className={`whitespace-nowrap px-2.5 xl:px-3 py-2 rounded-lg transition-all ${
+                isActive("/about")
+                  ? "bg-[#f0f8f9] text-[#288596] shadow-2xs font-bold"
+                  : "text-slate-700 hover:text-[#288596] hover:bg-[#f0f8f9]"
+              }`}
             >
               {t.nav.about}
             </Link>
 
             <Link
-              href="#contact"
-              className="whitespace-nowrap px-2.5 xl:px-3 py-2 text-slate-700 hover:text-[#288596] hover:bg-[#f0f8f9] rounded-lg transition-all"
+              href="/contact"
+              className={`whitespace-nowrap px-2.5 xl:px-3 py-2 rounded-lg transition-all ${
+                isActive("/contact")
+                  ? "bg-[#f0f8f9] text-[#288596] shadow-2xs font-bold"
+                  : "text-slate-700 hover:text-[#288596] hover:bg-[#f0f8f9]"
+              }`}
             >
               {t.nav.contact}
-            </Link>
-
-            <Link
-              href="/agency/upload-cv"
-              className="whitespace-nowrap px-2.5 xl:px-3 py-2 text-slate-600 hover:text-[#288596] hover:bg-[#f0f8f9] rounded-lg transition-all"
-            >
-              {t.nav.agencyPortal}
             </Link>
           </nav>
 
@@ -281,9 +280,13 @@ export function Navbar() {
               {t.nav.home}
             </Link>
             <Link
-              href="#packages"
+              href="/packages"
               onClick={() => setMobileMenuOpen(false)}
-              className="block p-2.5 rounded-lg text-xs font-bold hover:bg-[#f0f8f9] hover:text-[#288596]"
+              className={`block p-2.5 rounded-lg text-xs font-bold ${
+                isActive("/packages")
+                  ? "bg-[#f0f8f9] text-[#288596]"
+                  : "hover:bg-[#f0f8f9] hover:text-[#288596]"
+              }`}
             >
               {t.nav.packages}
             </Link>
@@ -295,6 +298,28 @@ export function Navbar() {
               {t.nav.orderWorker}
             </Link>
             <Link
+              href="/procedures"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block p-2.5 rounded-lg text-xs font-bold ${
+                isActive("/procedures")
+                  ? "bg-[#f0f8f9] text-[#288596]"
+                  : "hover:bg-[#f0f8f9] hover:text-[#288596]"
+              }`}
+            >
+              {t.nav.officialSteps}
+            </Link>
+            <Link
+              href="/requirements"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block p-2.5 rounded-lg text-xs font-bold ${
+                isActive("/requirements")
+                  ? "bg-[#f0f8f9] text-[#288596]"
+                  : "hover:bg-[#f0f8f9] hover:text-[#288596]"
+              }`}
+            >
+              {t.nav.documents}
+            </Link>
+            <Link
               href="/track"
               onClick={() => setMobileMenuOpen(false)}
               className="block p-2.5 rounded-lg text-xs font-bold hover:bg-[#f0f8f9] hover:text-[#288596]"
@@ -302,32 +327,33 @@ export function Navbar() {
               {t.nav.track}
             </Link>
             <Link
-              href="#about"
+              href="/about"
               onClick={() => setMobileMenuOpen(false)}
-              className="block p-2.5 rounded-lg text-xs font-bold hover:bg-[#f0f8f9] hover:text-[#288596]"
+              className={`block p-2.5 rounded-lg text-xs font-bold ${
+                isActive("/about")
+                  ? "bg-[#f0f8f9] text-[#288596]"
+                  : "hover:bg-[#f0f8f9] hover:text-[#288596]"
+              }`}
             >
               {t.nav.about}
             </Link>
             <Link
-              href="#faq"
+              href="/procedures#faq"
               onClick={() => setMobileMenuOpen(false)}
               className="block p-2.5 rounded-lg text-xs font-bold hover:bg-[#f0f8f9] hover:text-[#288596]"
             >
               {t.nav.faq}
             </Link>
             <Link
-              href="#contact"
+              href="/contact"
               onClick={() => setMobileMenuOpen(false)}
-              className="block p-2.5 rounded-lg text-xs font-bold hover:bg-[#f0f8f9] hover:text-[#288596]"
+              className={`block p-2.5 rounded-lg text-xs font-bold ${
+                isActive("/contact")
+                  ? "bg-[#f0f8f9] text-[#288596]"
+                  : "hover:bg-[#f0f8f9] hover:text-[#288596]"
+              }`}
             >
               {t.nav.contact}
-            </Link>
-            <Link
-              href="/agency/upload-cv"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block p-2.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-[#f0f8f9] hover:text-[#288596]"
-            >
-              {t.nav.agencyPortal}
             </Link>
 
             <div className="pt-3 border-t border-slate-200 flex flex-col gap-2">

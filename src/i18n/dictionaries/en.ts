@@ -93,6 +93,10 @@ export const en: Dictionary = {
       feature3Title: "Official 90-Day Replacement Guarantee",
       feature3Desc: "Hassle-free replacement or refund compliant with Ministry of Human Resources bylaws.",
       btnAbout: "Learn More About Kafaa",
+      visionTitle: "Our Future Vision",
+      visionDesc: "To be the premier and most trusted recruitment choice for Saudi households by delivering seamless services combining speed, quality, and strict regulatory adherence.",
+      missionTitle: "Our Mission & Values",
+      missionDesc: "Providing qualified, vetted human talents that cater to our clients' precise household requirements under official Ministry and Musaned governance.",
     },
     services: {
       badge: "Kafaa Services",

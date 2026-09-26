@@ -119,42 +119,52 @@ export function HomeAbout() {
           </div>
         </div>
 
-        {/* 3 Feature Cards in a row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16 pt-12 border-t border-[#e8edf0]">
-          <div className="bg-[#fbfcfc] hover:bg-white border border-[#e8edf0] hover:border-[#288596] rounded-2xl p-6 transition-all duration-300 shadow-2xs hover:shadow-[0_8px_30px_rgba(40,133,150,0.08)] hover:-translate-y-1">
-            <div className="w-12 h-12 rounded-xl bg-[#f0f8f9] flex items-center justify-center text-[#288596] mb-4">
-              <Headphones className="w-6 h-6" />
-            </div>
-            <h3 className="font-extrabold text-base text-[#0a2c3d] mb-2">
-              {t.home.about.feature1Title}
-            </h3>
-            <p className="text-xs text-[#5c727d] leading-relaxed">
-              {t.home.about.feature1Desc}
-            </p>
-          </div>
+        {/* 4 Official Achievement Metrics in a Sleek Integrated Box */}
+        <div className="mt-14 pt-10 border-t border-[#e8edf0]">
+          <div className="bg-[#f8fafb] border border-[#e8edf0] rounded-2xl p-6 sm:p-8 shadow-2xs">
+            <div className={`grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x ${direction === "rtl" ? "md:divide-x-reverse" : ""} divide-[#e8edf0]`}>
+              
+              {/* Stat 1: 1,850+ */}
+              <div className="pt-3 md:pt-0">
+                <div className="font-mono text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] tracking-tight">
+                  1,850+
+                </div>
+                <p className="text-xs text-[#5c727d] font-bold mt-1.5">
+                  {t.home.stats.stat1}
+                </p>
+              </div>
 
-          <div className="bg-[#fbfcfc] hover:bg-white border border-[#e8edf0] hover:border-[#288596] rounded-2xl p-6 transition-all duration-300 shadow-2xs hover:shadow-[0_8px_30px_rgba(40,133,150,0.08)] hover:-translate-y-1">
-            <div className="w-12 h-12 rounded-xl bg-[#f0f8f9] flex items-center justify-center text-[#288596] mb-4">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <h3 className="font-extrabold text-base text-[#0a2c3d] mb-2">
-              {t.home.about.feature2Title}
-            </h3>
-            <p className="text-xs text-[#5c727d] leading-relaxed">
-              {t.home.about.feature2Desc}
-            </p>
-          </div>
+              {/* Stat 2: 98.4% */}
+              <div className="pt-3 md:pt-0">
+                <div className="font-mono text-2xl sm:text-3xl lg:text-4xl font-black text-[#288596] tracking-tight">
+                  98.4%
+                </div>
+                <p className="text-xs text-[#5c727d] font-bold mt-1.5">
+                  {t.home.stats.stat2}
+                </p>
+              </div>
 
-          <div className="bg-[#fbfcfc] hover:bg-white border border-[#e8edf0] hover:border-[#288596] rounded-2xl p-6 transition-all duration-300 shadow-2xs hover:shadow-[0_8px_30px_rgba(40,133,150,0.08)] hover:-translate-y-1">
-            <div className="w-12 h-12 rounded-xl bg-[#f0f8f9] flex items-center justify-center text-[#288596] mb-4">
-              <RefreshCw className="w-6 h-6" />
+              {/* Stat 3: 90 Days */}
+              <div className="pt-3 md:pt-0">
+                <div className="font-mono text-2xl sm:text-3xl lg:text-4xl font-black text-[#837c50] tracking-tight">
+                  90 <span className="text-xs font-bold font-sans text-slate-500">{locale === "en" ? "Days" : "يوماً"}</span>
+                </div>
+                <p className="text-xs text-[#5c727d] font-bold mt-1.5">
+                  {t.home.stats.stat3}
+                </p>
+              </div>
+
+              {/* Stat 4: 100% */}
+              <div className="pt-3 md:pt-0">
+                <div className="font-mono text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] tracking-tight">
+                  100%
+                </div>
+                <p className="text-xs text-[#5c727d] font-bold mt-1.5">
+                  {t.home.stats.stat4}
+                </p>
+              </div>
+
             </div>
-            <h3 className="font-extrabold text-base text-[#0a2c3d] mb-2">
-              {t.home.about.feature3Title}
-            </h3>
-            <p className="text-xs text-[#5c727d] leading-relaxed">
-              {t.home.about.feature3Desc}
-            </p>
           </div>
         </div>
       </div>

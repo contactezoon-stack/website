@@ -1,0 +1,392 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Search,
+  Filter,
+  RotateCcw,
+  X,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  Check,
+  MessageCircle,
+  Sparkles,
+} from "lucide-react";
+import { WorkerFilterState } from "@/types/worker";
+import { NATIONALITIES_LIST, PROFESSIONS_LIST, MOCK_WORKERS } from "@/data/workers-data";
+import { useTranslation } from "@/i18n/context";
+
+interface WorkersFiltersProps {
+  filters: WorkerFilterState;
+  onFilterChange: (filters: Partial<WorkerFilterState>) => void;
+  onResetFilters: () => void;
+  totalCount: number;
+  filteredCount: number;
+}
+
+export function WorkersFilters({
+  filters,
+  onFilterChange,
+  onResetFilters,
+  totalCount,
+  filteredCount,
+}: WorkersFiltersProps) {
+  const { locale } = useTranslation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const activeFiltersCount = [
+    filters.searchQuery !== "",
+    filters.nationality !== "all",
+    filters.profession !== "all",
+    filters.religion !== "all",
+    filters.experience !== "all",
+    filters.maritalStatus !== "all",
+    filters.ageRange !== "all",
+  ].filter(Boolean).length;
+
+  const isFiltered = activeFiltersCount > 0;
+
+  // Helper: get count per nationality
+  const getNationalityCount = (natId: string) => {
+    if (natId === "all") return MOCK_WORKERS.length;
+    return MOCK_WORKERS.filter((w) => w.nationality === natId).length;
+  };
+
+  // Helper: get count per profession
+  const getProfessionCount = (profId: string) => {
+    if (profId === "all") return MOCK_WORKERS.length;
+    return MOCK_WORKERS.filter((w) => w.profession === profId).length;
+  };
+
+  return (
+    <div className="w-full">
+      {/* Mobile Toggle Button */}
+      <div className="lg:hidden mb-4">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="w-full py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-[#0a2c3d] font-bold text-xs shadow-xs flex items-center justify-between transition-all"
+        >
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-[#207281]" />
+            <span>{locale === "en" ? "Filter Workers" : "تصفية وفلاتر السير الذاتية"}</span>
+            {activeFiltersCount > 0 && (
+              <span className="w-5 h-5 rounded-full bg-[#207281] text-white text-[10px] font-black flex items-center justify-center">
+                {activeFiltersCount}
+              </span>
+            )}
+          </div>
+          {mobileOpen ? (
+            <ChevronUp className="w-4 h-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          )}
+        </button>
+      </div>
+
+      {/* Main Sidebar Filter Box */}
+      <div
+        className={`${
+          mobileOpen ? "block" : "hidden"
+        } lg:block bg-white rounded-3xl border border-[#e8edf0] shadow-sm p-5 sm:p-6 sticky top-24 space-y-6`}
+      >
+        {/* Sidebar Header */}
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center font-bold">
+              <SlidersHorizontal className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm text-[#0a2c3d]">
+                {locale === "en" ? "Filter Results" : "تصفية السير الذاتية"}
+              </h3>
+              <span className="text-[10px] text-slate-400 font-bold block">
+                {locale === "en"
+                  ? `${filteredCount} of ${totalCount} CVs available`
+                  : `${filteredCount} من أصل ${totalCount} سيرة متاحة`}
+              </span>
+            </div>
+          </div>
+
+          {isFiltered && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-xl transition-colors cursor-pointer"
+              title={locale === "en" ? "Reset All" : "إعادة ضبط"}
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{locale === "en" ? "Reset" : "إلغاء"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* 1. Search Query Input */}
+        <div>
+          <label className="text-[11px] font-bold text-slate-500 block mb-1.5">
+            {locale === "en" ? "Search" : "البحث السريع"}
+          </label>
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 rtl:right-3.5 rtl:left-auto ltr:left-3.5 ltr:right-auto" />
+            <input
+              type="text"
+              value={filters.searchQuery}
+              onChange={(e) => onFilterChange({ searchQuery: e.target.value })}
+              placeholder={
+                locale === "en"
+                  ? "Code, name, skill..."
+                  : "كود السيرة، الاسم، المهارة..."
+              }
+              className="w-full rtl:pr-9 rtl:pl-8 ltr:pl-9 ltr:pr-8 py-2.5 bg-[#f8fafb] border border-slate-200/90 rounded-xl text-xs font-medium text-slate-800 focus:outline-hidden focus:border-[#207281] focus:bg-white transition-all"
+            />
+            {filters.searchQuery && (
+              <button
+                type="button"
+                onClick={() => onFilterChange({ searchQuery: "" })}
+                className="absolute top-1/2 -translate-y-1/2 rtl:left-2.5 rtl:right-auto ltr:right-2.5 ltr:left-auto text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 2. Nationality (Country) Filter */}
+        <div className="pt-4 border-t border-slate-100">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">
+            {locale === "en" ? "Country / Nationality" : "دولة الاستقدام (الجنسية)"}
+          </label>
+          <div className="space-y-1">
+            {NATIONALITIES_LIST.map((nat) => {
+              const isSelected = filters.nationality === nat.id;
+              const count = getNationalityCount(nat.id);
+              return (
+                <button
+                  key={nat.id}
+                  type="button"
+                  onClick={() => onFilterChange({ nationality: nat.id })}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-[#207281] text-white shadow-2xs font-extrabold"
+                      : "text-slate-700 hover:bg-[#f8fafb]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm">{nat.flag}</span>
+                    <span>{locale === "en" ? nat.nameEn : nat.nameAr}</span>
+                  </div>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3. Profession Filter */}
+        <div className="pt-4 border-t border-slate-100">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">
+            {locale === "en" ? "Profession" : "المهنة المطلوبة"}
+          </label>
+          <div className="space-y-1">
+            {PROFESSIONS_LIST.map((prof) => {
+              const isSelected = filters.profession === prof.id;
+              const count = getProfessionCount(prof.id);
+              return (
+                <button
+                  key={prof.id}
+                  type="button"
+                  onClick={() => onFilterChange({ profession: prof.id })}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-[#207281] text-white shadow-2xs font-extrabold"
+                      : "text-slate-700 hover:bg-[#f8fafb]"
+                  }`}
+                >
+                  <span>{locale === "en" ? prof.nameEn : prof.nameAr}</span>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. Religion Filter */}
+        <div className="pt-4 border-t border-slate-100">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+            {locale === "en" ? "Religion" : "الديانة"}
+          </label>
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] rounded-2xl border border-slate-200/80 text-xs">
+            <button
+              type="button"
+              onClick={() => onFilterChange({ religion: "all" })}
+              className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
+                filters.religion === "all"
+                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {locale === "en" ? "All" : "الكل"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange({ religion: "muslim" })}
+              className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
+                filters.religion === "muslim"
+                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {locale === "en" ? "Muslim" : "مسلمة"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange({ religion: "non_muslim" })}
+              className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
+                filters.religion === "non_muslim"
+                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {locale === "en" ? "Non-Muslim" : "غير مسلمة"}
+            </button>
+          </div>
+        </div>
+
+        {/* 5. Previous Experience Filter */}
+        <div className="pt-4 border-t border-slate-100">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+            {locale === "en" ? "Previous Experience" : "الخبرة السابقة"}
+          </label>
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] rounded-2xl border border-slate-200/80 text-xs">
+            <button
+              type="button"
+              onClick={() => onFilterChange({ experience: "all" })}
+              className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
+                filters.experience === "all"
+                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {locale === "en" ? "All" : "الكل"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange({ experience: "has_gcc_exp" })}
+              className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
+                filters.experience === "has_gcc_exp"
+                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {locale === "en" ? "GCC Exp" : "خليجية"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onFilterChange({ experience: "first_timer" })}
+              className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
+                filters.experience === "first_timer"
+                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {locale === "en" ? "New" : "جديدة"}
+            </button>
+          </div>
+        </div>
+
+        {/* 6. Age Range Filter */}
+        <div className="pt-4 border-t border-slate-100">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+            {locale === "en" ? "Age Group" : "الفئة العمرية"}
+          </label>
+          <div className="grid grid-cols-2 gap-1.5">
+            {[
+              { id: "all", labelAr: "جميع الأعمار", labelEn: "All Ages" },
+              { id: "21-29", labelAr: "21 - 29 سنة", labelEn: "21 - 29" },
+              { id: "30-39", labelAr: "30 - 39 سنة", labelEn: "30 - 39" },
+              { id: "40+", labelAr: "40+ سنة", labelEn: "40+ Years" },
+            ].map((age) => {
+              const isSelected = filters.ageRange === age.id;
+              return (
+                <button
+                  key={age.id}
+                  type="button"
+                  onClick={() => onFilterChange({ ageRange: age.id })}
+                  className={`py-2 px-2.5 rounded-xl text-center text-[11px] font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-[#207281] text-white shadow-2xs font-extrabold"
+                      : "bg-[#f8fafb] text-slate-700 hover:bg-[#eef5f6] border border-slate-200/80"
+                  }`}
+                >
+                  {locale === "en" ? age.labelEn : age.labelAr}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 7. Marital Status Filter */}
+        <div className="pt-4 border-t border-slate-100">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+            {locale === "en" ? "Marital Status" : "الحالة الاجتماعية"}
+          </label>
+          <select
+            value={filters.maritalStatus}
+            onChange={(e) => onFilterChange({ maritalStatus: e.target.value })}
+            className="w-full bg-[#f8fafb] border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-hidden focus:border-[#207281] cursor-pointer"
+          >
+            <option value="all">
+              {locale === "en" ? "All Marital Statuses" : "الكل (عزباء، متزوجة، مطلقة)"}
+            </option>
+            <option value="single">{locale === "en" ? "Single" : "عزباء"}</option>
+            <option value="married">{locale === "en" ? "Married" : "متزوجة"}</option>
+            <option value="divorced">{locale === "en" ? "Divorced" : "مطلقة"}</option>
+          </select>
+        </div>
+
+        {/* Help / Advisor Box at Bottom of Sidebar */}
+        <div className="pt-4 border-t border-slate-100">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] border border-[#207281]/20 text-center">
+            <div className="w-9 h-9 rounded-xl bg-[#207281] text-white flex items-center justify-center mx-auto mb-2 shadow-2xs">
+              <Sparkles className="w-4 h-4 text-[#ffe082]" />
+            </div>
+            <h4 className="font-extrabold text-xs text-[#0a2c3d]">
+              {locale === "en" ? "Need Help Selecting?" : "تحتاج مساعدة في الاختيار؟"}
+            </h4>
+            <p className="text-[11px] text-slate-600 mt-1 mb-3 leading-relaxed">
+              {locale === "en"
+                ? "Our advisors can help match the best CV for your family needs."
+                : "مستشارنا يساعدك باقتراح أفضل سيرة ذاتية مناسبة لاحتياج أسرتك."}
+            </p>
+            <a
+              href="https://api.whatsapp.com/send?phone=966532986666&text=السلام%20عليكم،%20أحتاج%20مساعدة%20في%20اختيار%20عاملة%20منزلية%20من%20الكتالوج"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 w-full py-2 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[11px] font-black rounded-xl shadow-xs transition-transform hover:scale-[1.02]"
+            >
+              <MessageCircle className="w-3.5 h-3.5 fill-white" />
+              <span>{locale === "en" ? "Chat with Advisor" : "استشارة فورية واتساب"}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

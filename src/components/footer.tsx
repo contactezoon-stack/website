@@ -173,7 +173,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#requirements"
+                  href="/requirements"
                   className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
                 >
                   <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
@@ -182,7 +182,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#steps"
+                  href="/procedures"
                   className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
                 >
                   <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
@@ -191,7 +191,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="#faq"
+                  href="/procedures#faq"
                   className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
                 >
                   <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
@@ -200,11 +200,20 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/agency/upload-cv"
+                  href="/about"
                   className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
                 >
                   <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
-                  <span>{t.nav.agencyPortal}</span>
+                  <span>{t.nav.about}</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/contact"
+                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                >
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <span>{t.nav.contact}</span>
                 </Link>
               </li>
             </ul>
@@ -269,6 +278,15 @@ export function Footer() {
               <div className="flex items-center gap-2 pt-1 border-t border-[#e8edf0]">
                 <Clock className="w-4 h-4 text-[#837c50] shrink-0" />
                 <span>{t.home.contact.hours}</span>
+              </div>
+
+              <div className="pt-1">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center justify-center w-full py-2 px-3 rounded-xl bg-[#288596]/10 hover:bg-[#288596] text-[#288596] hover:text-white border border-[#288596]/20 font-bold transition-all text-xs"
+                >
+                  {locale === "en" ? "Visit Contact Page & Map" : "صفحة التواصل المباشر والخريطة"}
+                </Link>
               </div>
             </div>
           </div>

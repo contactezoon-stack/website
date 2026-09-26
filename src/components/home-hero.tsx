@@ -30,7 +30,7 @@ export function HomeHero() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (country) params.set("country", country);
+    if (country) params.set("nationality", country);
     if (profession) params.set("profession", profession);
     if (religion) params.set("religion", religion);
 
@@ -186,8 +186,8 @@ export function HomeHero() {
                     className="w-full bg-transparent text-slate-800 text-xs sm:text-sm font-bold ps-13 pe-9 py-3.5 appearance-none cursor-pointer focus:outline-hidden"
                   >
                     <option value="">{locale === "en" ? "All Professions" : "كافة المهن"}</option>
-                    <option value="housemaid">{locale === "en" ? "Housemaid" : "عاملة منزلية"}</option>
-                    <option value="babysitter">{locale === "en" ? "Babysitter / Nanny" : "مربية أطفال"}</option>
+                    <option value="domestic_worker">{locale === "en" ? "Housemaid" : "عاملة منزلية"}</option>
+                    <option value="nanny">{locale === "en" ? "Babysitter / Nanny" : "مربية أطفال"}</option>
                     <option value="cook">{locale === "en" ? "Cook" : "طباخة منزلية"}</option>
                     <option value="elderly_care">{locale === "en" ? "Elderly Care" : "رعاية كبار سن"}</option>
                   </select>

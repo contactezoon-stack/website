@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { CheckCircle2, FileText, ArrowLeft, ArrowRight } from "lucide-react";
+import { CheckCircle2, FileText, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Users, Sparkles } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 
 interface PackageCard {
@@ -84,26 +84,106 @@ const PACKAGES: PackageCard[] = [
 export function HomeCountries() {
   const { t, locale, direction } = useTranslation();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+
+  const handleScroll = (scrollDir: "left" | "right") => {
+    if (!scrollRef.current) return;
+    const container = scrollRef.current;
+    const cardWidth = container.firstElementChild?.clientWidth || 320;
+    const scrollAmount = cardWidth + 20;
+
+    if (direction === "rtl") {
+      const delta = scrollDir === "left" ? scrollAmount : -scrollAmount;
+      container.scrollBy({ left: delta, behavior: "smooth" });
+    } else {
+      const delta = scrollDir === "left" ? -scrollAmount : scrollAmount;
+      container.scrollBy({ left: delta, behavior: "smooth" });
+    }
+  };
+
+  const onScroll = () => {
+    if (!scrollRef.current) return;
+    const container = scrollRef.current;
+    const cardWidth = container.firstElementChild?.clientWidth || 320;
+    const scrollLeft = Math.abs(container.scrollLeft);
+    const index = Math.round(scrollLeft / (cardWidth + 20));
+    setActiveSlideIndex(Math.min(Math.max(index, 0), PACKAGES.length - 1));
+  };
+
+  const scrollToCard = (idx: number) => {
+    if (!scrollRef.current) return;
+    const container = scrollRef.current;
+    const card = container.children[idx] as HTMLElement | undefined;
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      setActiveSlideIndex(idx);
+    }
+  };
 
   return (
-    <section className="py-20 bg-[#f8fafb] border-b border-[#e8edf0]" id="packages" dir={direction}>
+    <section className="py-16 sm:py-20 bg-[#f8fafb] border-b border-[#e8edf0]" id="packages" dir={direction}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-white text-[#288596] text-xs font-mono font-bold border border-[#288596]/20 shadow-2xs">
-            {t.home.countries.badge}
-          </span>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-[#0a2c3d] tracking-tight">
-            {t.home.countries.title}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed font-medium">
-            {t.home.countries.subtitle}
-          </p>
+        {/* Section Header with Desktop Navigation Controls */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
+          <div className="max-w-2xl space-y-2.5 text-center md:text-start">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-white text-[#288596] text-xs font-mono font-bold border border-[#288596]/20 shadow-2xs">
+              {t.home.countries.badge}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a2c3d] tracking-tight">
+              {t.home.countries.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed font-medium">
+              {t.home.countries.subtitle}
+            </p>
+          </div>
+
+          {/* Desktop Carousel Controls & Direct CV Link */}
+          <div className="flex items-center gap-2.5 self-center md:self-end">
+            <Link
+              href="/packages"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#f0f8f9] hover:bg-[#e4f3f5] text-[#288596] border border-[#288596]/30 text-xs font-bold shadow-2xs hover:shadow-md transition-all"
+            >
+              <span>{locale === "en" ? "All Packages & Pricing" : "جدول الأسعار والتفاصيل"}</span>
+            </Link>
+
+            <Link
+              href="/workers"
+              className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#288596] text-[#288596] hover:text-white border border-[#288596]/30 text-xs font-bold shadow-2xs hover:shadow-md transition-all group"
+            >
+              <Users className="w-4 h-4 text-[#288596] group-hover:text-white transition-colors" />
+              <span>{t.home.countries.browseCvs}</span>
+              <ArrowIcon className="w-3.5 h-3.5" />
+            </Link>
+
+            <div className="hidden md:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleScroll(direction === "rtl" ? "right" : "left")}
+                aria-label="السابق"
+                className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] hover:bg-[#f0f8f9] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScroll(direction === "rtl" ? "left" : "right")}
+                aria-label="التالي"
+                className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] hover:bg-[#f0f8f9] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Packages Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        {/* Packages Horizontal Swipe Slider on Mobile / Tablet & Grid-Carousel on Desktop */}
+        <div
+          ref={scrollRef}
+          onScroll={onScroll}
+          className="flex lg:grid lg:grid-cols-3 gap-5 lg:gap-7 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-stretch"
+        >
           {PACKAGES.map((pkg) => {
             const countryName = locale === "en" ? pkg.countryEn : pkg.countryAr;
 
@@ -111,7 +191,7 @@ export function HomeCountries() {
               <motion.div
                 key={pkg.id}
                 whileHover={{ y: -7, transition: { duration: 0.25, ease: "easeOut" } }}
-                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-[#207281]/40 transition-shadow duration-300 flex flex-col justify-between group relative overflow-hidden"
+                className="snap-center shrink-0 w-[85vw] max-w-[340px] sm:w-[350px] lg:w-auto bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-[#207281]/40 transition-shadow duration-300 flex flex-col justify-between group relative overflow-hidden"
               >
                 <div>
                   {/* Card Top: Country Name & Flag */}
@@ -195,33 +275,101 @@ export function HomeCountries() {
                   </div>
                 </div>
 
-                {/* Order Now CTA Button */}
+                {/* Order Now & Browse CVs CTA Button */}
                 <Link
-                  href={`/workers?country=${pkg.id}`}
+                  href={`/workers?nationality=${pkg.id}`}
                   className="w-full py-3.5 px-4 rounded-xl bg-[#0a2c3d] hover:bg-[#207281] text-white text-xs sm:text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-xs hover:shadow-md hover:scale-[1.01]"
                 >
-                  <span>{t.home.countries.orderNow}</span>
-                  <FileText className="w-4 h-4" />
+                  <Users className="w-4 h-4 text-[#ffe082]" />
+                  <span>{locale === "en" ? `Browse ${pkg.countryEn} CVs` : `تصفح سير ${pkg.countryAr} واطلب`}</span>
                 </Link>
               </motion.div>
             );
           })}
         </div>
 
-        {/* Bottom Guarantee Banner */}
-        <div className="mt-10 sm:mt-12 text-center">
-          <div className="text-xs text-slate-500 font-medium flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 leading-relaxed">
-            <span>{t.home.countries.disclaimer}</span>
-            <span className="hidden sm:inline text-slate-300">|</span>
+        {/* Mobile / Tablet Progress Indicator Dots and Slider Nav Controls */}
+        <div className="flex lg:hidden items-center justify-between pt-4 pb-1 px-2 border-t border-slate-200/80 mt-2">
+          {/* Progress Dots */}
+          <div className="flex items-center gap-1.5">
+            {PACKAGES.map((pkg, idx) => (
+              <button
+                key={pkg.id}
+                type="button"
+                onClick={() => scrollToCard(idx)}
+                aria-label={`${locale === "en" ? pkg.countryEn : pkg.countryAr} (${idx + 1})`}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  activeSlideIndex === idx ? "w-6 bg-[#288596]" : "w-2 bg-slate-300 hover:bg-slate-400"
+                }`}
+              />
+            ))}
+          </div>
+
+          {/* Swipe Hint & Navigation Arrows */}
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold text-slate-400 font-mono">
+              {activeSlideIndex + 1} / {PACKAGES.length}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => handleScroll(direction === "rtl" ? "right" : "left")}
+                aria-label="السابق"
+                className="w-8 h-8 rounded-full bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScroll(direction === "rtl" ? "left" : "right")}
+                aria-label="التالي"
+                className="w-8 h-8 rounded-full bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Prominent "Browse All CVs" Luxury CTA Banner */}
+        <div className="mt-8 sm:mt-12 bg-gradient-to-r from-[#0a2c3d] via-[#124255] to-[#207281] text-white rounded-3xl p-6 sm:p-9 shadow-lg border border-[#207281]/30 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
+          {/* Subtle decorative glow */}
+          <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#207281] rounded-full blur-3xl opacity-40 pointer-events-none" />
+          <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#ffe082] rounded-full blur-3xl opacity-20 pointer-events-none" />
+
+          {/* Left Text / Info */}
+          <div className="space-y-1.5 text-center md:text-start relative z-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-bold border border-white/15 mb-1 backdrop-blur-xs">
+              <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
+              <span>{locale === "en" ? "Over 150+ Verified CVs Ready" : "أكثر من 150+ سيرة ذاتية مفحوصة ومحدثة"}</span>
+            </div>
+            <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+              {locale === "en" ? "Looking to Browse All Available Domestic Worker CVs?" : "ترغب في تصفح جميع السير الذاتية المتاحة؟"}
+            </h3>
+            <p className="text-xs sm:text-sm text-white/80 max-w-xl">
+              {locale === "en"
+                ? "Browse candidate video interviews, medical checkups, and detailed skill sets directly online."
+                : "شاهد السير الذاتية الكاملة، مقاطع الفيديو التعريفية، والمهارات المعتمدة قبل اتخاذ قرارك."}
+            </p>
+          </div>
+
+          {/* Right Action Button - Highly Prominent */}
+          <div className="relative z-10 shrink-0 w-full md:w-auto">
             <Link
               href="/workers"
-              className="text-[#288596] font-bold hover:underline inline-flex items-center gap-1.5 transition-colors"
+              className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-4.5 rounded-2xl bg-white hover:bg-[#ffe082] text-[#0a2c3d] font-black text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 group"
             >
+              <Users className="w-5 h-5 text-[#207281] group-hover:scale-110 transition-transform" />
               <span>{t.home.countries.browseCvs}</span>
-              <ArrowIcon className="w-3.5 h-3.5" />
+              <ArrowIcon className="w-4 h-4 text-[#0a2c3d] group-hover:translate-x-[-3px] transition-transform" />
             </Link>
           </div>
         </div>
+
+        {/* Small Official Disclaimer */}
+        <p className="mt-4 text-center text-[11px] text-slate-400 font-medium">
+          {t.home.countries.disclaimer}
+        </p>
 
       </div>
     </section>
