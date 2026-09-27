@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { I18nProvider } from "@/i18n/context";
+import { SweetAlertContainer } from "@/components/ui/sweet-alert";
 import "./globals.css";
 
 const bigVesta = localFont({
@@ -50,7 +51,10 @@ export default function RootLayout({
       <body
         className={`${bigVesta.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary`}
       >
-        <I18nProvider initialLocale="ar">{children}</I18nProvider>
+        <I18nProvider initialLocale="ar">
+          {children}
+          <SweetAlertContainer />
+        </I18nProvider>
       </body>
     </html>
   );

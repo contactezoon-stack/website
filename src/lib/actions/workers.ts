@@ -1,0 +1,1019 @@
+"use server";
+
+import { db } from "@/db";
+import { workerCvs, agencies, users } from "@/db/schema";
+import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { WorkerCV } from "@/types/worker";
+import { getCurrentSession } from "@/lib/auth/session";
+
+// ==========================================
+// Default Seed Agencies for the 6 Approved Countries
+// ==========================================
+const DEFAULT_AGENCIES = [
+  {
+    nameAr: "مكتب مانيلا الدولي للتوظيف",
+    nameEn: "Manila Elite Overseas Placement",
+    country: "الفلبين",
+    countryCode: "PH",
+    contactPerson: "Maria Santos",
+    phone: "+639171234567",
+    email: "manila@kafaa.sa",
+    licenseNumber: "POEA-2024-8841",
+    isVerified: true,
+  },
+  {
+    nameAr: "مكتب جاكرتا للكوادر المعتمدة",
+    nameEn: "Jakarta Global Manpower Agency",
+    country: "إندونيسيا",
+    countryCode: "ID",
+    contactPerson: "Budi Santoso",
+    phone: "+628123456789",
+    email: "jakarta@kafaa.sa",
+    licenseNumber: "IDN-MOL-6631",
+    isVerified: true,
+  },
+  {
+    nameAr: "وكالة كولومبو للاستقدام الدولي",
+    nameEn: "Colombo Care International Agency",
+    country: "سيرلانكا",
+    countryCode: "LK",
+    contactPerson: "Sunil Fernando",
+    phone: "+94771234567",
+    email: "colombo@kafaa.sa",
+    licenseNumber: "SLBFE-2024-1123",
+    isVerified: true,
+  },
+  {
+    nameAr: "وكالة أديس أبابا للكوادر",
+    nameEn: "Addis Global Recruitment Agency",
+    country: "إثيوبيا",
+    countryCode: "ET",
+    contactPerson: "Abebe Bekele",
+    phone: "+251911223344",
+    email: "addis@kafaa.sa",
+    licenseNumber: "ETH-MOL-9921",
+    isVerified: true,
+  },
+  {
+    nameAr: "وكالة نيروبي للعمالة المنزلية",
+    nameEn: "Nairobi Premier Care Agency",
+    country: "كينيا",
+    countryCode: "KE",
+    contactPerson: "David Ochieng",
+    phone: "+254700112233",
+    email: "nairobi@kafaa.sa",
+    licenseNumber: "NEA-KE-7712",
+    isVerified: true,
+  },
+  {
+    nameAr: "مكتب كمبالا للاستقدام",
+    nameEn: "Kampala Global Labour Agency",
+    country: "أوغندا",
+    countryCode: "UG",
+    contactPerson: "Grace Nakato",
+    phone: "+256788990011",
+    email: "uganda@kafaa.sa",
+    licenseNumber: "UGA-MGL-5541",
+    isVerified: true,
+  },
+];
+
+export async function ensureDefaultAgencies(): Promise<{ id: string; countryCode: string; nameAr: string }[]> {
+  try {
+    const existing = await db.select().from(agencies);
+    const existingCodes = new Set(existing.map((a) => a.countryCode.toUpperCase()));
+    
+    // Find any missing default agencies (e.g. ID, LK)
+    const missing = DEFAULT_AGENCIES.filter((a) => !existingCodes.has(a.countryCode.toUpperCase()));
+    if (missing.length > 0) {
+      const inserted = await db.insert(agencies).values(missing).returning({
+        id: agencies.id,
+        countryCode: agencies.countryCode,
+        nameAr: agencies.nameAr,
+      });
+      existing.push(...(inserted as any));
+    }
+
+    return existing.map((a) => ({ id: a.id, countryCode: a.countryCode, nameAr: a.nameAr }));
+  } catch (err) {
+    console.error("Failed to ensure agencies:", err);
+    return [];
+  }
+}
+
+// ==========================================
+// Helper: Ensure Session User Exists in DB (Foreign Key Safety)
+// ==========================================
+export async function ensureUserExistsInDb(user: {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  role?: string | null;
+}): Promise<string | null> {
+  if (!user || !user.id) return null;
+  try {
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
+
+    if (existing?.id) return existing.id;
+
+    // Insert user into users table so foreign keys and relations are maintained
+    await db
+      .insert(users)
+      .values({
+        id: user.id,
+        name: user.name || "إدارة كفاءة",
+        email: user.email || `${user.id}@kafaa-recruitment.com`,
+        role: (user.role as any) || "admin",
+        isActive: true,
+      })
+      .onConflictDoNothing();
+
+    const [verified] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
+
+    return verified?.id || null;
+  } catch (err) {
+    console.warn("Could not ensure user in DB (falling back to null):", err);
+    return null;
+  }
+}
+
+// ==========================================
+// 1. Fetch Workers List with Filtering & DB Sync
+// ==========================================
+export interface WorkerFiltersInput {
+  searchQuery?: string;
+  status?: string;
+  nationality?: string;
+  profession?: string;
+  religion?: string;
+  agencyId?: string;
+}
+
+export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
+  workers: WorkerCV[];
+  total: number;
+  stats: {
+    total: number;
+    published: number;
+    pendingReview: number;
+    reserved: number;
+    contracted: number;
+  };
+}> {
+  try {
+    const agencyList = await ensureDefaultAgencies();
+
+    // Query DB workers with agency join
+    const dbRows = await db
+      .select({
+        worker: workerCvs,
+        agencyNameAr: agencies.nameAr,
+        agencyNameEn: agencies.nameEn,
+      })
+      .from(workerCvs)
+      .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
+      .orderBy(desc(workerCvs.createdAt));
+
+    // If database has 0 workers, seed initial realistic candidates
+    if (dbRows.length === 0 && agencyList.length > 0) {
+      await seedInitialWorkers(agencyList);
+      // Re-fetch after seed
+      return getWorkersAction(filters);
+    }
+
+    // Check if Indonesia or Sri Lanka are missing in the current list, seed them if needed
+    const hasIndonesia = dbRows.some((r) => r.worker.nationality.toLowerCase().includes("indo") || r.worker.nationality === "إندونيسيا");
+    const hasSriLanka = dbRows.some((r) => r.worker.nationality.toLowerCase().includes("sri") || r.worker.nationality === "سيرلانكا");
+    if ((!hasIndonesia || !hasSriLanka) && agencyList.length > 0) {
+      await seedMissingCountryWorkers(agencyList, !hasIndonesia, !hasSriLanka);
+      return getWorkersAction(filters);
+    }
+
+    // Map DB rows to unified WorkerCV interface for all 6 approved countries
+    let mappedWorkers: WorkerCV[] = dbRows.map(({ worker, agencyNameAr, agencyNameEn }) => {
+      const n = (worker.nationality || "").toLowerCase();
+      let natCode = "ph";
+      let nationalityAr = "الفلبين";
+      let nationalityEn = "Philippines";
+      let flagEmoji = "🇵🇭";
+
+      if (n.includes("phil") || n.includes("فلبين")) {
+        natCode = "ph";
+        nationalityAr = "الفلبين";
+        nationalityEn = "Philippines";
+        flagEmoji = "🇵🇭";
+      } else if (n.includes("indo") || n.includes("إندونيسيا") || n.includes("اندونيسيا")) {
+        natCode = "id";
+        nationalityAr = "إندونيسيا";
+        nationalityEn = "Indonesia";
+        flagEmoji = "🇮🇩";
+      } else if (n.includes("sri") || n.includes("lanka") || n.includes("سيرلانكا") || n.includes("سريلانكا")) {
+        natCode = "lk";
+        nationalityAr = "سيرلانكا";
+        nationalityEn = "Sri Lanka";
+        flagEmoji = "🇱🇰";
+      } else if (n.includes("ethiop") || n.includes("إثيوبيا") || n.includes("اثيوبيا")) {
+        natCode = "et";
+        nationalityAr = "إثيوبيا";
+        nationalityEn = "Ethiopia";
+        flagEmoji = "🇪🇹";
+      } else if (n.includes("keny") || n.includes("كينيا")) {
+        natCode = "ke";
+        nationalityAr = "كينيا";
+        nationalityEn = "Kenya";
+        flagEmoji = "🇰🇪";
+      } else if (n.includes("ugan") || n.includes("أوغندا") || n.includes("اوغندا")) {
+        natCode = "ug";
+        nationalityAr = "أوغندا";
+        nationalityEn = "Uganda";
+        flagEmoji = "🇺🇬";
+      }
+
+      return {
+        id: worker.id,
+        referenceCode: worker.referenceCode,
+        agencyId: worker.agencyId,
+        agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
+        fullNameAr: worker.fullNameAr || worker.fullNameEn,
+        fullNameEn: worker.fullNameEn,
+        passportNumber: worker.passportNumber,
+        workerNationalId: worker.workerNationalId || undefined,
+        dateOfBirth: worker.dateOfBirth || undefined,
+        age: worker.age,
+        nationality: worker.nationality,
+        nationalityAr,
+        nationalityEn,
+        flag: `/flags/${natCode}.svg`,
+        flagEmoji,
+        cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
+        cityOfOriginEn: worker.cityOfOrigin || "Not specified",
+        gender: (worker.gender as "female" | "male") || "female",
+        religion: (worker.religion as "muslim" | "non_muslim") || "non_muslim",
+        maritalStatus: (worker.maritalStatus as "single" | "married" | "divorced" | "widowed") || "single",
+        numberOfKids: worker.numberOfKids,
+        heightCm: worker.heightCm || undefined,
+        weightKg: worker.weightKg || undefined,
+        educationLevelAr: worker.educationLevel || "ثانوية عامة",
+        educationLevelEn: worker.educationLevel || "High School",
+        profession: worker.profession || "عاملة منزلية",
+        professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
+        professionEn: "Domestic Worker",
+
+        // 4 Media Items
+        personalPhotoUrl: worker.personalPhotoUrl,
+        standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl,
+        passportPhotoUrl: worker.passportPhotoUrl || "",
+        videoUrl: worker.videoUrl || undefined,
+        videoDuration: "1:30",
+        generatedCvPdfUrl: worker.generatedCvPdfUrl || undefined,
+
+        // Languages
+        arabicLevel: worker.arabicLevel as any,
+        englishLevel: worker.englishLevel as any,
+
+        // Skills
+        skills: {
+          childCare: worker.skillChildCare,
+          elderlyCare: worker.skillElderlyCare,
+          cooking: worker.skillCooking,
+          desireToLearnCooking: worker.skillDesireToLearnCooking,
+          cleaning: worker.skillCleaning,
+          washingIroning: worker.skillWashingIroning,
+          infantsCare: worker.skillInfantsCare,
+          specialNeedsCare: worker.skillSpecialNeedsCare,
+        },
+        experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
+        experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
+        workExperience: (worker.workExperience as any[]) || [],
+
+        // Financials
+        monthlySalary: Number(worker.monthlySalary) || 1500,
+        recruitmentPrice: Number(worker.recruitmentPrice) || 13500,
+        musanedDurationDays: "30 - 45 يوم",
+
+        // Status
+        status: (worker.status as any) || "published",
+        isFeatured: worker.isFeatured,
+        medicalFit: true,
+        createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
+      };
+    });
+
+    // Apply In-Memory / SQL Filters
+    if (filters?.searchQuery) {
+      const q = filters.searchQuery.toLowerCase().trim();
+      mappedWorkers = mappedWorkers.filter(
+        (w) =>
+          w.fullNameAr.toLowerCase().includes(q) ||
+          w.fullNameEn.toLowerCase().includes(q) ||
+          w.referenceCode.toLowerCase().includes(q) ||
+          w.passportNumber.toLowerCase().includes(q)
+      );
+    }
+
+    if (filters?.status && filters.status !== "all") {
+      mappedWorkers = mappedWorkers.filter((w) => w.status === filters.status);
+    }
+
+    if (filters?.nationality && filters.nationality !== "all") {
+      mappedWorkers = mappedWorkers.filter((w) => w.nationality.toLowerCase() === filters.nationality?.toLowerCase());
+    }
+
+    if (filters?.religion && filters.religion !== "all") {
+      mappedWorkers = mappedWorkers.filter((w) => w.religion === filters.religion);
+    }
+
+    // Compute live stats from all unfiltered DB rows
+    const stats = {
+      total: dbRows.length,
+      published: dbRows.filter((r) => r.worker.status === "published" || (r.worker.status as string) === "available").length,
+      pendingReview: dbRows.filter((r) => r.worker.status === "pending_admin_review").length,
+      reserved: dbRows.filter((r) => r.worker.status === "reserved").length,
+      contracted: dbRows.filter((r) => r.worker.status === "contracted").length,
+    };
+
+    return {
+      workers: mappedWorkers,
+      total: mappedWorkers.length,
+      stats,
+    };
+  } catch (error) {
+    console.error("Error in getWorkersAction:", error);
+    return {
+      workers: [],
+      total: 0,
+      stats: { total: 0, published: 0, pendingReview: 0, reserved: 0, contracted: 0 },
+    };
+  }
+}
+
+// ==========================================
+// 2. Create Worker CV Action
+// ==========================================
+export interface CreateWorkerInput {
+  agencyId?: string;
+  fullNameAr: string;
+  fullNameEn: string;
+  passportNumber: string;
+  workerNationalId?: string;
+  dateOfBirth?: string;
+  age: number;
+  cityOfOrigin?: string;
+  nationality: string;
+  gender?: "female" | "male";
+  religion: "muslim" | "non_muslim";
+  maritalStatus: "single" | "married" | "divorced" | "widowed";
+  numberOfKids?: number;
+  heightCm?: number;
+  weightKg?: number;
+  educationLevel?: string;
+
+  // Media
+  personalPhotoUrl: string;
+  standingPhotoUrl: string;
+  passportPhotoUrl: string;
+  videoUrl?: string;
+
+  // Languages
+  arabicLevel: "none" | "basic" | "good" | "fluent";
+  englishLevel: "none" | "basic" | "good" | "fluent";
+
+  // Skills
+  skillChildCare?: boolean;
+  skillElderlyCare?: boolean;
+  skillCooking?: boolean;
+  skillDesireToLearnCooking?: boolean;
+  skillCleaning?: boolean;
+  skillWashingIroning?: boolean;
+  skillInfantsCare?: boolean;
+  skillSpecialNeedsCare?: boolean;
+
+  // Work Experience
+  workExperience?: Array<{
+    country: string;
+    position: string;
+    durationYears: number;
+    notes?: string;
+  }>;
+
+  // Admin / Pricing
+  profession?: string;
+  recruitmentPrice?: number;
+  monthlySalary?: number;
+  status?: string;
+  adminNotes?: string;
+}
+
+export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
+  success: boolean;
+  workerId?: string;
+  referenceCode?: string;
+  error?: string;
+}> {
+  try {
+    const user = await getCurrentSession();
+    const agenciesList = await ensureDefaultAgencies();
+
+    // Assign agency: if agency user, match their agency, else use provided agencyId or default first agency
+    let targetAgencyId = input.agencyId;
+    if (!targetAgencyId || targetAgencyId === "") {
+      const matchAgency = agenciesList.find((a) =>
+        input.nationality.toLowerCase().includes(a.countryCode.toLowerCase())
+      ) || agenciesList[0];
+      targetAgencyId = matchAgency?.id;
+    }
+
+    if (!targetAgencyId) {
+      return { success: false, error: "تعذر تعيين مكتب التعاقد الخارجي" };
+    }
+
+    // Generate unique reference code e.g. KFR-PH-8291
+    const natCode = input.nationality.slice(0, 2).toUpperCase();
+    const randNum = Math.floor(1000 + Math.random() * 9000);
+    const referenceCode = `KFR-${natCode}-${randNum}`;
+
+    // Determine initial status based on user role
+    let initialStatus: any = "pending_admin_review";
+    if (user?.role === "admin") {
+      initialStatus = input.status || "published";
+    }
+
+    // Parse and sanitize numeric integer fields safely
+    let safeHeightCm: number | null = null;
+    if (input.heightCm !== undefined && input.heightCm !== null && String(input.heightCm).trim() !== "") {
+      const parsedH = parseFloat(String(input.heightCm));
+      if (!isNaN(parsedH) && parsedH > 0) {
+        // If input in feet (e.g. 5.2 feet), convert to cm: 5.2 * 30.48 ≈ 158cm
+        safeHeightCm = parsedH < 10 ? Math.round(parsedH * 30.48) : Math.round(parsedH);
+      }
+    }
+
+    let safeWeightKg: number | null = null;
+    if (input.weightKg !== undefined && input.weightKg !== null && String(input.weightKg).trim() !== "") {
+      const parsedW = parseFloat(String(input.weightKg));
+      if (!isNaN(parsedW) && parsedW > 0) {
+        safeWeightKg = Math.round(parsedW);
+      }
+    }
+
+    const verifiedUserId = user?.id ? await ensureUserExistsInDb(user) : null;
+
+    const [inserted] = await db
+      .insert(workerCvs)
+      .values({
+        agencyId: targetAgencyId,
+        uploadedByUserId: verifiedUserId,
+        referenceCode,
+        status: initialStatus,
+        fullNameAr: input.fullNameAr || input.fullNameEn,
+        fullNameEn: input.fullNameEn,
+        passportNumber: input.passportNumber.toUpperCase().trim(),
+        workerNationalId: input.workerNationalId || null,
+        dateOfBirth: input.dateOfBirth || null,
+        age: Math.round(Number(input.age) || 25),
+        cityOfOrigin: input.cityOfOrigin || null,
+        nationality: input.nationality,
+        gender: input.gender || "female",
+        religion: input.religion,
+        maritalStatus: input.maritalStatus,
+        numberOfKids: Math.round(Number(input.numberOfKids || 0)),
+        heightCm: safeHeightCm,
+        weightKg: safeWeightKg,
+        educationLevel: input.educationLevel || "ثانوية عامة",
+
+        // Media
+        personalPhotoUrl: input.personalPhotoUrl,
+        standingPhotoUrl: input.standingPhotoUrl,
+        passportPhotoUrl: input.passportPhotoUrl,
+        videoUrl: input.videoUrl || null,
+
+        // Languages
+        arabicLevel: input.arabicLevel,
+        englishLevel: input.englishLevel,
+
+        // Skills
+        skillChildCare: !!input.skillChildCare,
+        skillElderlyCare: !!input.skillElderlyCare,
+        skillCooking: !!input.skillCooking,
+        skillDesireToLearnCooking: input.skillDesireToLearnCooking !== false,
+        skillCleaning: input.skillCleaning !== false,
+        skillWashingIroning: input.skillWashingIroning !== false,
+        skillInfantsCare: !!input.skillInfantsCare,
+        skillSpecialNeedsCare: !!input.skillSpecialNeedsCare,
+
+        // Work Experience
+        workExperience: input.workExperience || [],
+
+        // Operational
+        profession: input.profession || "عاملة منزلية",
+        recruitmentPrice: input.recruitmentPrice ? String(input.recruitmentPrice) : "13500.00",
+        monthlySalary: input.monthlySalary ? String(input.monthlySalary) : "1500.00",
+        adminNotes: input.adminNotes || null,
+        reviewedByUserId: initialStatus === "published" ? verifiedUserId : null,
+        reviewedAt: initialStatus === "published" ? new Date() : null,
+        publishedAt: initialStatus === "published" ? new Date() : null,
+      })
+      .returning({ id: workerCvs.id, referenceCode: workerCvs.referenceCode });
+
+    revalidatePath("/admin/workers");
+    revalidatePath("/workers");
+
+    return {
+      success: true,
+      workerId: inserted.id,
+      referenceCode: inserted.referenceCode,
+    };
+  } catch (error: any) {
+    console.error("Failed to create worker CV:", error);
+    const errCode = error?.code || error?.cause?.code;
+    const errMsg = String(error?.message || "");
+
+    if (
+      errCode === "23505" || 
+      errMsg.includes("worker_cvs_passport_number_unique") || 
+      errMsg.includes("duplicate key value violates unique constraint")
+    ) {
+      return { success: false, error: "رقم جواز السفر مسجل مسبقاً في النظام ويمنع التكرار" };
+    }
+
+    if (errCode === "23503" || errMsg.includes("violates foreign key constraint")) {
+      return { success: false, error: "خطأ في ربط السجل: السجل المرتبط غير متوفر في قاعدة البيانات" };
+    }
+
+    return { success: false, error: error?.message || "حدث خطأ أثناء حفظ السيرة الذاتية" };
+  }
+}
+
+// ==========================================
+// 3. Update Worker Status Action
+// ==========================================
+export async function updateWorkerCvStatusAction(
+  workerId: string,
+  newStatus: "draft" | "pending_admin_review" | "approved_ready" | "published" | "reserved" | "contracted" | "archived" | "rejected"
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const user = await getCurrentSession();
+    if (!user || (user.role !== "admin" && user.role !== "employee")) {
+      return { success: false, error: "غير مصرح لك بتغيير حالة السيرة الذاتية" };
+    }
+
+    const verifiedUserId = user?.id ? await ensureUserExistsInDb(user) : null;
+
+    await db
+      .update(workerCvs)
+      .set({
+        status: newStatus,
+        reviewedByUserId: (newStatus === "published" || newStatus === "approved_ready") ? verifiedUserId : undefined,
+        reviewedAt: (newStatus === "published" || newStatus === "approved_ready") ? new Date() : undefined,
+        publishedAt: newStatus === "published" ? new Date() : undefined,
+        updatedAt: new Date(),
+      })
+      .where(eq(workerCvs.id, workerId));
+
+    revalidatePath("/admin/workers");
+    revalidatePath("/workers");
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to update status:", error);
+    return { success: false, error: error?.message || "فشل تحديث الحالة" };
+  }
+}
+
+// ==========================================
+// 4. Delete Worker CV Action
+// ==========================================
+export async function deleteWorkerCvAction(workerId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const user = await getCurrentSession();
+    if (!user || user.role !== "admin") {
+      return { success: false, error: "حذف السيرة الذاتية مقتصر على مدير النظام فقط" };
+    }
+
+    await db.delete(workerCvs).where(eq(workerCvs.id, workerId));
+
+    revalidatePath("/admin/workers");
+    revalidatePath("/workers");
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to delete worker:", error);
+    return { success: false, error: error?.message || "فشل حذف السيرة الذاتية" };
+  }
+}
+
+// ==========================================
+// Helper: Seed Initial Workers if DB is fresh
+// ==========================================
+async function seedInitialWorkers(agencyList: { id: string; countryCode: string }[]) {
+  try {
+    const phAgency = agencyList.find((a) => a.countryCode === "PH")?.id || agencyList[0].id;
+    const etAgency = agencyList.find((a) => a.countryCode === "ET")?.id || agencyList[0].id;
+    const keAgency = agencyList.find((a) => a.countryCode === "KE")?.id || agencyList[0].id;
+    const ugAgency = agencyList.find((a) => a.countryCode === "UG")?.id || agencyList[0].id;
+
+    const initialWorkers = [
+      {
+        agencyId: phAgency,
+        referenceCode: "KFR-PH-7185",
+        status: "published" as const,
+        fullNameAr: "ماريا سانتوس ديل كروز",
+        fullNameEn: "Maria Santos Del Cruz",
+        passportNumber: "P9824151B",
+        workerNationalId: "1098234123",
+        dateOfBirth: "1996-05-14",
+        age: 28,
+        cityOfOrigin: "مانيلا",
+        nationality: "philippines",
+        gender: "female",
+        religion: "non_muslim" as const,
+        maritalStatus: "single" as const,
+        numberOfKids: 0,
+        heightCm: 158,
+        weightKg: 52,
+        educationLevel: "دبلوم تمريض ورعاية منزلية",
+        personalPhotoUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+        standingPhotoUrl: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80",
+        passportPhotoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        arabicLevel: "basic" as const,
+        englishLevel: "fluent" as const,
+        skillChildCare: true,
+        skillElderlyCare: false,
+        skillCooking: true,
+        skillDesireToLearnCooking: true,
+        skillCleaning: true,
+        skillWashingIroning: true,
+        skillInfantsCare: true,
+        skillSpecialNeedsCare: false,
+        workExperience: [
+          {
+            country: "السعودية - الرياض",
+            position: "عاملة منزلية ورعاية أطفال",
+            durationYears: 3,
+            notes: "خبرة ممتازة في رعاية الأطفال والطبخ الخفيف",
+          },
+        ],
+        profession: "عاملة منزلية ورعاية أطفال",
+        recruitmentPrice: "13996.00",
+        monthlySalary: "1500.00",
+        isFeatured: true,
+      },
+      {
+        agencyId: etAgency,
+        referenceCode: "KFR-ET-4091",
+        status: "published" as const,
+        fullNameAr: "أليمو ديميسي كيداني",
+        fullNameEn: "Alemu Demisse Kedane",
+        passportNumber: "EP4491023",
+        workerNationalId: "1098441290",
+        dateOfBirth: "1998-09-20",
+        age: 26,
+        cityOfOrigin: "أديس أبابا",
+        nationality: "ethiopia",
+        gender: "female",
+        religion: "muslim" as const,
+        maritalStatus: "single" as const,
+        numberOfKids: 0,
+        heightCm: 162,
+        weightKg: 55,
+        educationLevel: "ثانوية عامة",
+        personalPhotoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+        standingPhotoUrl: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80",
+        passportPhotoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        arabicLevel: "good" as const,
+        englishLevel: "basic" as const,
+        skillChildCare: true,
+        skillElderlyCare: true,
+        skillCooking: true,
+        skillDesireToLearnCooking: true,
+        skillCleaning: true,
+        skillWashingIroning: true,
+        skillInfantsCare: false,
+        skillSpecialNeedsCare: false,
+        workExperience: [
+          {
+            country: "الإمارات - دبي",
+            position: "تدبير منزلي ورعاية مسنين",
+            durationYears: 2,
+            notes: "تجيد الأعمال المنزلية والتنظيف العميق",
+          },
+        ],
+        profession: "عاملة منزلية",
+        recruitmentPrice: "6800.00",
+        monthlySalary: "1000.00",
+        isFeatured: false,
+      },
+      {
+        agencyId: keAgency,
+        referenceCode: "KFR-KE-8210",
+        status: "pending_admin_review" as const,
+        fullNameAr: "فايث وانييكي موانغي",
+        fullNameEn: "Faith Wanjiku Mwangi",
+        passportNumber: "AK8912041",
+        workerNationalId: "1098552199",
+        dateOfBirth: "1994-03-11",
+        age: 30,
+        cityOfOrigin: "نيروبي",
+        nationality: "kenya",
+        gender: "female",
+        religion: "non_muslim" as const,
+        maritalStatus: "married" as const,
+        numberOfKids: 2,
+        heightCm: 165,
+        weightKg: 60,
+        educationLevel: "دبلوم فندقة وضيافة",
+        personalPhotoUrl: "https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?auto=format&fit=crop&w=600&q=80",
+        standingPhotoUrl: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80",
+        passportPhotoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80",
+        arabicLevel: "basic" as const,
+        englishLevel: "fluent" as const,
+        skillChildCare: true,
+        skillElderlyCare: false,
+        skillCooking: true,
+        skillDesireToLearnCooking: true,
+        skillCleaning: true,
+        skillWashingIroning: true,
+        skillInfantsCare: true,
+        skillSpecialNeedsCare: false,
+        workExperience: [],
+        profession: "طباخة وعاملة منزلية",
+        recruitmentPrice: "8500.00",
+        monthlySalary: "1100.00",
+        isFeatured: false,
+      },
+      {
+        agencyId: ugAgency,
+        referenceCode: "KFR-UG-3105",
+        status: "reserved" as const,
+        fullNameAr: "ريبيكا ناموسوكا كافوما",
+        fullNameEn: "Rebecca Namusoke Kavuma",
+        passportNumber: "UG9910248",
+        workerNationalId: "1098663188",
+        dateOfBirth: "1997-11-25",
+        age: 27,
+        cityOfOrigin: "كمبالا",
+        nationality: "uganda",
+        gender: "female",
+        religion: "muslim" as const,
+        maritalStatus: "single" as const,
+        numberOfKids: 0,
+        heightCm: 160,
+        weightKg: 58,
+        educationLevel: "ثانوية عامة",
+        personalPhotoUrl: "https://images.unsplash.com/photo-1589156280159-27698a70f29e?auto=format&fit=crop&w=600&q=80",
+        standingPhotoUrl: "https://images.unsplash.com/photo-1589156288859-f0cb0d82b065?auto=format&fit=crop&w=800&q=80",
+        passportPhotoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80",
+        arabicLevel: "none" as const,
+        englishLevel: "good" as const,
+        skillChildCare: true,
+        skillElderlyCare: true,
+        skillCooking: false,
+        skillDesireToLearnCooking: true,
+        skillCleaning: true,
+        skillWashingIroning: true,
+        skillInfantsCare: false,
+        skillSpecialNeedsCare: false,
+        workExperience: [],
+        profession: "عاملة منزلية",
+        recruitmentPrice: "7200.00",
+        monthlySalary: "1000.00",
+        isFeatured: false,
+      },
+    ];
+
+    await db.insert(workerCvs).values(initialWorkers);
+  } catch (err) {
+    console.error("Failed to seed initial workers:", err);
+  }
+}
+
+async function seedMissingCountryWorkers(
+  agencyList: { id: string; countryCode: string }[],
+  needIndonesia: boolean,
+  needSriLanka: boolean
+) {
+  try {
+    const toInsert: any[] = [];
+    const idAgency = agencyList.find((a) => a.countryCode === "ID")?.id || agencyList[0].id;
+    const lkAgency = agencyList.find((a) => a.countryCode === "LK")?.id || agencyList[0].id;
+
+    if (needIndonesia) {
+      toInsert.push({
+        agencyId: idAgency,
+        referenceCode: "KFR-ID-5102",
+        status: "published" as const,
+        fullNameAr: "سيتي أمينة سوكارنو",
+        fullNameEn: "Siti Aminah Soekarno",
+        passportNumber: "B8921445A",
+        workerNationalId: "1098771122",
+        dateOfBirth: "1995-07-19",
+        age: 29,
+        cityOfOrigin: "جاكرتا",
+        nationality: "indonesia",
+        gender: "female",
+        religion: "muslim" as const,
+        maritalStatus: "married" as const,
+        numberOfKids: 1,
+        heightCm: 156,
+        weightKg: 53,
+        educationLevel: "دبلوم تدبير منزلي وطبخ آسيوي",
+        personalPhotoUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=600&q=80",
+        standingPhotoUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80",
+        passportPhotoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+        arabicLevel: "good" as const,
+        englishLevel: "basic" as const,
+        skillChildCare: true,
+        skillElderlyCare: true,
+        skillCooking: true,
+        skillDesireToLearnCooking: true,
+        skillCleaning: true,
+        skillWashingIroning: true,
+        skillInfantsCare: true,
+        skillSpecialNeedsCare: false,
+        workExperience: [
+          {
+            country: "السعودية - جدة",
+            position: "طباخة وعاملة منزلية",
+            durationYears: 4,
+            notes: "تجيد الطبخ السعودي والكبسات وتدبير المنزل",
+          },
+        ],
+        profession: "طباخة وعاملة منزلية",
+        recruitmentPrice: "15500.00",
+        monthlySalary: "1600.00",
+        isFeatured: true,
+      });
+    }
+
+    if (needSriLanka) {
+      toInsert.push({
+        agencyId: lkAgency,
+        referenceCode: "KFR-LK-6021",
+        status: "published" as const,
+        fullNameAr: "نيلوكا دي سيلفا بيريرا",
+        fullNameEn: "Niluka De Silva Perera",
+        passportNumber: "N7710294C",
+        workerNationalId: "1098882233",
+        dateOfBirth: "1997-04-12",
+        age: 27,
+        cityOfOrigin: "كولومبو",
+        nationality: "srilanka",
+        gender: "female",
+        religion: "non_muslim" as const,
+        maritalStatus: "single" as const,
+        numberOfKids: 0,
+        heightCm: 159,
+        weightKg: 54,
+        educationLevel: "ثانوية عامة ودبلوم رعاية أطفال",
+        personalPhotoUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80",
+        standingPhotoUrl: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80",
+        passportPhotoUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80",
+        videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+        arabicLevel: "basic" as const,
+        englishLevel: "fluent" as const,
+        skillChildCare: true,
+        skillElderlyCare: false,
+        skillCooking: true,
+        skillDesireToLearnCooking: true,
+        skillCleaning: true,
+        skillWashingIroning: true,
+        skillInfantsCare: true,
+        skillSpecialNeedsCare: false,
+        workExperience: [
+          {
+            country: "الكويت - حولي",
+            position: "رعاية أطفال وتدبير منزلي",
+            durationYears: 2,
+            notes: "ممتازة في التعامل مع الأطفال واللغة الإنجليزية",
+          },
+        ],
+        profession: "عاملة منزلية ورعاية أطفال",
+        recruitmentPrice: "12500.00",
+        monthlySalary: "1300.00",
+        isFeatured: false,
+      });
+    }
+
+    if (toInsert.length > 0) {
+      await db.insert(workerCvs).values(toInsert);
+    }
+  } catch (err) {
+    console.error("Failed to seed missing country workers:", err);
+  }
+}
+
+// ==========================================
+// 5. Get Single Worker by ID or Reference Code (DB)
+// ==========================================
+export async function getWorkerByIdAction(idOrRef: string): Promise<WorkerCV | null> {
+  try {
+    await ensureDefaultAgencies();
+
+    const dbRow = await db
+      .select({
+        worker: workerCvs,
+        agencyNameAr: agencies.nameAr,
+        agencyNameEn: agencies.nameEn,
+      })
+      .from(workerCvs)
+      .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
+      .where(or(eq(workerCvs.id, idOrRef), eq(workerCvs.referenceCode, idOrRef)))
+      .limit(1);
+
+    if (dbRow.length > 0) {
+      const { worker, agencyNameAr, agencyNameEn } = dbRow[0];
+      const n = (worker.nationality || "").toLowerCase();
+      let natCode = "ph";
+      let nationalityAr = "الفلبين";
+      let nationalityEn = "Philippines";
+      let flagEmoji = "🇵🇭";
+
+      if (n.includes("phil") || n.includes("فلبين")) {
+        natCode = "ph"; nationalityAr = "الفلبين"; nationalityEn = "Philippines"; flagEmoji = "🇵🇭";
+      } else if (n.includes("indo") || n.includes("إندونيسيا") || n.includes("اندونيسيا")) {
+        natCode = "id"; nationalityAr = "إندونيسيا"; nationalityEn = "Indonesia"; flagEmoji = "🇮🇩";
+      } else if (n.includes("sri") || n.includes("lanka") || n.includes("سيرلانكا") || n.includes("سريلانكا")) {
+        natCode = "lk"; nationalityAr = "سيرلانكا"; nationalityEn = "Sri Lanka"; flagEmoji = "🇱🇰";
+      } else if (n.includes("ethiop") || n.includes("إثيوبيا") || n.includes("اثيوبيا")) {
+        natCode = "et"; nationalityAr = "إثيوبيا"; nationalityEn = "Ethiopia"; flagEmoji = "🇪🇹";
+      } else if (n.includes("keny") || n.includes("كينيا")) {
+        natCode = "ke"; nationalityAr = "كينيا"; nationalityEn = "Kenya"; flagEmoji = "🇰🇪";
+      } else if (n.includes("ugan") || n.includes("أوغندا") || n.includes("اوغندا")) {
+        natCode = "ug"; nationalityAr = "أوغندا"; nationalityEn = "Uganda"; flagEmoji = "🇺🇬";
+      }
+
+      return {
+        id: worker.id,
+        referenceCode: worker.referenceCode,
+        agencyId: worker.agencyId,
+        agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
+        fullNameAr: worker.fullNameAr || worker.fullNameEn,
+        fullNameEn: worker.fullNameEn,
+        passportNumber: worker.passportNumber,
+        workerNationalId: worker.workerNationalId || undefined,
+        dateOfBirth: worker.dateOfBirth || undefined,
+        age: worker.age,
+        nationality: worker.nationality,
+        nationalityAr,
+        nationalityEn,
+        flag: `/flags/${natCode}.svg`,
+        flagEmoji,
+        cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
+        cityOfOriginEn: worker.cityOfOrigin || "Not specified",
+        gender: (worker.gender as "female" | "male") || "female",
+        religion: (worker.religion as any) || "muslim",
+        maritalStatus: (worker.maritalStatus as any) || "single",
+        numberOfKids: worker.numberOfKids || 0,
+        heightCm: worker.heightCm ? Number(worker.heightCm) : undefined,
+        weightKg: worker.weightKg ? Number(worker.weightKg) : undefined,
+        educationLevelAr: worker.educationLevel || "ثانوية عامة",
+        educationLevelEn: worker.educationLevel || "Secondary School",
+        profession: "domestic_worker",
+        professionAr: worker.profession || "عاملة منزلية",
+        professionEn: worker.profession || "Domestic Worker",
+        personalPhotoUrl: worker.personalPhotoUrl || "/placeholder-avatar.png",
+        standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl || "/placeholder-avatar.png",
+        passportPhotoUrl: worker.passportPhotoUrl || "",
+        videoUrl: worker.videoUrl || undefined,
+        arabicLevel: worker.arabicLevel as any,
+        englishLevel: worker.englishLevel as any,
+        skills: {
+          childCare: worker.skillChildCare,
+          elderlyCare: worker.skillElderlyCare,
+          cooking: worker.skillCooking,
+          desireToLearnCooking: worker.skillDesireToLearnCooking,
+          cleaning: worker.skillCleaning,
+          washingIroning: worker.skillWashingIroning,
+          infantsCare: worker.skillInfantsCare,
+          specialNeedsCare: worker.skillSpecialNeedsCare,
+        },
+        experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
+        experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
+        workExperience: (worker.workExperience as any[]) || [],
+        monthlySalary: Number(worker.monthlySalary) || 1500,
+        recruitmentPrice: Number(worker.recruitmentPrice) || 13500,
+        musanedDurationDays: "30 - 45 يوم",
+        status: (worker.status as any) || "published",
+        isFeatured: worker.isFeatured,
+        medicalFit: true,
+        createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
+      };
+    }
+
+    return null;
+  } catch (err) {
+    console.error("Error in getWorkerByIdAction:", err);
+    return null;
+  }
+}
+

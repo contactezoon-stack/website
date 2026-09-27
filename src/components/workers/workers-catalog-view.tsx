@@ -8,8 +8,12 @@ import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { WorkerCard } from "./worker-card";
 import { WorkersFilters } from "./workers-filters";
-import { MOCK_WORKERS, NATIONALITIES_LIST, PROFESSIONS_LIST } from "@/data/workers-data";
-import { WorkerFilterState } from "@/types/worker";
+import {
+  MOCK_WORKERS,
+  NATIONALITIES_LIST,
+  PROFESSIONS_LIST,
+} from "@/data/workers-data";
+import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import {
   Sparkles,
@@ -28,9 +32,14 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  FileText,
 } from "lucide-react";
 
-export function WorkersCatalogView() {
+interface WorkersCatalogViewProps {
+  initialWorkers?: WorkerCV[];
+}
+
+export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) {
   const { t, locale, direction } = useTranslation();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const searchParams = useSearchParams();
@@ -92,13 +101,19 @@ export function WorkersCatalogView() {
   const handlePageChange = (newPage: number) => {
     setCurrentPage(newPage);
     if (cardsTopRef.current) {
-      cardsTopRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      cardsTopRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     }
   };
 
+  // Base workers from Neon PostgreSQL DB, falling back to MOCK_WORKERS if empty
+  const baseWorkers = initialWorkers && initialWorkers.length > 0 ? initialWorkers : MOCK_WORKERS;
+
   // Filter & Sort Logic
   const filteredWorkers = useMemo(() => {
-    let result = [...MOCK_WORKERS];
+    let result = [...baseWorkers];
 
     // Search Query (name, code, nationality, profession)
     if (filters.searchQuery.trim()) {
@@ -110,14 +125,26 @@ export function WorkersCatalogView() {
           w.referenceCode.toLowerCase().includes(q) ||
           w.nationalityAr.toLowerCase().includes(q) ||
           w.nationalityEn.toLowerCase().includes(q) ||
-          w.professionAr.toLowerCase().includes(q) ||
-          w.professionEn.toLowerCase().includes(q),
+          (w.professionAr && w.professionAr.toLowerCase().includes(q)) ||
+          (w.professionEn && w.professionEn.toLowerCase().includes(q)) ||
+          (w.cityOfOriginAr && w.cityOfOriginAr.toLowerCase().includes(q)),
       );
     }
 
-    // Nationality
+    // Nationality (supports all 6 approved countries)
     if (filters.nationality !== "all") {
-      result = result.filter((w) => w.nationality === filters.nationality);
+      result = result.filter((w) => {
+        const n = (w.nationality || "").toLowerCase();
+        const nAr = (w.nationalityAr || "");
+        const target = filters.nationality.toLowerCase();
+        if (target === "philippines" || target === "ph") return n.includes("phil") || n.includes("ph") || nAr.includes("فلبين");
+        if (target === "indonesia" || target === "id") return n.includes("indo") || n.includes("id") || nAr.includes("إندونيسيا") || nAr.includes("اندونيسيا");
+        if (target === "srilanka" || target === "sri_lanka" || target === "lk") return n.includes("sri") || n.includes("lk") || nAr.includes("سيرلانكا") || nAr.includes("سريلانكا");
+        if (target === "ethiopia" || target === "et") return n.includes("eth") || n.includes("et") || nAr.includes("إثيوبيا") || nAr.includes("اثيوبيا");
+        if (target === "kenya" || target === "ke") return n.includes("ken") || n.includes("ke") || nAr.includes("كينيا");
+        if (target === "uganda" || target === "ug") return n.includes("uga") || n.includes("ug") || nAr.includes("أوغندا") || nAr.includes("اوغندا");
+        return n === target;
+      });
     }
 
     // Profession
@@ -159,7 +186,9 @@ export function WorkersCatalogView() {
         return 0;
       }
       if (filters.sortBy === "newest") {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
       }
       if (filters.sortBy === "price_asc") {
         return a.recruitmentPrice - b.recruitmentPrice;
@@ -177,7 +206,10 @@ export function WorkersCatalogView() {
   }, [filters]);
 
   // Pagination Calculations
-  const totalPages = Math.max(1, Math.ceil(filteredWorkers.length / itemsPerPage));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredWorkers.length / itemsPerPage),
+  );
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage, filteredWorkers.length);
   const paginatedWorkers = useMemo(() => {
@@ -206,7 +238,9 @@ export function WorkersCatalogView() {
               </Link>
               <span className="text-white/40">/</span>
               <span className="text-white font-bold">
-                {locale === "en" ? "Available CVs Catalog" : "كتالوج السير الذاتية"}
+                {locale === "en"
+                  ? "Available CVs Catalog"
+                  : "كتالوج السير الذاتية"}
               </span>
             </nav>
 
@@ -240,7 +274,9 @@ export function WorkersCatalogView() {
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#ffe082]" />
                   <span>
-                    {locale === "en" ? "90-Day Official Warranty" : "ضمان 90 يوماً معتمد"}
+                    {locale === "en"
+                      ? "90-Day Official Warranty"
+                      : "ضمان 90 يوماً معتمد"}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
@@ -273,8 +309,9 @@ export function WorkersCatalogView() {
                 filters={filters}
                 onFilterChange={handleFilterChange}
                 onResetFilters={handleResetFilters}
-                totalCount={MOCK_WORKERS.length}
+                totalCount={baseWorkers.length}
                 filteredCount={filteredWorkers.length}
+                workers={baseWorkers}
               />
             </aside>
 
@@ -284,15 +321,13 @@ export function WorkersCatalogView() {
               <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e8edf0] shadow-xs p-3.5 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-700">
-                    {filteredWorkers.length > 0 ? (
-                      locale === "en" ? (
-                        `Showing ${startIndex + 1}–${endIndex} of ${filteredWorkers.length} Available CVs`
-                      ) : (
-                        `عرض ${startIndex + 1}–${endIndex} من أصل ${filteredWorkers.length} سيرة ذاتية معتمدة`
-                      )
-                    ) : (
-                      locale === "en" ? "0 Available CVs" : "0 سيرة ذاتية متاحة"
-                    )}
+                    {filteredWorkers.length > 0
+                      ? locale === "en"
+                        ? `Showing ${startIndex + 1}–${endIndex} of ${filteredWorkers.length} Available CVs`
+                        : `عرض ${startIndex + 1}–${endIndex} من أصل ${filteredWorkers.length} سيرة ذاتية معتمدة`
+                      : locale === "en"
+                        ? "0 Available CVs"
+                        : "0 سيرة ذاتية متاحة"}
                   </span>
                 </div>
 
@@ -316,10 +351,14 @@ export function WorkersCatalogView() {
                         {locale === "en" ? "Newest Added" : "الأحدث إضافة"}
                       </option>
                       <option value="price_asc">
-                        {locale === "en" ? "Price: Low to High" : "السعر: من الأقل للأعلى"}
+                        {locale === "en"
+                          ? "Price: Low to High"
+                          : "السعر: من الأقل للأعلى"}
                       </option>
                       <option value="price_desc">
-                        {locale === "en" ? "Price: High to Low" : "السعر: من الأعلى للأقل"}
+                        {locale === "en"
+                          ? "Price: High to Low"
+                          : "السعر: من الأعلى للأقل"}
                       </option>
                       <option value="age_asc">
                         {locale === "en" ? "Youngest Age" : "الأصغر عمراً"}
@@ -327,7 +366,7 @@ export function WorkersCatalogView() {
                     </select>
                   </div>
 
-                  {/* Grid / List Mode */}
+                  {/* Grid / List / Official Sheet Mode */}
                   <div className="flex items-center bg-[#f8fafb] border border-slate-200 rounded-xl p-0.5">
                     <button
                       type="button"
@@ -353,6 +392,19 @@ export function WorkersCatalogView() {
                     >
                       <List className="w-4 h-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFilterChange({ viewMode: "sheet" })}
+                      className={`px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                        filters.viewMode === "sheet"
+                          ? "bg-[#094e4a] text-white shadow-2xs"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                      title={locale === "en" ? "Official CV Sheets" : "نماذج السير المعتمدة (مساند)"}
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline text-[11px]">السيرة الرسمية</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -374,16 +426,30 @@ export function WorkersCatalogView() {
                   {filters.nationality !== "all" && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#207281] text-white font-bold text-xs shadow-xs">
                       <span>
-                        {NATIONALITIES_LIST.find((n) => n.id === filters.nationality)?.flag}{" "}
+                        {
+                          NATIONALITIES_LIST.find(
+                            (n) => n.id === filters.nationality,
+                          )?.flag
+                        }{" "}
                         {locale === "en"
-                          ? NATIONALITIES_LIST.find((n) => n.id === filters.nationality)?.nameEn
-                          : NATIONALITIES_LIST.find((n) => n.id === filters.nationality)?.nameAr}
+                          ? NATIONALITIES_LIST.find(
+                              (n) => n.id === filters.nationality,
+                            )?.nameEn
+                          : NATIONALITIES_LIST.find(
+                              (n) => n.id === filters.nationality,
+                            )?.nameAr}
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleFilterChange({ nationality: "all" })}
+                        onClick={() =>
+                          handleFilterChange({ nationality: "all" })
+                        }
                         className="hover:bg-white/20 rounded-full p-0.5 transition-colors cursor-pointer"
-                        title={locale === "en" ? "Remove nationality filter" : "إزالة فلتر الجنسية"}
+                        title={
+                          locale === "en"
+                            ? "Remove nationality filter"
+                            : "إزالة فلتر الجنسية"
+                        }
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -395,14 +461,24 @@ export function WorkersCatalogView() {
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#207281]/30 text-[#0a2c3d] font-bold text-xs shadow-2xs">
                       <span>
                         {locale === "en"
-                          ? PROFESSIONS_LIST.find((p) => p.id === filters.profession)?.nameEn
-                          : PROFESSIONS_LIST.find((p) => p.id === filters.profession)?.nameAr}
+                          ? PROFESSIONS_LIST.find(
+                              (p) => p.id === filters.profession,
+                            )?.nameEn
+                          : PROFESSIONS_LIST.find(
+                              (p) => p.id === filters.profession,
+                            )?.nameAr}
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleFilterChange({ profession: "all" })}
+                        onClick={() =>
+                          handleFilterChange({ profession: "all" })
+                        }
                         className="hover:text-red-600 transition-colors cursor-pointer"
-                        title={locale === "en" ? "Remove profession filter" : "إزالة فلتر المهنة"}
+                        title={
+                          locale === "en"
+                            ? "Remove profession filter"
+                            : "إزالة فلتر المهنة"
+                        }
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -418,8 +494,8 @@ export function WorkersCatalogView() {
                             ? "Muslim"
                             : "مسلمة"
                           : locale === "en"
-                          ? "Non-Muslim"
-                          : "غير مسلمة"}
+                            ? "Non-Muslim"
+                            : "غير مسلمة"}
                       </span>
                       <button
                         type="button"
@@ -452,18 +528,22 @@ export function WorkersCatalogView() {
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ms-auto"
                   >
                     <RotateCcw className="w-3 h-3" />
-                    <span>{locale === "en" ? "Reset All" : "إلغاء كل الفلاتر"}</span>
+                    <span>
+                      {locale === "en" ? "Reset All" : "إلغاء كل الفلاتر"}
+                    </span>
                   </button>
                 </div>
               )}
 
-              {/* Worker Cards Grid / List (3 Cards per row on desktop) */}
+              {/* Worker Cards Grid / List / Sheet (3 Cards per row on desktop) */}
               {paginatedWorkers.length > 0 ? (
                 <>
                   <div
                     className={
                       filters.viewMode === "grid"
                         ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 xl:gap-5"
+                        : filters.viewMode === "sheet"
+                        ? "flex flex-col gap-8"
                         : "flex flex-col gap-4"
                     }
                   >
@@ -504,7 +584,10 @@ export function WorkersCatalogView() {
                         </button>
 
                         {/* Page Numbers */}
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
+                        {Array.from(
+                          { length: totalPages },
+                          (_, i) => i + 1,
+                        ).map((pageNum) => {
                           const isActive = pageNum === currentPage;
                           return (
                             <button
@@ -540,7 +623,9 @@ export function WorkersCatalogView() {
 
                       {/* Items per page selector */}
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
-                        <span>{locale === "en" ? "Per page:" : "لكل صفحة:"}</span>
+                        <span>
+                          {locale === "en" ? "Per page:" : "لكل صفحة:"}
+                        </span>
                         <select
                           value={itemsPerPage}
                           onChange={(e) => {
@@ -581,7 +666,9 @@ export function WorkersCatalogView() {
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>
-                      {locale === "en" ? "Show All Available CVs" : "إظهار كافة السير الذاتية"}
+                      {locale === "en"
+                        ? "Show All Available CVs"
+                        : "إظهار كافة السير الذاتية"}
                     </span>
                   </button>
                 </div>
@@ -595,7 +682,9 @@ export function WorkersCatalogView() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <span className="text-xs font-bold text-[#207281] bg-[#f0f8f9] px-4 py-1.5 rounded-full border border-[#207281]/20 mb-2 inline-block font-mono">
-                {locale === "en" ? "OFFICIAL GUARANTEES" : "ضمانات كفاءة المعتمدة"}
+                {locale === "en"
+                  ? "OFFICIAL GUARANTEES"
+                  : "ضمانات كفاءة المعتمدة"}
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a2c3d] tracking-tight">
                 {locale === "en"

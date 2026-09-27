@@ -1,0 +1,35 @@
+import { Metadata } from "next";
+import { getCurrentSession } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
+import { ensureDefaultAgencies } from "@/lib/actions/workers";
+import { AddWorkerWizard } from "@/components/admin/workers/add-worker-wizard";
+
+export const metadata: Metadata = {
+  title: "إضافة سيرة ذاتية جديدة | كفاءة للإستقدام",
+  description: "معالج تسجيل وإضافة بيانات وسير العاملات والكوادر المنزلية لمنصة مساند",
+};
+
+export default async function NewWorkerPage() {
+  const user = await getCurrentSession();
+
+  if (!user) {
+    redirect("/admin/login");
+  }
+
+  // Only Admin, Employee or External Agency can register new candidates
+  if (user.role !== "admin" && user.role !== "employee" && user.role !== "external_agency") {
+    redirect("/admin/unauthorized");
+  }
+
+  // Fetch agencies list for dropdown assignment
+  const agencies = await ensureDefaultAgencies();
+
+  return (
+    <div className="p-6 md:p-8 space-y-6 max-w-5xl mx-auto">
+      <AddWorkerWizard
+        agencies={agencies}
+        userRole={user.role}
+      />
+    </div>
+  );
+}

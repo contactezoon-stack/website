@@ -1,4 +1,13 @@
-export type WorkerStatus = "available" | "reserved" | "contracted";
+export type WorkerStatus =
+  | "available"
+  | "published"
+  | "pending_admin_review"
+  | "approved_ready"
+  | "reserved"
+  | "contracted"
+  | "draft"
+  | "archived"
+  | "rejected";
 
 export type ReligionType = "muslim" | "non_muslim";
 
@@ -31,9 +40,13 @@ export interface WorkerSkills {
 export interface WorkerCV {
   id: string;
   referenceCode: string; // e.g. "KFR-PH-101"
+  agencyId?: string;
+  agencyName?: string;
   fullNameAr: string;
   fullNameEn: string;
   passportNumber: string;
+  workerNationalId?: string;
+  dateOfBirth?: string;
   age: number;
   nationality: string;
   nationalityAr: string;
@@ -46,19 +59,21 @@ export interface WorkerCV {
   religion: ReligionType;
   maritalStatus: MaritalStatusType;
   numberOfKids: number;
-  heightCm: number;
-  weightKg: number;
+  heightCm?: number;
+  weightKg?: number;
   educationLevelAr: string;
   educationLevelEn: string;
   profession: string; // e.g. "domestic_worker", "nanny", "cook", "elderly_care"
   professionAr: string;
   professionEn: string;
 
-  // Media
-  personalPhotoUrl: string;
-  standingPhotoUrl?: string;
-  videoUrl?: string;
+  // Media (الوسائط الأربعة الأساسية للعاملة)
+  personalPhotoUrl: string;       // 1. صورة شخصية للوجه
+  standingPhotoUrl?: string;      // 2. صورة وقوف كاملة
+  passportPhotoUrl?: string;      // 3. صورة الجواز
+  videoUrl?: string;              // 4. فيديو المقابلة والمهارات
   videoDuration?: string;
+  generatedCvPdfUrl?: string;
 
   // Languages
   arabicLevel: LanguageLevel;
@@ -91,5 +106,5 @@ export interface WorkerFilterState {
   maritalStatus: string; // "all" | "single" | "married" | ...
   ageRange: string; // "all" | "21-29" | "30-39" | "40+"
   sortBy: "featured" | "newest" | "price_asc" | "price_desc" | "age_asc";
-  viewMode: "grid" | "list";
+  viewMode: "grid" | "list" | "sheet";
 }

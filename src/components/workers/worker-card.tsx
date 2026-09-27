@@ -4,32 +4,42 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  CheckCircle2,
-  Calendar,
   MessageCircle,
+  Download,
+  Play,
+  ChevronLeft,
+  ChevronRight,
   Eye,
-  Sparkles,
-  Baby,
-  Utensils,
-  HeartHandshake,
-  Clock,
-  Share2,
+  ShieldCheck,
   Check,
-  ExternalLink,
-  Award,
+  Share2,
+  X,
+  Printer,
+  Home,
+  Briefcase,
+  FileText,
+  Globe,
 } from "lucide-react";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
+import { OfficialCvSheet } from "./official-cv-sheet";
+import { showAlert } from "@/components/ui/sweet-alert";
 
 interface WorkerCardProps {
   worker: WorkerCV;
-  viewMode?: "grid" | "list";
+  viewMode?: "grid" | "list" | "sheet";
 }
 
 export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
   const { locale, direction } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [showCvModal, setShowCvModal] = useState(false);
+  const [showVideoModal, setShowVideoModal] = useState(false);
+
+  // If explicit sheet mode requested, render full official sheet directly
+  if (viewMode === "sheet") {
+    return <OfficialCvSheet worker={worker} showActions={true} />;
+  }
 
   const displayName = locale === "en" ? worker.fullNameEn : worker.fullNameAr;
   const displayNationality =
@@ -37,458 +47,598 @@ export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
   const displayProfession =
     locale === "en" ? worker.professionEn : worker.professionAr;
 
-  const handleCopyCode = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigator.clipboard.writeText(worker.referenceCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const whatsappMessage =
-    locale === "en"
-      ? `Hello Kafaa Office, I would like to inquire about reserving worker (${worker.fullNameEn}) with code [${worker.referenceCode}] from ${worker.nationalityEn}.`
-      : `السلام عليكم مكتب كفاءة، أود الاستفسار وحجز العاملة (${worker.fullNameAr}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}).`;
-
+  const whatsappMessage = `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}).`;
   const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
     whatsappMessage,
   )}`;
 
-  // Religion Arabic & English
-  const religionText =
-    worker.religion === "muslim"
-      ? locale === "en"
-        ? "Muslim"
-        : "مسلمة"
-      : locale === "en"
-      ? "Non-Muslim"
-      : "غير مسلمة";
+  // Religion formatted
+  const religionDisplay =
+    worker.religion === "muslim" ? "مسلم/ة" : "غير مسلم/ة";
 
-  // Marital Status
-  const maritalText = {
-    single: locale === "en" ? "Single" : "عزباء",
-    married: locale === "en" ? "Married" : "متزوجة",
-    divorced: locale === "en" ? "Divorced" : "مطلقة",
-    widowed: locale === "en" ? "Widowed" : "أرملة",
-  }[worker.maritalStatus];
+  // Marital Status formatted
+  const maritalDisplay =
+    {
+      single: "عازبة",
+      married: "متزوجة",
+      divorced: "مطلقة",
+      widowed: "أرملة",
+    }[worker.maritalStatus] || "عازبة";
 
-  // Experience text
-  const experienceBadge =
-    worker.experienceType === "has_gcc_exp"
-      ? locale === "en"
-        ? `GCC Exp (${worker.experienceYears}y)`
-        : `خبرة خليجية (${worker.experienceYears} سنوات)`
-      : locale === "en"
-      ? "First Timer (New)"
-      : "جديدة (بدون خبرة)";
+  // Absolute CV URL for QR code
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://kafaa.sa";
+  const cvUrl = `${origin}/workers/${worker.id || worker.referenceCode}`;
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
+    cvUrl,
+  )}&margin=2`;
 
-  if (viewMode === "list") {
-    return (
-      <div className="bg-white border border-[#e8edf0] hover:border-[#207281]/40 rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row gap-6 items-stretch group">
-        {/* Worker Image */}
-        <div className="relative w-full md:w-56 h-64 md:h-auto rounded-2xl overflow-hidden shrink-0 bg-slate-100">
-          <Image
-            src={worker.personalPhotoUrl}
-            alt={displayName}
-            fill
-            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
+  // Build slides array for the candidate:
+  // Slide 0: The Embedded Live CV Sheet!
+  // Slide 1: Standing full-body photo (if exists)
+  // Slide 2: Personal face photo
+  // Slide 3: Passport scan (if exists)
+  const slides: Array<{
+    type: "cv_sheet" | "image";
+    url?: string;
+    title: string;
+  }> = [{ type: "cv_sheet", title: "السيرة الذاتية الرسمية" }];
 
-          {/* Status Badge */}
-          <div className="absolute top-3 right-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black shadow-xs ${
-                worker.status === "available"
-                  ? "bg-emerald-500 text-white"
-                  : "bg-amber-500 text-white"
-              }`}
+  if (
+    worker.standingPhotoUrl &&
+    worker.standingPhotoUrl !== worker.personalPhotoUrl
+  ) {
+    slides.push({
+      type: "image",
+      url: worker.standingPhotoUrl,
+      title: "صورة الوقوف الكاملة",
+    });
+  }
+
+  if (worker.personalPhotoUrl) {
+    slides.push({
+      type: "image",
+      url: worker.personalPhotoUrl,
+      title: "صورة الوجه الشخصية",
+    });
+  }
+
+  const handlePrevSlide = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCurrentSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+  };
+
+  const handleNextSlide = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCurrentSlide((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
+  };
+
+  const handlePlayVideo = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (worker.videoUrl) {
+      setShowVideoModal(true);
+    } else {
+      showAlert({
+        title: "فيديو المقابلة",
+        text: `فيديو المقابلة للعاملة "${displayName}" قيد التجهيز والرفع من قبل المكتب الخارجي وسيتاح قريباً.`,
+        icon: "info",
+        confirmVariant: "teal",
+      });
+    }
+  };
+
+  const handleDownloadCv = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowCvModal(true);
+  };
+
+  return (
+    <>
+      {/* ============================================================ */}
+      {/* THE CANDIDATE CARD (Matching Rawafid Najd Layout)            */}
+      {/* ============================================================ */}
+      <div className="bg-[#fcfdfd] hover:bg-white border border-slate-200/90 hover:border-[#207281]/40 rounded-3xl p-3 sm:p-4 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative select-none">
+        {/* ========================================================== */}
+        {/* 1. Main Viewport: Holds the CV Sheet / Image Slider        */}
+        {/* ========================================================== */}
+        <div className="relative w-full aspect-[1/1.4] rounded-2xl overflow-hidden border border-slate-200/80 bg-white shadow-xs group/viewport">
+          {/* Slide 0: The Official Kafaa Embedded CV Sheet */}
+          {slides[currentSlide]?.type === "cv_sheet" ? (
+            <div
+              onClick={() => setShowCvModal(true)}
+              dir="ltr"
+              className="w-full h-full flex flex-row overflow-hidden cursor-pointer"
+              title="انقر لتكبير وطباعة السيرة الذاتية الرسمية"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-              {worker.status === "available"
-                ? locale === "en"
-                  ? "Available"
-                  : "متاحة للحجز"
-                : locale === "en"
-                ? "Reserved"
-                : "محجوزة مؤقتاً"}
-            </span>
-          </div>
+              {/* Left Column (Teal/Navy Sidebar) */}
+              <div
+                className="w-[30%] sm:w-[31%] shrink-0 text-white p-2 sm:p-2.5 flex flex-col justify-between items-center text-center overflow-hidden relative"
+                style={{
+                  background:
+                    "linear-gradient(180deg, #134e5a 0%, #1c6b79 50%, #0a2c3d 100%)",
+                }}
+              >
+                {/* Subtle Arabesque Watermark */}
+                <div
+                  className="absolute inset-0 pointer-events-none opacity-10"
+                  style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 0l20 20-20 20L0 20z' fill='%23ffffff' fill-opacity='0.5'/%3E%3C/svg%3E")`,
+                    backgroundSize: "24px 24px",
+                  }}
+                />
 
-          {/* Reference code pill */}
-          <button
-            onClick={handleCopyCode}
-            type="button"
-            className="absolute bottom-3 right-3 rtl:right-3 rtl:left-auto ltr:left-3 ltr:right-auto bg-black/60 hover:bg-black/80 backdrop-blur-md text-white px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-            title={locale === "en" ? "Copy Reference Code" : "نسخ رقم السيرة"}
+                <div className="relative z-1 w-full flex flex-col items-center">
+                  {/* Portrait Photo in Gold Border */}
+                  <div className="relative w-16 h-20 sm:w-20 sm:h-24 rounded-xl p-0.5 bg-gradient-to-b from-[#e5c378] via-[#c59b27] to-[#966f33] shadow-md mb-2">
+                    <div className="relative w-full h-full rounded-lg overflow-hidden bg-slate-900 border border-white/50">
+                      <Image
+                        src={worker.personalPhotoUrl}
+                        alt=""
+                        fill
+                        className="object-cover object-top"
+                        sizes="100px"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Monthly Salary */}
+                  <div className="w-full flex flex-col items-center">
+                    <span className="text-[7.5px] sm:text-[8px] text-white/80 font-bold block mb-0.5">
+                      الراتب الشهري
+                    </span>
+                    <div className="text-[11px] sm:text-xs font-black text-[#ffe082] leading-tight font-sans whitespace-nowrap">
+                      {worker.monthlySalary
+                        ? worker.monthlySalary.toLocaleString()
+                        : "1,500"}{" "}
+                      <span className="text-[8px] font-bold text-white">
+                        ر.س
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="w-3/4 h-px bg-white/20 my-1 sm:my-1.5" />
+
+                  {/* Contract */}
+                  <div className="w-full flex flex-col items-center">
+                    <span className="text-[7.5px] sm:text-[8px] text-white/80 font-bold block mb-0.5">
+                      مدة التعاقد
+                    </span>
+                    <div className="text-[9.5px] sm:text-[10px] font-bold text-white whitespace-nowrap">
+                      سنتان
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom QR Code Card */}
+                <div className="relative z-1 w-full flex flex-col items-center mt-1">
+                  <div className="bg-white p-1 rounded-lg shadow-sm border border-white/80 flex flex-col items-center">
+                    <img
+                      src={qrCodeUrl}
+                      alt="QR"
+                      className="w-10 h-10 sm:w-11 sm:h-11 object-contain"
+                    />
+                  </div>
+                  <span className="text-[7px] font-bold text-white/90 mt-0.5 tracking-tight whitespace-nowrap">
+                    مسح السيرة
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Column (Tabular Info) with dir="rtl" */}
+              <div
+                dir="rtl"
+                className="w-[70%] sm:w-[69%] p-2.5 sm:p-3 bg-white flex flex-col justify-between text-start"
+              >
+                <div>
+                  {/* Header: Kafaa Logo on top, Worker Name underneath */}
+                  <div className="border-b border-slate-100 pb-1.5 mb-2">
+                    {/* Top: Kafaa Logo */}
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <div className="relative w-6 h-6 sm:w-7 sm:h-7 shrink-0">
+                        <Image
+                          src="/logo.png"
+                          alt="كفاءة"
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[10px] sm:text-[11px] font-black text-[#0a2c3d] leading-none">
+                          كـفـاءة للإستـقـدام
+                        </span>
+                        <span className="text-[7px] text-[#207281] font-bold leading-tight mt-0.5">
+                          ترخيص مساند: 4027836
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Underneath Logo: Candidate Name - FULLY VISIBLE, no ellipsis/cut off */}
+                    <div className="mt-1">
+                      <h4 className="font-black text-xs sm:text-[13px] text-slate-900 uppercase tracking-tight font-sans leading-snug break-words">
+                        {worker.fullNameEn}
+                      </h4>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        <span className="text-[8.5px] sm:text-[9px] font-extrabold text-[#966f33]">
+                          {worker.professionAr || "عاملة منزلية"}
+                        </span>
+                        {worker.fullNameAr && (
+                          <>
+                            <span className="text-slate-300 text-[8px]">•</span>
+                            <span className="text-[8.5px] font-bold text-slate-600 truncate">
+                              {worker.fullNameAr}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 1: البيانات الشخصية */}
+                  <div className="mb-2">
+                    <div className="flex items-center gap-1 mb-1">
+                      <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
+                      <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
+                        البيانات الشخصية
+                      </span>
+                    </div>
+
+                    <div className="bg-[#f8fafb] rounded-lg border border-slate-200/80 p-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[8px] sm:text-[8.5px]">
+                      <div>
+                        <span className="text-slate-400 block text-[7px]">
+                          الجنسية
+                        </span>
+                        <span className="font-extrabold text-[#0a2c3d] truncate block">
+                          {worker.nationalityAr}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[7px]">
+                          الديانة
+                        </span>
+                        <span className="font-bold text-[#0a2c3d] truncate block">
+                          {religionDisplay}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[7px]">
+                          السن
+                        </span>
+                        <span className="font-bold text-[#0a2c3d]">
+                          {worker.age} سنة
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[7px]">
+                          الحالة
+                        </span>
+                        <span className="font-bold text-[#0a2c3d]">
+                          {maritalDisplay}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[7px]">
+                          الطول
+                        </span>
+                        <span className="font-bold text-[#0a2c3d]">
+                          {worker.heightCm ? `${worker.heightCm} سم` : "-"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[7px]">
+                          الوزن
+                        </span>
+                        <span className="font-bold text-[#0a2c3d]">
+                          {worker.weightKg ? `${worker.weightKg} كجم` : "-"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 2: وثيقة السفر */}
+                  <div className="mb-2">
+                    <div className="flex items-center gap-1 mb-1">
+                      <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
+                      <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
+                        وثيقة السفر
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 text-[8px] sm:text-[8.5px]">
+                      <div className="bg-[#f0f6f6] border border-[#d5e7e8] rounded-md p-1 sm:p-1.5 text-center">
+                        <span className="text-[#207281] text-[7px] block font-bold">
+                          رقم الجواز
+                        </span>
+                        <span className="font-black text-[#0a2c3d] font-mono block truncate text-[8.5px] sm:text-[9px]">
+                          {worker.passportNumber}
+                        </span>
+                      </div>
+                      <div className="bg-[#f0f6f6] border border-[#d5e7e8] rounded-md p-1 sm:p-1.5 text-center">
+                        <span className="text-[#207281] text-[7px] block font-bold">
+                          مكان القدوم
+                        </span>
+                        <span className="font-bold text-slate-800 block truncate text-[8.5px] sm:text-[9px]">
+                          {worker.cityOfOriginAr || worker.nationalityAr}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 3: المهارات */}
+                  <div className="mb-1">
+                    <div className="flex items-center gap-1 mb-1">
+                      <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
+                      <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
+                        المهارات الأساسية
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {worker.skills?.cleaning && (
+                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                          ✓ تنظيف
+                        </span>
+                      )}
+                      {worker.skills?.washingIroning && (
+                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                          ✓ غسيل وكي
+                        </span>
+                      )}
+                      {worker.skills?.cooking && (
+                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                          ✓ طبخ
+                        </span>
+                      )}
+                      {worker.skills?.childCare && (
+                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                          ✓ أطفال
+                        </span>
+                      )}
+                      {worker.skills?.elderlyCare && (
+                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
+                          ✓ كبار سن
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer in mini card */}
+                <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[7px] text-slate-400">
+                  <span>كفاءة للإستقدام (4027836)</span>
+                  <span className="font-mono font-bold text-[#207281]">
+                    {worker.referenceCode}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Slide 1+: Secondary Photos (Standing / Face / Passport) */
+            <div
+              onClick={() => setShowCvModal(true)}
+              className="relative w-full h-full bg-slate-950 overflow-hidden cursor-pointer flex items-center justify-center"
+            >
+              {/* Blurred Ambient Backdrop */}
+              <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <Image
+                  src={slides[currentSlide]?.url || worker.personalPhotoUrl}
+                  alt=""
+                  fill
+                  className="object-cover blur-xl opacity-35 scale-125 transition-all duration-500"
+                />
+              </div>
+
+              {/* Sharp Image */}
+              <Image
+                src={slides[currentSlide]?.url || worker.personalPhotoUrl}
+                alt={displayName}
+                fill
+                className="object-contain object-center relative z-1 group-hover:scale-105 transition-transform duration-500"
+                sizes="(max-width: 768px) 100vw, 33vw"
+              />
+
+              {/* Title Tag of the Slide */}
+              <div className="absolute bottom-2.5 inset-x-2.5 z-10 flex items-center justify-between bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg text-white text-[10px] font-bold">
+                <span>{slides[currentSlide]?.title}</span>
+                <span className="font-mono text-[9px] text-[#ffe082]">
+                  {currentSlide + 1} / {slides.length}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Slider Navigation Arrows (shown cleanly on hover so they never obscure CV text) */}
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                className="absolute top-1/2 -translate-y-1/2 left-1.5 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center transition-all shadow-md cursor-pointer hover:scale-110 active:scale-95 opacity-0 group-hover/viewport:opacity-100"
+                title="الصورة السابقة"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextSlide}
+                className="absolute top-1/2 -translate-y-1/2 right-1.5 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center transition-all shadow-md cursor-pointer hover:scale-110 active:scale-95 opacity-0 group-hover/viewport:opacity-100"
+                title="الصورة التالية"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </>
+          )}
+
+          {/* Slide Indicator Dots */}
+          {slides.length > 1 && (
+            <div className="absolute top-2.5 left-2.5 rtl:left-2.5 rtl:right-auto z-10 flex items-center gap-1 bg-black/50 backdrop-blur-xs px-2 py-1 rounded-full pointer-events-none">
+              {slides.map((_, dotIdx) => (
+                <span
+                  key={dotIdx}
+                  className={`w-1.5 h-1.5 rounded-full transition-all ${
+                    currentSlide === dotIdx
+                      ? "bg-white scale-125"
+                      : "bg-white/40"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ========================================================== */}
+        {/* 2. Status Badge Under CV (متاحة للحجز / محجوزة مؤقتاً)       */}
+        {/* ========================================================== */}
+        <div className="pt-2.5 pb-0.5 flex items-center justify-center">
+          <span
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black shadow-xs ${
+              worker.status === "reserved"
+                ? "bg-amber-500 text-white shadow-amber-500/20"
+                : worker.status === "contracted"
+                ? "bg-slate-600 text-white shadow-slate-600/20"
+                : "bg-emerald-500 text-white shadow-emerald-500/20"
+            }`}
           >
-            <span>{worker.referenceCode}</span>
-            {copied ? (
-              <Check className="w-3 h-3 text-emerald-400" />
-            ) : (
-              <Share2 className="w-3 h-3 text-white/70" />
-            )}
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            {worker.status === "reserved"
+              ? "محجوزة مؤقتاً"
+              : worker.status === "contracted"
+              ? "تم التعاقد"
+              : "متاحة للحجز"}
+          </span>
+        </div>
+
+        {/* ========================================================== */}
+        {/* 3. Middle Row: 3 Circular Action Buttons (Kafaa Identity)  */}
+        {/* ========================================================== */}
+        <div className="py-2.5 flex items-center justify-center gap-4 border-b border-slate-100">
+          {/* Button 1: Download / Print CV */}
+          <button
+            type="button"
+            onClick={handleDownloadCv}
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#207281] hover:bg-[#0a2c3d] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
+            title="تحميل وطباعة السيرة الذاتية الرسمية (PDF)"
+          >
+            <Download className="w-5 h-5 group-hover/btn:-translate-y-0.5 transition-transform" />
+          </button>
+
+          {/* Button 2: WhatsApp Chat & Reserve */}
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#207281] hover:bg-[#25D366] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
+            title="حجز واستفسار فوري عبر واتساب"
+          >
+            <MessageCircle className="w-5 h-5 fill-white group-hover/btn:scale-110 transition-transform" />
+          </a>
+
+          {/* Button 3: Video Interview Player */}
+          <button
+            type="button"
+            onClick={handlePlayVideo}
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#207281] hover:bg-[#966f33] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
+            title={
+              worker.videoUrl
+                ? "مشاهدة فيديو المقابلة والمهارات"
+                : "فيديو المقابلة (قيد الرفع)"
+            }
+          >
+            <Play className="w-5 h-5 fill-white ms-0.5 group-hover/btn:scale-110 transition-transform" />
           </button>
         </div>
 
-        {/* Worker Content */}
-        <div className="flex-1 flex flex-col justify-between">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xl" title={displayNationality}>
-                  {worker.flagEmoji}
-                </span>
-                <span className="text-xs font-bold text-[#207281] bg-[#f0f8f9] px-2.5 py-0.5 rounded-full border border-[#207281]/20">
-                  {displayNationality}
-                </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {displayProfession}
-                </span>
-              </div>
-
-              {/* Experience badge */}
-              <span
-                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                  worker.experienceType === "has_gcc_exp"
-                    ? "bg-amber-50 text-amber-800 border border-amber-200"
-                    : "bg-slate-100 text-slate-700"
-                }`}
-              >
-                {experienceBadge}
-              </span>
-            </div>
-
-            <h3 className="text-xl font-extrabold text-[#0a2c3d] group-hover:text-[#207281] transition-colors">
-              <Link href={`/workers/${worker.id}`}>{displayName}</Link>
-            </h3>
-
-            {/* Quick specifications grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4 py-3 border-y border-[#f1f5f7] text-xs">
-              <div>
-                <span className="text-slate-400 block text-[10px]">
-                  {locale === "en" ? "Age" : "العمر"}
-                </span>
-                <span className="font-bold text-slate-700">
-                  {worker.age} {locale === "en" ? "years" : "سنة"}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[10px]">
-                  {locale === "en" ? "Religion" : "الديانة"}
-                </span>
-                <span className="font-bold text-slate-700">{religionText}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[10px]">
-                  {locale === "en" ? "Marital Status" : "الحالة الاجتماعية"}
-                </span>
-                <span className="font-bold text-slate-700">{maritalText}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[10px]">
-                  {locale === "en" ? "Arabic Level" : "اللغة العربية"}
-                </span>
-                <span className="font-bold text-slate-700">
-                  {worker.arabicLevel === "fluent"
-                    ? locale === "en"
-                      ? "Fluent"
-                      : "ممتازة"
-                    : worker.arabicLevel === "good"
-                    ? locale === "en"
-                      ? "Good"
-                      : "جيدة"
-                    : worker.arabicLevel === "basic"
-                    ? locale === "en"
-                      ? "Basic"
-                      : "مبتدئة"
-                    : locale === "en"
-                    ? "None"
-                    : "لا تجيد"}
-                </span>
-              </div>
-            </div>
-
-            {/* Skills chips */}
-            <div className="flex flex-wrap gap-1.5 mb-4">
-              {worker.skills.childCare && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-md border border-emerald-200/60">
-                  <Baby className="w-3 h-3 text-emerald-600" />
-                  {locale === "en" ? "Child Care" : "رعاية أطفال"}
-                </span>
-              )}
-              {worker.skills.cooking && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-orange-50 text-orange-800 px-2.5 py-0.5 rounded-md border border-orange-200/60">
-                  <Utensils className="w-3 h-3 text-orange-600" />
-                  {locale === "en" ? "Cooking" : "طبخ"}
-                </span>
-              )}
-              {worker.skills.cleaning && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-sky-50 text-sky-800 px-2.5 py-0.5 rounded-md border border-sky-200/60">
-                  <Sparkles className="w-3 h-3 text-sky-600" />
-                  {locale === "en" ? "Cleaning" : "تنظيف شامل"}
-                </span>
-              )}
-              {worker.skills.elderlyCare && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-purple-50 text-purple-800 px-2.5 py-0.5 rounded-md border border-purple-200/60">
-                  <HeartHandshake className="w-3 h-3 text-purple-600" />
-                  {locale === "en" ? "Elderly Care" : "رعاية كبار سن"}
-                </span>
-              )}
-            </div>
+        {/* ========================================================== */}
+        {/* 4. Bottom Row: Profession & Nationality Badges (Kafaa)     */}
+        {/* ========================================================== */}
+        <div className="pt-2.5 flex items-center justify-between gap-2 text-xs">
+          {/* Profession Pill */}
+          <div className="flex items-center gap-1.5 text-[#207281] bg-[#f0f8f9] px-2.5 py-1 rounded-xl text-[11px] font-bold border border-[#207281]/25 truncate">
+            <Home className="w-3.5 h-3.5 text-[#207281] shrink-0" />
+            <span className="truncate">{displayProfession}</span>
           </div>
 
-          {/* Pricing & CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#f1f5f7]">
-            <div className="flex items-baseline gap-3">
-              <div>
-                <span className="text-[10px] text-slate-400 block font-medium">
-                  {locale === "en" ? "Recruitment Fee" : "تكلفة الاستقدام"}
-                </span>
-                <span className="text-lg font-black text-[#0a2c3d]">
-                  {worker.recruitmentPrice.toLocaleString()}{" "}
-                  <span className="text-xs font-bold text-[#207281]">
-                    {locale === "en" ? "SAR" : "ر.س"}
-                  </span>
+          {/* Nationality Pill */}
+          <div className="flex items-center gap-1.5 text-[#6c5633] bg-[#faf8f5] px-2.5 py-1 rounded-xl text-[11px] font-bold border border-[#966f33]/25 shrink-0">
+            {worker.flag ? (
+              <img
+                src={worker.flag}
+                alt={displayNationality}
+                className="w-4 h-3 rounded-xs object-cover border border-[#966f33]/30 shrink-0"
+              />
+            ) : (
+              <Globe className="w-3.5 h-3.5 text-[#6c5633] shrink-0" />
+            )}
+            <span>{displayNationality}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* FULL OFFICIAL CV MODAL (Zoom / Print / A4 Download)          */}
+      {/* ============================================================ */}
+      {showCvModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn">
+          <div className="relative w-full max-w-4xl my-auto">
+            <OfficialCvSheet
+              worker={worker}
+              isModal={true}
+              onClose={() => setShowCvModal(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* VIDEO INTERVIEW MODAL                                        */}
+      {/* ============================================================ */}
+      {showVideoModal && worker.videoUrl && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
+          <div className="relative w-full max-w-2xl bg-slate-900 rounded-3xl overflow-hidden border border-white/20 shadow-2xl">
+            <div className="p-4 bg-slate-800 text-white flex items-center justify-between border-b border-slate-700">
+              <div className="flex items-center gap-2">
+                <Play className="w-4 h-4 text-[#ffe082] fill-[#ffe082]" />
+                <span className="font-bold text-sm">
+                  فيديو المقابلة والمهارات - {displayName}
                 </span>
               </div>
-              <span className="text-slate-300">|</span>
-              <div>
-                <span className="text-[10px] text-slate-400 block font-medium">
-                  {locale === "en" ? "Monthly Salary" : "الراتب الشهري"}
-                </span>
-                <span className="text-sm font-black text-slate-700">
-                  {worker.monthlySalary.toLocaleString()}{" "}
-                  <span className="text-[10px] font-bold text-slate-500">
-                    {locale === "en" ? "SAR/mo" : "ر.س/شهر"}
-                  </span>
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowVideoModal(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/workers/${worker.id}`}
-                className="px-4 py-2.5 rounded-xl border border-[#207281] text-[#207281] hover:bg-[#207281] hover:text-white transition-all text-xs font-black flex items-center gap-1.5 shadow-2xs"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>{locale === "en" ? "Full Profile" : "عرض السيرة"}</span>
-              </Link>
+            <div className="relative w-full aspect-video bg-black flex items-center justify-center">
+              <video
+                src={worker.videoUrl}
+                controls
+                autoPlay
+                className="w-full h-full object-contain"
+              />
+            </div>
 
+            <div className="p-3 bg-slate-800 flex items-center justify-between text-xs text-slate-400">
+              <span>كود السيرة: {worker.referenceCode}</span>
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white transition-all text-xs font-black flex items-center gap-1.5 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95"
+                className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold"
               >
-                <MessageCircle className="w-3.5 h-3.5 fill-white" />
-                <span>{locale === "en" ? "Reserve on WhatsApp" : "حجز فوري"}</span>
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>حجز العاملة بعد مشاهدة الفيديو</span>
               </a>
             </div>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  // Grid View (Compact Luxury Card for 3 per row)
-  return (
-    <div className="bg-white border border-[#e8edf0] hover:border-[#207281]/40 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group relative">
-      {/* Top Media Container */}
-      <div className="relative w-full h-48 sm:h-52 bg-slate-100 overflow-hidden select-none">
-        <Image
-          src={worker.personalPhotoUrl}
-          alt={displayName}
-          fill
-          className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-        />
-
-        {/* Subtle Ambient Vignette */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 pointer-events-none" />
-
-        {/* Top Badges */}
-        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-1">
-          {/* Status Badge */}
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black shadow-xs backdrop-blur-xs ${
-              worker.status === "available"
-                ? "bg-emerald-500/95 text-white"
-                : "bg-amber-500/95 text-white"
-            }`}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            {worker.status === "available"
-              ? locale === "en"
-                ? "Available"
-                : "متاحة للحجز"
-              : locale === "en"
-              ? "Reserved"
-              : "محجوزة مؤقتاً"}
-          </span>
-
-          {/* Wafid Medical Clearance Badge */}
-          {worker.medicalFit && (
-            <span className="inline-flex items-center gap-1 bg-white/90 backdrop-blur-md text-[#207281] px-2 py-0.5 rounded-full text-[9px] font-bold shadow-xs">
-              <ShieldCheck className="w-3 h-3 text-[#207281]" />
-              <span>{locale === "en" ? "Fit" : "لائق طبياً"}</span>
-            </span>
-          )}
-        </div>
-
-        {/* Bottom Details Overlay on Image */}
-        <div className="absolute bottom-2.5 inset-x-2.5 flex items-end justify-between z-1 text-white gap-1.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-white/90 drop-shadow-sm mb-0.5">
-              <span className="text-sm">{worker.flagEmoji}</span>
-              <span className="truncate">{displayNationality}</span>
-              <span className="text-white/50">•</span>
-              <span className="shrink-0">
-                {worker.age} {locale === "en" ? "yrs" : "سنة"}
-              </span>
-            </div>
-            <h3 className="text-base font-black text-white drop-shadow-md leading-tight group-hover:text-[#ffe082] transition-colors truncate">
-              <Link href={`/workers/${worker.id}`}>{displayName}</Link>
-            </h3>
-          </div>
-
-          {/* Reference Code Chip */}
-          <button
-            onClick={handleCopyCode}
-            type="button"
-            className="bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/90 hover:text-white px-2 py-1 rounded-lg text-[9px] font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-xs shrink-0"
-            title={locale === "en" ? "Click to copy code" : "انقر لنسخ الكود"}
-          >
-            <span>{worker.referenceCode}</span>
-            {copied ? (
-              <Check className="w-3 h-3 text-emerald-400" />
-            ) : (
-              <Share2 className="w-3 h-3 text-white/70" />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Card Body */}
-      <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between">
-        <div>
-          {/* Key Attributes Row */}
-          <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-[#f1f5f7] text-[11px]">
-            <div className="flex items-center gap-1 min-w-0">
-              <span className="text-slate-400 text-[10px] shrink-0">
-                {locale === "en" ? "Job:" : "المهنة:"}
-              </span>
-              <span className="font-extrabold text-[#0a2c3d] truncate">
-                {displayProfession}
-              </span>
-            </div>
-            <span
-              className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
-                worker.experienceType === "has_gcc_exp"
-                  ? "bg-amber-50 text-amber-800 border border-amber-200"
-                  : "bg-slate-100 text-slate-600"
-              }`}
-            >
-              {experienceBadge}
-            </span>
-          </div>
-
-          {/* Personal Details Pills */}
-          <div className="grid grid-cols-2 gap-1.5 text-[10px] mb-2 text-slate-600">
-            <div className="bg-[#f8fafb] px-2 py-1 rounded-lg border border-slate-200/60 flex items-center justify-between">
-              <span className="text-slate-400">
-                {locale === "en" ? "Religion" : "الديانة"}
-              </span>
-              <span className="font-bold text-[#0a2c3d] truncate">{religionText}</span>
-            </div>
-            <div className="bg-[#f8fafb] px-2 py-1 rounded-lg border border-slate-200/60 flex items-center justify-between">
-              <span className="text-slate-400">
-                {locale === "en" ? "Status" : "الحالة"}
-              </span>
-              <span className="font-bold text-[#0a2c3d] truncate">{maritalText}</span>
-            </div>
-          </div>
-
-          {/* Skill Badges */}
-          <div className="flex flex-wrap gap-1 mb-2.5">
-            {worker.skills.childCare && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded-md border border-emerald-200/50">
-                <Baby className="w-2.5 h-2.5 text-emerald-600" />
-                {locale === "en" ? "Children" : "أطفال"}
-              </span>
-            )}
-            {worker.skills.cooking && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold bg-orange-50 text-orange-800 px-1.5 py-0.5 rounded-md border border-orange-200/50">
-                <Utensils className="w-2.5 h-2.5 text-orange-600" />
-                {locale === "en" ? "Cooking" : "طبخ"}
-              </span>
-            )}
-            {worker.skills.cleaning && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded-md border border-sky-200/50">
-                <Sparkles className="w-2.5 h-2.5 text-sky-600" />
-                {locale === "en" ? "Cleaning" : "تنظيف"}
-              </span>
-            )}
-            {worker.skills.elderlyCare && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold bg-purple-50 text-purple-800 px-1.5 py-0.5 rounded-md border border-purple-200/50">
-                <HeartHandshake className="w-2.5 h-2.5 text-purple-600" />
-                {locale === "en" ? "Elderly" : "كبار سن"}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Pricing and Action Highway */}
-        <div className="pt-2 border-t border-[#f1f5f7]">
-          {/* Price details */}
-          <div className="flex items-baseline justify-between mb-2">
-            <div>
-              <span className="text-[9px] font-bold text-slate-400 block">
-                {locale === "en" ? "Recruitment Cost" : "تكلفة الاستقدام"}
-              </span>
-              <div className="font-black text-base text-[#0a2c3d] tracking-tight">
-                {worker.recruitmentPrice.toLocaleString()}{" "}
-                <span className="text-[10px] font-bold text-[#207281]">
-                  {locale === "en" ? "SAR" : "ر.س"}
-                </span>
-              </div>
-            </div>
-
-            <div className="text-end">
-              <span className="text-[9px] font-bold text-slate-400 block">
-                {locale === "en" ? "Salary" : "الراتب"}
-              </span>
-              <div className="font-bold text-xs text-slate-700">
-                {worker.monthlySalary.toLocaleString()}{" "}
-                <span className="text-[9px] text-slate-400">
-                  {locale === "en" ? "SAR" : "ر.س"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-1.5">
-            <Link
-              href={`/workers/${worker.id}`}
-              className="py-2 px-2 rounded-xl border border-[#207281] text-[#207281] hover:bg-[#207281] hover:text-white transition-all text-[11px] font-black flex items-center justify-center gap-1 shadow-2xs group-hover:border-[#207281]"
-            >
-              <Eye className="w-3 h-3" />
-              <span>{locale === "en" ? "Details" : "التفاصيل"}</span>
-            </Link>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="py-2 px-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white transition-all text-[11px] font-black flex items-center justify-center gap-1 shadow-xs hover:shadow-md hover:scale-[1.02] active:scale-95"
-            >
-              <MessageCircle className="w-3 h-3 fill-white" />
-              <span>{locale === "en" ? "Reserve" : "حجز فوري"}</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }

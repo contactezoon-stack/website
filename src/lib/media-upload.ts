@@ -1,6 +1,6 @@
 // ==========================================
-// CLIENT MEDIA UPLOAD HELPER (Direct R2 Uploader)
-// دالة الرفع المباشر لـ Cloudflare R2 من المتصفح
+// CLIENT MEDIA UPLOAD HELPER (Robust Uploader)
+// دالة الرفع السحابي لملفات السير الذاتية مع تتبع نسبة التقدم
 // ==========================================
 
 export interface UploadMediaOptions {
@@ -21,39 +21,25 @@ export async function uploadMediaDirect({
 }: UploadMediaOptions): Promise<UploadMediaResult> {
   // 1. التحقق من الحجم قبل الرفع (Client Validation)
   const isVideo = file.type.startsWith("video/");
-  const maxBytes = isVideo ? 50 * 1024 * 1024 : 5 * 1024 * 1024; // 50MB للفيديو، 5MB للصور
+  const maxBytes = isVideo ? 50 * 1024 * 1024 : 10 * 1024 * 1024; // 50MB للفيديو، 10MB للصور
 
   if (file.size > maxBytes) {
     throw new Error(
       isVideo
         ? "حجم الفيديو يتجاوز 50 ميجابايت. يرجى اختيار مقطع فيديو أقصر أو أقل حجماً."
-        : "حجم الصورة يتجاوز 5 ميجابايت. يرجى اختيار صورة واضحة ومضغوطة."
+        : "حجم الملف يتجاوز 10 ميجابايت. يرجى اختيار صورة واضحة ومضغوطة."
     );
   }
 
-  // 2. طلب رابط موقع مسبقاً من الخادم
-  const res = await fetch("/api/upload/presigned", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      filename: file.name,
-      contentType: file.type,
-      folder,
-    }),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || "فشل الحصول على تصريح الرفع السحابي");
-  }
-
-  const { uploadUrl, publicUrl, key } = await res.json();
-
-  // 3. الرفع المباشر عبر XMLHttpRequest لمتابعة نسبة التقدم (Progress %)
+  // 2. الرفع المباشر عبر API الخادم مع متابعة نسبة التقدم (Progress %)
+  // استخدام نفس النطاق (Same-origin) يمنع تماماً أخطاء الـ CORS وانقطاع الشبكة
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", uploadUrl, true);
-    xhr.setRequestHeader("Content-Type", file.type);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("folder", folder);
+
+    xhr.open("POST", "/api/upload", true);
 
     if (xhr.upload && onProgress) {
       xhr.upload.onprogress = (event) => {
@@ -65,18 +51,26 @@ export async function uploadMediaDirect({
     }
 
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        if (onProgress) onProgress(100);
-        resolve({ publicUrl, key });
-      } else {
-        reject(new Error(`فشل الرفع السحابي (كود الاستجابة: ${xhr.status})`));
+      try {
+        const data = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && data.success) {
+          if (onProgress) onProgress(100);
+          resolve({
+            publicUrl: data.publicUrl,
+            key: data.key,
+          });
+        } else {
+          reject(new Error(data.error || `فشل الرفع السحابي (كود: ${xhr.status})`));
+        }
+      } catch (e) {
+        reject(new Error("استجابة غير صحيحة من خادم الرفع"));
       }
     };
 
     xhr.onerror = () => {
-      reject(new Error("حدث انقطاع في الشبكة أثناء رفع الملف السحابي"));
+      reject(new Error("حدث خطأ أثناء نقل الملف إلى الخادم. يرجى إعادة المحاولة."));
     };
 
-    xhr.send(file);
+    xhr.send(formData);
   });
 }

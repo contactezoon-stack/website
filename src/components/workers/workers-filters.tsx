@@ -13,7 +13,7 @@ import {
   MessageCircle,
   Sparkles,
 } from "lucide-react";
-import { WorkerFilterState } from "@/types/worker";
+import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { NATIONALITIES_LIST, PROFESSIONS_LIST, MOCK_WORKERS } from "@/data/workers-data";
 import { useTranslation } from "@/i18n/context";
 
@@ -23,6 +23,7 @@ interface WorkersFiltersProps {
   onResetFilters: () => void;
   totalCount: number;
   filteredCount: number;
+  workers?: WorkerCV[];
 }
 
 export function WorkersFilters({
@@ -31,6 +32,7 @@ export function WorkersFilters({
   onResetFilters,
   totalCount,
   filteredCount,
+  workers,
 }: WorkersFiltersProps) {
   const { locale } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -49,14 +51,26 @@ export function WorkersFilters({
 
   // Helper: get count per nationality
   const getNationalityCount = (natId: string) => {
-    if (natId === "all") return MOCK_WORKERS.length;
-    return MOCK_WORKERS.filter((w) => w.nationality === natId).length;
+    const list = workers && workers.length > 0 ? workers : MOCK_WORKERS;
+    if (natId === "all") return list.length;
+    return list.filter((w) => {
+      const n = (w.nationality || "").toLowerCase();
+      const nAr = (w.nationalityAr || "");
+      if (natId === "philippines" || natId === "ph") return n.includes("phil") || n.includes("ph") || nAr.includes("فلبين");
+      if (natId === "indonesia" || natId === "id") return n.includes("indo") || n.includes("id") || nAr.includes("إندونيسيا") || nAr.includes("اندونيسيا");
+      if (natId === "srilanka" || natId === "sri_lanka" || natId === "lk") return n.includes("sri") || n.includes("lk") || nAr.includes("سيرلانكا") || nAr.includes("سريلانكا");
+      if (natId === "ethiopia" || natId === "et") return n.includes("eth") || n.includes("et") || nAr.includes("إثيوبيا") || nAr.includes("اثيوبيا");
+      if (natId === "kenya" || natId === "ke") return n.includes("ken") || n.includes("ke") || nAr.includes("كينيا");
+      if (natId === "uganda" || natId === "ug") return n.includes("uga") || n.includes("ug") || nAr.includes("أوغندا") || nAr.includes("اوغندا");
+      return n === natId.toLowerCase();
+    }).length;
   };
 
   // Helper: get count per profession
   const getProfessionCount = (profId: string) => {
-    if (profId === "all") return MOCK_WORKERS.length;
-    return MOCK_WORKERS.filter((w) => w.profession === profId).length;
+    const list = workers && workers.length > 0 ? workers : MOCK_WORKERS;
+    if (profId === "all") return list.length;
+    return list.filter((w) => w.profession === profId).length;
   };
 
   return (
@@ -172,8 +186,16 @@ export function WorkersFilters({
                       : "text-slate-700 hover:bg-[#f8fafb]"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">{nat.flag}</span>
+                  <div className="flex items-center gap-2.5">
+                    {nat.flagUrl ? (
+                      <img
+                        src={nat.flagUrl}
+                        alt={nat.nameAr}
+                        className="w-4 h-3 rounded-xs object-cover border border-slate-200 shadow-2xs shrink-0"
+                      />
+                    ) : (
+                      <span className="text-sm">{nat.flag}</span>
+                    )}
                     <span>{locale === "en" ? nat.nameEn : nat.nameAr}</span>
                   </div>
                   <span

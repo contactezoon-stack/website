@@ -35,7 +35,10 @@ import {
   User,
   AlertCircle,
   Lock,
+  FileText,
+  LayoutGrid,
 } from "lucide-react";
+import { OfficialCvSheet } from "./official-cv-sheet";
 
 interface WorkerDetailsViewProps {
   worker: WorkerCV;
@@ -46,6 +49,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [activeTab, setActiveTab] = useState<"photo" | "video">("photo");
+  const [viewMode, setViewMode] = useState<"official_cv" | "interactive">("official_cv");
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
@@ -176,8 +180,47 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
             </div>
           </div>
 
-          {/* Main Worker Profile Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* View Mode Switcher: Official Musaned CV vs Interactive Digital View */}
+          <div className="flex items-center justify-center gap-2 mb-8 no-print">
+            <div className="inline-flex p-1.5 bg-slate-100/90 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setViewMode("official_cv")}
+                className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
+                  viewMode === "official_cv"
+                    ? "bg-[#094e4a] text-white shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <FileText className="w-4 h-4 text-[#ffe082]" />
+                <span>نموذج السيرة الرسمية المعتمدة (مساند)</span>
+                <span className="hidden sm:inline-block bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
+                  A4 الرسمي
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode("interactive")}
+                className={`px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all cursor-pointer ${
+                  viewMode === "interactive"
+                    ? "bg-[#207281] text-white shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                <span>العرض الرقمي التفاعلي والمقابلة</span>
+              </button>
+            </div>
+          </div>
+
+          {viewMode === "official_cv" ? (
+            <div className="max-w-5xl mx-auto mb-12">
+              <OfficialCvSheet worker={worker} showActions={true} />
+            </div>
+          ) : (
+            /* Main Worker Profile Grid */
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Column: Media Gallery & Sticky Booking Card (lg: 5 cols) */}
             <div className="lg:col-span-5 space-y-6">
               {/* Media Card */}
@@ -232,16 +275,18 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
 
                       {/* Status badge */}
                       <div className="absolute top-3.5 right-3.5 rtl:right-3.5 rtl:left-auto ltr:left-3.5 ltr:right-auto">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-500 text-white shadow-md">
+                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black text-white shadow-md ${
+                          worker.status === "reserved" ? "bg-amber-500" : "bg-emerald-500"
+                        }`}>
                           <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                           <span>
-                            {worker.status === "available"
+                            {worker.status === "reserved"
                               ? locale === "en"
-                                ? "Available for Booking"
-                                : "متاحة للحجز الفوري"
+                                ? "Temporarily Reserved"
+                                : "محجوزة مؤقتاً"
                               : locale === "en"
-                              ? "Reserved"
-                              : "محجوزة مؤقتاً"}
+                              ? "Available for Booking"
+                              : "متاحة للحجز"}
                           </span>
                         </span>
                       </div>
@@ -766,6 +811,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
               </div>
             </div>
           </div>
+          )}
 
           {/* Similar Recommended Workers */}
           {similarWorkers.length > 0 && (
