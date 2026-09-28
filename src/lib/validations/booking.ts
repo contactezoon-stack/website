@@ -76,3 +76,46 @@ export const trackingQuerySchema = z.object({
 });
 
 export type TrackingQueryInput = z.infer<typeof trackingQuerySchema>;
+
+// ==========================================
+// FAST PUBLIC BOOKING MODAL SCHEMA
+// ==========================================
+
+export const publicBookingSchema = z.object({
+  clientName: z
+    .string()
+    .trim()
+    .min(3, "الاسم يجب ألا يقل عن 3 أحرف")
+    .refine((val) => !/^\d+$/.test(val), "اسم العميل يجب أن يحتوي على أحرف وليس أرقام فقط"),
+  clientPhone: z
+    .string()
+    .trim()
+    .regex(/^05\d{8}$/, "رقم الجوال يجب أن يتكون من 10 أرقام ويبدأ بـ 05 (أرقام فقط بدون أحرف أو مسافات)"),
+  secondaryPhone: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => {
+      if (!val) return true;
+      return /^05\d{8}$/.test(val);
+    }, "رقم الجوال الإضافي يجب أن يبدأ بـ 05 ويتكون من 10 أرقام"),
+  clientIdNumber: z
+    .string()
+    .trim()
+    .regex(/^[12]\d{9}$/, "رقم الهوية / الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 للمواطن أو 2 للمقيم (أرقام فقط)"),
+  hijriBirthDate: z
+    .string()
+    .trim()
+    .min(4, "يرجى كتابة تاريخ الميلاد بالهجري (مثال: 1403/05/18هـ)"),
+  visaNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند (مثال: 1072948501)"),
+  clientCity: z.string().trim().min(2, "يرجى كتابة المدينة").optional().or(z.literal("")),
+  workerCvId: z.string().min(1, "معرف العاملة مطلوب"),
+  notes: z.string().optional(),
+});
+
+export type CreateBookingPublicInput = z.infer<typeof publicBookingSchema>;
+

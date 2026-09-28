@@ -2,6 +2,8 @@
 // ARABIC DICTIONARY (القاموس العربي المعتمد)
 // ==========================================
 
+import { agencyAr } from "./agency";
+
 export const ar = {
   common: {
     brandName: "مكتب كفاءة للإستقدام",
@@ -349,6 +351,7 @@ export const ar = {
     arrivalTime: "وقت الوصول",
     airport: "مطار الوصول",
   },
+  agency: agencyAr,
 };
 
 type DeepStringify<T> = {

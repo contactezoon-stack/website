@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { isRouteAllowedForRole, SessionUser, ROLE_ROUTE_PERMISSIONS } from "@/lib/auth/roles";
 import { AUTH_COOKIE_NAME } from "@/lib/auth/session";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // فحص ما إذا كان المسار يخص لوحة التحكم
@@ -62,3 +62,6 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: ["/admin/:path*"],
 };
+
+export default proxy;
+

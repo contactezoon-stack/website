@@ -1,4 +1,5 @@
 import type { Dictionary } from "./ar";
+import { agencyEn } from "./agency";
 
 // ==========================================
 // ENGLISH DICTIONARY (القاموس الإنجليزي المقابل)
@@ -351,4 +352,5 @@ export const en: Dictionary = {
     arrivalTime: "Arrival Time",
     airport: "Arrival Airport",
   },
+  agency: agencyEn,
 };

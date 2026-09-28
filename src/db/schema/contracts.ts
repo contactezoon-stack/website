@@ -70,18 +70,18 @@ export const recruitmentContracts = pgTable("recruitment_contracts", {
   intermediaryNumber: varchar("intermediary_number", { length: 50 }),   // رقم التوسط قبل توقيع العقد
   musanedContractNumber: varchar("musaned_contract_number", { length: 50 }).unique(), // رقم عقد مساند بعد التوقيع
   
-  // العمود O: الفحص الطبي (6 حالات محددة)
-  medicalStatus: medicalStatusEnum("medical_status").default("no_gcc").notNull(),
+  // العمود O: الفحص الطبي (حالات محددة تبدأ بغير محدد)
+  medicalStatus: medicalStatusEnum("medical_status").default("unspecified").notNull(),
   
   // العمود P: التدريب (حالات ديناميكية يحددها الأدمن لكل مكتب/دولة)
   trainingStatusId: uuid("training_status_id").references(() => dynamicTrainingStatuses.id, { onDelete: "set null" }),
   
   // العمود Q: وكالة أو التفويض + رقم التفويض
-  wekalaStatus: wekalaStatusEnum("wekala_status").default("need_wekala").notNull(),
+  wekalaStatus: wekalaStatusEnum("wekala_status").default("unspecified").notNull(),
   wekalaNumber: varchar("wekala_number", { length: 50 }), // رقم التفويض أو رقم الوكالة
   
   // العمود R: ختم التأشيرة
-  visaStampingStatus: visaStampingStatusEnum("visa_stamping_status").default("pending").notNull(),
+  visaStampingStatus: visaStampingStatusEnum("visa_stamping_status").default("unspecified").notNull(),
   
   // الأعمدة S, T, U, V: الرحلة والوصول
   travelDate: date("travel_date"),

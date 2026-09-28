@@ -1,0 +1,70 @@
+"use client";
+
+import React from "react";
+import { ShieldCheck, RefreshCw, Download } from "lucide-react";
+
+interface OperationsBannerProps {
+  onRefresh: () => void;
+  onExportCsv: () => void;
+  isPending: boolean;
+}
+
+export function OperationsBanner({
+  onRefresh,
+  onExportCsv,
+  isPending,
+}: OperationsBannerProps) {
+  return (
+    <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] text-white p-6 sm:p-8 shadow-xl border border-[#207281]/30">
+      <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#207281]/25 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-10 left-10 w-72 h-72 bg-[#c59b27]/15 rounded-full blur-2xl pointer-events-none" />
+
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="max-w-3xl">
+          <div className="flex flex-wrap items-center gap-2.5 mb-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-bold border border-white/15">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>نظام متابعة العمليات المتوافق مع مساند</span>
+            </span>
+            <span className="text-xs text-slate-300 font-mono">
+              ترخيص مساند: <strong>4027836</strong>
+            </span>
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            مسار عمليات وعقود مساند الموحد
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-200 mt-2 font-medium leading-relaxed max-w-2xl">
+            إدارة ومتابعة كافة عقود الاستقدام المعتمدة خطوة بخطوة: الفحص الطبي
+            (Wafid)، التدريب، إصدار الوكالة والتفويض، ختم التأشيرة، وجدولة
+            رحلات الاستقبال بمطاري القصيم والرياض.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-center">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isPending}
+            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-2 border border-white/15 cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isPending ? "animate-spin" : ""}`}
+            />
+            <span>تحديث</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportCsv}
+            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-2 border border-white/15 cursor-pointer transition-colors"
+            title="تصدير بيانات العمليات كملف إكسل CSV"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>تصدير Excel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

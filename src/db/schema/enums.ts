@@ -61,20 +61,23 @@ export const trackingStageEnum = pgEnum("tracking_stage", [
 // ==========================================
 
 export const medicalStatusEnum = pgEnum("medical_status", [
+  "unspecified",   // 0- غير محدد (الافتراضي قبل التعديل)
   "no_gcc",        // 1- No gcc ما في موعد
-  "need_payment",   // 2- Need payment حجز موعد بانتظار الدفع
+  "need_payment",  // 2- Need payment حجز موعد بانتظار الدفع
   "new",           // 3- New الموعد موجود بانتظار الفحص
-  "under_view",     // 4- Under view تحت الفحص
+  "under_view",    // 4- Under view تحت الفحص
   "fit",           // 5- Fit لائق
   "unfit"          // 6- No fit غير لائق
 ]);
 
 export const wekalaStatusEnum = pgEnum("wekala_status", [
+  "unspecified",   // 0- غير محدد
   "need_wekala",   // المكتب يطلب وكالة
   "wekala_done"    // تم إنجاز الوكالة بواسطة الأدمن
 ]);
 
 export const visaStampingStatusEnum = pgEnum("visa_stamping_status", [
+  "unspecified",   // 0- غير محدد
   "pending",       // قيد الإجراء
   "visa_stamped",  // تم ختم التأشيرة
   "visa_rejected"  // تم الرفض

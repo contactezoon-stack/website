@@ -28,6 +28,7 @@ export const bookingRequests = pgTable("booking_requests", {
   assignedEmployeeId: text("assigned_employee_id").references(() => users.id, { onDelete: "set null" }),
   claimedAt: timestamp("claimed_at", { withTimezone: true }),
   
+  visaNumber: varchar("visa_number", { length: 10 }), // رقم التأشيرة المدخل في الحجز
   notes: text("notes"),                 // ملاحظات العميل عند الحجز
   internalNotes: text("internal_notes"), // ملاحظات الموظف الداخلية
 

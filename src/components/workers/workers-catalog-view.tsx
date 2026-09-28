@@ -7,6 +7,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { WorkerCard } from "./worker-card";
+import { BookingModal } from "./booking-modal";
 import { WorkersFilters } from "./workers-filters";
 import {
   MOCK_WORKERS,
@@ -47,6 +48,7 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
   const cardsTopRef = useRef<HTMLDivElement>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(9);
+  const [bookingWorker, setBookingWorker] = useState<WorkerCV | null>(null);
 
   const initialFilters: WorkerFilterState = {
     searchQuery: "",
@@ -552,6 +554,7 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
                         key={worker.id}
                         worker={worker}
                         viewMode={filters.viewMode}
+                        onReserve={(w) => setBookingWorker(w)}
                       />
                     ))}
                   </div>
@@ -759,6 +762,14 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
           </div>
         </section>
       </main>
+
+      {bookingWorker && (
+        <BookingModal
+          worker={bookingWorker}
+          isOpen={!!bookingWorker}
+          onClose={() => setBookingWorker(null)}
+        />
+      )}
 
       <Footer />
       <FloatingContact />

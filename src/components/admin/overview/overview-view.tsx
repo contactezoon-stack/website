@@ -11,18 +11,35 @@ import {
   Sparkles,
   ArrowUpRight,
   ShieldCheck,
-  Building2
+  Building2,
+  Globe2
 } from "lucide-react";
 import { SessionUser } from "@/lib/auth/roles";
+import { 
+  DashboardStats, 
+  CountryStat, 
+  UrgentTaskItem, 
+  RecentActivityItem 
+} from "@/lib/actions/overview";
 import { KpiCard } from "./kpi-card";
 import { UrgentTasksBox } from "./urgent-tasks-box";
 import { RecentActivityTable } from "./recent-activity-table";
 
 interface OverviewViewProps {
   user: SessionUser;
+  stats: DashboardStats;
+  countryDistribution: CountryStat[];
+  urgentTasks: UrgentTaskItem[];
+  recentActivity: RecentActivityItem[];
 }
 
-export function OverviewView({ user }: OverviewViewProps) {
+export function OverviewView({ 
+  user, 
+  stats, 
+  countryDistribution, 
+  urgentTasks, 
+  recentActivity 
+}: OverviewViewProps) {
   const isAgency = user.role === "external_agency";
 
   return (
@@ -50,54 +67,62 @@ export function OverviewView({ user }: OverviewViewProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="px-4 py-2.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-center">
-              <div className="text-[10px] text-slate-300 font-medium">الدور الحالي</div>
-              <div className="text-xs font-bold text-white font-mono mt-0.5">
-                {user.role.toUpperCase()}
+            <div className="px-4 py-2.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-center">
+              <div className="text-[11px] text-slate-300 font-bold">صلاحية الحساب النشط</div>
+              <div className="text-xs font-black text-white mt-0.5">
+                {user.role === "admin" && "👑 حساب الأدمن (الإدارة)"}
+                {user.role === "employee" && "👔 حساب الموظفين (فريق العمل)"}
+                {user.role === "external_agency" && "✈️ لمكاتب العمالة الخارجية"}
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
+      {/* KPI Cards Grid - Real live counts */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <KpiCard
           title="إجمالي السير الذاتية"
-          value="18"
-          subtitle="14 معروضة في الموقع العام"
+          value={String(stats.totalWorkers)}
+          subtitle={`${stats.publishedWorkers} معروضة في الموقع العام`}
           icon={Users2}
-          trend={{ value: "+3 هذا الأسبوع", isPositive: true }}
+          trend={{ value: `${stats.totalWorkers} مسجلة`, isPositive: true }}
           accentColor="text-[#207281]"
           bgColor="bg-[#207281]/10"
         />
 
         <KpiCard
           title="طلبات وحجوزات جديدة"
-          value="5"
-          subtitle="تحتاج تواصل وتأكيد رغبة"
+          value={String(stats.totalBookings)}
+          subtitle={stats.unassignedBookings > 0 ? `${stats.unassignedBookings} تحتاج تواصل وتأكيد` : "كافة الطلبات مستلمة ومتابعة"}
           icon={ClipboardList}
-          trend={{ value: "2 غير مسندة", isPositive: false }}
+          trend={{ 
+            value: stats.unassignedBookings > 0 ? `${stats.unassignedBookings} غير مسندة` : "محدث بالكامل", 
+            isPositive: stats.unassignedBookings === 0 
+          }}
           accentColor="text-amber-600"
           bgColor="bg-amber-500/10"
         />
 
         <KpiCard
           title="عقود مساند قيد الإجراء"
-          value="12"
+          value={String(stats.activeContracts)}
           subtitle="بمختلف مراحل الفحص والتفييز"
           icon={FileCheck2}
-          trend={{ value: "98% التزام بالوقت", isPositive: true }}
+          trend={{ value: "متابعة مساند المباشرة", isPositive: true }}
           accentColor="text-blue-600"
           bgColor="bg-blue-500/10"
         />
 
         <KpiCard
           title="رحلات تصل هذا الأسبوع"
-          value="4"
-          subtitle="بمطار القصيم ومطار الرياض"
+          value={String(stats.upcomingArrivals)}
+          subtitle={stats.upcomingArrivals > 0 ? "بمطار القصيم ومطار الرياض" : "لا توجد رحلات مجدولة حالياً"}
           icon={PlaneTakeoff}
-          trend={{ value: "جاهزة للاستقبال", isPositive: true }}
+          trend={{ 
+            value: stats.upcomingArrivals > 0 ? "جاهزة للاستقبال" : "محدث آلياً", 
+            isPositive: true 
+          }}
           accentColor="text-emerald-600"
           bgColor="bg-emerald-500/10"
         />
@@ -108,44 +133,44 @@ export function OverviewView({ user }: OverviewViewProps) {
         
         {/* Left 2 Cols: Urgent Tasks Box */}
         <div className="lg:col-span-2">
-          <UrgentTasksBox />
+          <UrgentTasksBox tasks={urgentTasks} />
         </div>
 
-        {/* Right 1 Col: Quick Distribution Card */}
+        {/* Right 1 Col: Quick Distribution Card (Live from DB) */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-black text-slate-900 mb-1">
               توزيع السير حسب الدول
             </h3>
             <p className="text-[11px] text-slate-400 mb-4">
-              العمالة المتاحة للتعاقد الفوري في الموقع
+              العمالة المتاحة والمسجلة في قاعدة البيانات
             </p>
 
-            <div className="space-y-3">
-              {[
-                { name: "الفلبين", count: 6, flag: "🇵🇭", color: "bg-blue-500", percent: 33 },
-                { name: "إندونيسيا", count: 4, flag: "🇮🇩", color: "bg-red-500", percent: 22 },
-                { name: "إثيوبيا", count: 3, flag: "🇪🇹", color: "bg-amber-500", percent: 17 },
-                { name: "كينيا", count: 3, flag: "🇰🇪", color: "bg-emerald-500", percent: 17 },
-                { name: "أوغندا / سيرلانكا", count: 2, flag: "🇺🇬", color: "bg-purple-500", percent: 11 },
-              ].map((item) => (
-                <div key={item.name} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                    <span className="flex items-center gap-1.5">
-                      <span>{item.flag}</span>
-                      <span>{item.name}</span>
-                    </span>
-                    <span className="font-mono text-slate-500">{item.count} سير</span>
+            {countryDistribution.length === 0 ? (
+              <div className="py-6 text-center text-slate-400 text-xs">
+                لا توجد سير مسجلة حالياً
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {countryDistribution.map((item) => (
+                  <div key={item.code} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                      <span className="flex items-center gap-1.5">
+                        <span>{item.flag}</span>
+                        <span>{item.name}</span>
+                      </span>
+                      <span className="font-mono text-slate-500">{item.count} {item.count === 1 ? "سيرة" : "سير"}</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full ${item.color} rounded-full transition-all duration-500`}
+                        style={{ width: `${Math.max(item.percent, 8)}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${item.color} rounded-full`}
-                      style={{ width: `${item.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
@@ -159,9 +184,10 @@ export function OverviewView({ user }: OverviewViewProps) {
 
       </div>
 
-      {/* Full Width: Recent Activity Table */}
-      <RecentActivityTable />
+      {/* Full Width: Recent Activity Table (Live from DB) */}
+      <RecentActivityTable activity={recentActivity} />
 
     </div>
   );
 }
+

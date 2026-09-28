@@ -2,23 +2,31 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Users2, 
-  FileText, 
-  ClipboardList, 
-  Building2, 
-  ShieldCheck, 
-  Settings, 
-  PlaneTakeoff, 
-  PlusCircle, 
-  Crown, 
-  UserCheck, 
+import {
+  LayoutDashboard,
+  Users2,
+  FileText,
+  ClipboardList,
+  Building2,
+  ShieldCheck,
+  Settings,
+  PlaneTakeoff,
+  PlusCircle,
+  Crown,
+  UserCheck,
+  LogOut,
+  Sparkles,
+  ExternalLink,
+  Shield,
+  Layers,
+  ArrowUpRight,
   ChevronLeft,
-  Sparkles
+  ChevronRight,
 } from "lucide-react";
 import { UserRole, SessionUser } from "@/lib/auth/roles";
+import { logoutAction } from "@/lib/auth/actions";
 
 interface NavItem {
   titleAr: string;
@@ -27,80 +35,108 @@ interface NavItem {
   icon: React.ElementType;
   roles: UserRole[];
   badge?: string;
-  badgeColor?: string;
+  badgeStyle?: "pulse" | "neutral" | "brand";
 }
 
-const NAV_ITEMS: NavItem[] = [
+interface NavGroup {
+  labelAr: string;
+  labelEn: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    titleAr: "لوحة المؤشرات",
-    titleEn: "Dashboard Overview",
-    href: "/admin",
-    icon: LayoutDashboard,
-    roles: ["admin", "employee"],
+    labelAr: "الرئيسية والطلبات",
+    labelEn: "Overview & Inbound",
+    items: [
+      {
+        titleAr: "لوحة المؤشرات",
+        titleEn: "Dashboard Overview",
+        href: "/admin",
+        icon: LayoutDashboard,
+        roles: ["admin", "employee"],
+      },
+      {
+        titleAr: "طلبات وحجوزات العملاء",
+        titleEn: "Bookings & Leads",
+        href: "/admin/bookings",
+        icon: ClipboardList,
+        roles: ["admin", "employee"],
+        badge: "جديد",
+        badgeStyle: "pulse",
+      },
+      {
+        titleAr: "بوابة الوكالة الخارجية",
+        titleEn: "Agency Portal",
+        href: "/admin/agency",
+        icon: Building2,
+        roles: ["external_agency"],
+        badge: "خاص",
+        badgeStyle: "brand",
+      },
+    ],
   },
   {
-    titleAr: "بوابة الوكالة الخارجية",
-    titleEn: "Agency Portal",
-    href: "/admin/agency",
-    icon: Building2,
-    roles: ["external_agency"],
-    badge: "خاص",
-    badgeColor: "bg-emerald-500/10 text-emerald-600",
+    labelAr: "السير الذاتية والاستقدام",
+    labelEn: "Candidates & CVs",
+    items: [
+      {
+        titleAr: "السير الذاتية والعمالة",
+        titleEn: "Workers & CVs",
+        href: "/admin/workers",
+        icon: Users2,
+        roles: ["admin", "employee"],
+        badge: "18 سيرة",
+        badgeStyle: "neutral",
+      },
+      {
+        titleAr: "رفع سيرة ذاتية جديدة",
+        titleEn: "Add New Candidate",
+        href: "/admin/workers/new",
+        icon: PlusCircle,
+        roles: ["admin", "external_agency"],
+      },
+    ],
   },
   {
-    titleAr: "السير الذاتية والعمالة",
-    titleEn: "Workers & CVs",
-    href: "/admin/workers",
-    icon: Users2,
-    roles: ["admin", "employee"],
-    badge: "18 سيرة",
-    badgeColor: "bg-[#207281]/10 text-[#207281]",
+    labelAr: "العمليات والشركاء",
+    labelEn: "Operations & Partners",
+    items: [
+      {
+        titleAr: "مسار عمليات مساند",
+        titleEn: "Musaned Operations",
+        href: "/admin/operations",
+        icon: FileText,
+        roles: ["admin", "employee"],
+      },
+      {
+        titleAr: "المكاتب والوكالات الخارجية",
+        titleEn: "Overseas Agencies",
+        href: "/admin/agencies",
+        icon: PlaneTakeoff,
+        roles: ["admin"],
+      },
+    ],
   },
   {
-    titleAr: "رفع سيرة ذاتية جديدة",
-    titleEn: "Add New Candidate",
-    href: "/admin/workers/new",
-    icon: PlusCircle,
-    roles: ["admin", "external_agency"],
-    badge: "جديد",
-    badgeColor: "bg-amber-500/10 text-amber-600",
-  },
-  {
-    titleAr: "طلبات وحجوزات العملاء",
-    titleEn: "Bookings & Leads",
-    href: "/admin/bookings",
-    icon: ClipboardList,
-    roles: ["admin", "employee"],
-    badge: "5 جديد",
-    badgeColor: "bg-red-500/10 text-red-600 animate-pulse",
-  },
-  {
-    titleAr: "مسار عمليات مساند",
-    titleEn: "Operations Pipeline",
-    href: "/admin/operations",
-    icon: FileText,
-    roles: ["admin", "employee"],
-  },
-  {
-    titleAr: "المكاتب الخارجية",
-    titleEn: "External Agencies",
-    href: "/admin/agencies",
-    icon: Building2,
-    roles: ["admin"],
-  },
-  {
-    titleAr: "فريق العمل والمستخدمين",
-    titleEn: "Users & Team",
-    href: "/admin/users",
-    icon: ShieldCheck,
-    roles: ["admin"],
-  },
-  {
-    titleAr: "الإعدادات العامة",
-    titleEn: "Settings",
-    href: "/admin/settings",
-    icon: Settings,
-    roles: ["admin"],
+    labelAr: "النظام والإعدادات",
+    labelEn: "System & Settings",
+    items: [
+      {
+        titleAr: "فريق العمل والصلاحيات",
+        titleEn: "Team & Permissions",
+        href: "/admin/users",
+        icon: ShieldCheck,
+        roles: ["admin"],
+      },
+      {
+        titleAr: "الإعدادات العامة",
+        titleEn: "Settings",
+        href: "/admin/settings",
+        icon: Settings,
+        roles: ["admin"],
+      },
+    ],
   },
 ];
 
@@ -111,109 +147,226 @@ interface AdminSidebarProps {
   onCloseMobile?: () => void;
 }
 
-export function AdminSidebar({ user, locale, isCollapsed, onCloseMobile }: AdminSidebarProps) {
+export function AdminSidebar({
+  user,
+  locale,
+  isCollapsed,
+  onCloseMobile,
+}: AdminSidebarProps) {
   const pathname = usePathname();
   const isAr = locale === "ar";
 
-  // تصفية الروابط بحسب دور المستخدم
-  const visibleNavItems = NAV_ITEMS.filter((item) =>
-    item.roles.includes(user.role)
-  );
+  const handleLogout = async () => {
+    await logoutAction();
+  };
+
+  const getRoleBadge = (role: UserRole) => {
+    switch (role) {
+      case "admin":
+        return {
+          title: isAr ? "للأدمن (مدير عام)" : "Admin",
+          color: "bg-amber-100/90 text-amber-950 border-amber-300 font-bold",
+          icon: Crown,
+        };
+      case "employee":
+        return {
+          title: isAr ? "للموظفين (خدمة عملاء)" : "Staff",
+          color: "bg-blue-100/90 text-blue-950 border-blue-300 font-bold",
+          icon: UserCheck,
+        };
+      case "external_agency":
+        return {
+          title: isAr ? "لمكاتب العمالة" : "Agency",
+          color:
+            "bg-emerald-100/90 text-emerald-950 border-emerald-300 font-bold",
+          icon: PlaneTakeoff,
+        };
+      default:
+        return {
+          title: isAr ? "مستخدم" : "User",
+          color: "bg-slate-100 text-slate-800 border-slate-300",
+          icon: UserCheck,
+        };
+    }
+  };
+
+  const roleInfo = getRoleBadge(user.role);
+  const RoleIcon = roleInfo.icon;
 
   return (
-    <aside 
-      className={`h-full flex flex-col bg-[#0a2c3d] text-white border-slate-800 transition-all duration-300 select-none ${
-        isCollapsed ? "w-20" : "w-64"
+    <aside
+      className={`h-screen sticky top-0 flex flex-col bg-white text-slate-800 border-e border-slate-200/80 transition-all duration-300 select-none shadow-xs z-20 ${
+        isCollapsed ? "w-20" : "w-72 xl:w-[295px]"
       }`}
     >
-      {/* Brand Header */}
-      <div className="h-20 flex items-center px-5 border-b border-white/10 gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#207281] to-[#2ba0b5] flex items-center justify-center text-white shadow-md font-black flex-shrink-0">
-          ك
+      {/* ---------------- 1. Brand Header with Official Kafaa Logo ---------------- */}
+      <Link
+        href="/admin"
+        className={`h-20 flex items-center border-b border-slate-100 gap-3.5 shrink-0 hover:bg-slate-50/70 transition-colors group cursor-pointer ${
+          isCollapsed ? "justify-center px-0" : "px-4"
+        }`}
+      >
+        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] border border-[#207281]/25 flex items-center justify-center p-2 shadow-2xs group-hover:scale-105 group-hover:border-[#207281]/40 group-hover:shadow-xs transition-all shrink-0">
+          <Image
+            src="/logo-emblem.svg"
+            alt="شعار مكتب كفاءة للإستقدام"
+            width={40}
+            height={40}
+            className="w-full h-full object-contain filter drop-shadow-2xs"
+            priority
+          />
         </div>
+
         {!isCollapsed && (
-          <div className="overflow-hidden">
-            <div className="font-black text-sm text-white tracking-tight truncate">
-              {isAr ? "كفاءة للإستقدام" : "Kafaa Recruitment"}
+          <div className="overflow-hidden flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-black text-base text-slate-900 tracking-tight truncate group-hover:text-[#207281] transition-colors">
+                {isAr ? "كفاءة للإستقدام" : "Kafaa Recruitment"}
+              </span>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono truncate">
-              {isAr ? "لوحة الإدارة الموحدة" : "Unified Management"}
+            <div className="text-xs text-slate-500 font-bold flex items-center gap-1.5 truncate mt-0.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="truncate">
+                {isAr ? "لوحة الإدارة الموحدة" : "Unified Management"}
+              </span>
             </div>
           </div>
         )}
-      </div>
+      </Link>
 
-      {/* Role Badge Indicator */}
-      {!isCollapsed && (
-        <div className="px-4 pt-4 pb-2">
-          <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
-            {user.role === "admin" && <Crown className="w-4 h-4 text-amber-400 flex-shrink-0" />}
-            {user.role === "employee" && <UserCheck className="w-4 h-4 text-blue-400 flex-shrink-0" />}
-            {user.role === "external_agency" && <PlaneTakeoff className="w-4 h-4 text-emerald-400 flex-shrink-0" />}
-            <div className="overflow-hidden">
-              <div className="text-xs font-bold text-white truncate">
-                {user.name}
-              </div>
-              <div className="text-[10px] text-slate-400 font-mono">
-                {user.role === "admin" && (isAr ? "مدير النظام (كامل الصلاحيات)" : "Administrator")}
-                {user.role === "employee" && (isAr ? "موظف المكتب (العمليات والعملاء)" : "Staff Member")}
-                {user.role === "external_agency" && (isAr ? "مكتب خارجي معتمد" : "Overseas Agency")}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ---------------- 2. Navigation Groups ---------------- */}
+      <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5 scrollbar-thin">
+        {NAV_GROUPS.map((group, groupIdx) => {
+          const visibleItems = group.items.filter((item) =>
+            item.roles.includes(user.role),
+          );
 
-      {/* Navigation Items */}
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-        {visibleNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          if (visibleItems.length === 0) return null;
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onCloseMobile}
-              className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all relative ${
-                isActive
-                  ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25"
-                  : "text-slate-300 hover:bg-white/5 hover:text-white"
-              }`}
-              title={isCollapsed ? (isAr ? item.titleAr : item.titleEn) : undefined}
-            >
-              <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-white" : "text-slate-400 group-hover:text-white"}`} />
-              
+            <div key={groupIdx} className="space-y-1.5">
+              {/* Group Label */}
               {!isCollapsed && (
-                <>
-                  <span className="truncate flex-1">
-                    {isAr ? item.titleAr : item.titleEn}
-                  </span>
-
-                  {item.badge && (
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${item.badgeColor || "bg-white/10 text-white"}`}>
-                      {item.badge}
-                    </span>
-                  )}
-                </>
+                <div className="px-3 pb-1 text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                  <span>{isAr ? group.labelAr : group.labelEn}</span>
+                </div>
               )}
-            </Link>
+
+              {/* Group Items */}
+              <div className="space-y-1">
+                {visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    item.href === "/admin"
+                      ? pathname === "/admin"
+                      : pathname === item.href ||
+                        pathname.startsWith(`${item.href}/`);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onCloseMobile}
+                      title={
+                        isCollapsed
+                          ? isAr
+                            ? item.titleAr
+                            : item.titleEn
+                          : undefined
+                      }
+                      className={`group flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-[14px] font-bold transition-all relative ${
+                        isActive
+                          ? "bg-gradient-to-r from-[#207281] to-[#185864] text-white font-black shadow-md shadow-[#207281]/25"
+                          : "text-slate-700 hover:text-slate-950 hover:bg-slate-100 active:scale-[0.99]"
+                      } ${isCollapsed ? "justify-center px-0 py-3" : ""}`}
+                    >
+                      <Icon
+                        className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-110 ${
+                          isActive
+                            ? "text-white"
+                            : "text-slate-500 group-hover:text-[#207281]"
+                        }`}
+                      />
+
+                      {!isCollapsed && (
+                        <>
+                          <span className="flex-1 leading-normal whitespace-nowrap">
+                            {isAr ? item.titleAr : item.titleEn}
+                          </span>
+                        </>
+                      )}
+
+                      {/* Collapsed Active Indicator Dot */}
+                      {isCollapsed && isActive && (
+                        <span className="absolute right-1 top-2.5 w-2 h-2 rounded-full bg-[#207281]" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </nav>
 
-      {/* Sidebar Footer */}
+      {/* ---------------- 3. Musaned Official Stamp ---------------- */}
       {!isCollapsed && (
-        <div className="p-4 border-t border-white/10">
-          <div className="text-[10px] text-slate-400 flex items-center justify-between">
-            <span>{isAr ? "ترخيص مساند" : "Musaned Lic."}</span>
-            <span className="font-mono font-bold text-slate-200">4027836</span>
+        <div className="px-3.5 pb-2.5">
+          <div className="p-3 rounded-2xl bg-gradient-to-r from-[#207281]/5 via-[#207281]/10 to-emerald-500/10 border border-[#207281]/20 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-slate-700 font-bold">
+              <Shield className="w-4 h-4 text-[#207281] shrink-0" />
+              <span>{isAr ? "منصة مساند الرسمية" : "Musaned Licensed"}</span>
+            </div>
+            <span className="font-mono font-black text-slate-900 bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-xs shadow-2xs">
+              4027836
+            </span>
           </div>
         </div>
       )}
+
+      {/* ---------------- 4. Staff Profile Card Footer ---------------- */}
+      <div className="p-3.5 border-t border-slate-100 bg-white shrink-0">
+        <div
+          className={`flex items-center gap-3 p-2 rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/70 transition-all ${
+            isCollapsed ? "justify-center p-1.5" : ""
+          }`}
+        >
+          {/* Avatar */}
+          <div className="relative w-10 h-10 rounded-xl bg-gradient-to-tr from-[#207281] to-[#0a2c3d] text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
+            {user.name.slice(0, 1)}
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
+          </div>
+
+          {/* User Info */}
+          {!isCollapsed && (
+            <div className="overflow-hidden flex-1 min-w-0">
+              <div className="text-sm font-black text-slate-900 truncate">
+                {user.name}
+              </div>
+              <div className="flex items-center gap-1 mt-0.5">
+                <span
+                  className={`text-[10px] font-black px-2 py-0.5 rounded-md border flex items-center gap-1 leading-none whitespace-nowrap w-fit ${roleInfo.color}`}
+                >
+                  <RoleIcon className="w-3 h-3" />
+                  <span>{roleInfo.title}</span>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Logout Action */}
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title={isAr ? "تسجيل الخروج" : "Log out"}
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
     </aside>
   );
 }

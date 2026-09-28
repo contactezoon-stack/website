@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSessionCookie, destroySessionCookie, DEMO_USERS } from "./session";
+import { createSessionCookie, destroySessionCookie, DEMO_USERS, DEMO_STAFF_USERS } from "./session";
 import { UserRole, ROLE_ROUTE_PERMISSIONS } from "./roles";
 
 /**
@@ -18,6 +18,22 @@ export async function quickDemoLoginAction(role: UserRole) {
   const targetPath = ROLE_ROUTE_PERMISSIONS[role].defaultRedirect;
   redirect(targetPath);
 }
+
+/**
+ * تبديل الموظف أو المستخدم التجريبي بالمعرف (لاختبار سيناريو استلام موظفين متعددين)
+ */
+export async function switchDemoUserAction(userId: string) {
+  const user = DEMO_STAFF_USERS.find((u) => u.id === userId);
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  await createSessionCookie(user);
+
+  const targetPath = ROLE_ROUTE_PERMISSIONS[user.role].defaultRedirect;
+  redirect(targetPath);
+}
+
 
 /**
  * تسجيل الدخول التقليدي بالبريد وكلمة المرور

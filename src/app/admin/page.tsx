@@ -2,6 +2,9 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { OverviewView } from "@/components/admin/overview/overview-view";
+import { getDashboardOverviewData } from "@/lib/actions/overview";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "لوحة التحكم الرئيسية | مكتب كفاءة للإستقدام",
@@ -20,5 +23,17 @@ export default async function AdminDashboardPage() {
     redirect("/admin/agency");
   }
 
-  return <OverviewView user={session} />;
+  const { stats, countryDistribution, urgentTasks, recentActivity } = 
+    await getDashboardOverviewData();
+
+  return (
+    <OverviewView 
+      user={session}
+      stats={stats}
+      countryDistribution={countryDistribution}
+      urgentTasks={urgentTasks}
+      recentActivity={recentActivity}
+    />
+  );
 }
+

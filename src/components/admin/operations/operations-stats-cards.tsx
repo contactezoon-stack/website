@@ -1,0 +1,74 @@
+"use client";
+
+import React from "react";
+import { OperationsStats } from "@/lib/actions/operations";
+
+interface OperationsStatsCardsProps {
+  stats: OperationsStats;
+}
+
+export function OperationsStatsCards({ stats }: OperationsStatsCardsProps) {
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="text-xs font-bold text-slate-500 mb-1">
+          إجمالي العقود النشطة
+        </div>
+        <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
+          {stats.total}
+        </div>
+        <div className="text-[11px] text-slate-400 mt-1">
+          مسجلة في مسار مساند
+        </div>
+      </div>
+
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="text-xs font-bold text-slate-500 mb-1">
+          فحص طبي قيد المتابعة
+        </div>
+        <div className="text-2xl sm:text-3xl font-black text-blue-600 font-mono">
+          {stats.medicalUnderway}
+        </div>
+        <div className="text-[11px] text-blue-600/80 mt-1">
+          بانتظار نتائج وافد
+        </div>
+      </div>
+
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="text-xs font-bold text-slate-500 mb-1">
+          تتطلب إصدار وكالة
+        </div>
+        <div className="text-2xl sm:text-3xl font-black text-rose-600 font-mono">
+          {stats.needWekala}
+        </div>
+        <div className="text-[11px] text-rose-600/80 mt-1">
+          طلب من مكاتب الخارج
+        </div>
+      </div>
+
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="text-xs font-bold text-slate-500 mb-1">
+          تأشيرات مختومة
+        </div>
+        <div className="text-2xl sm:text-3xl font-black text-emerald-600 font-mono">
+          {stats.visaStamped}
+        </div>
+        <div className="text-[11px] text-emerald-600/80 mt-1">
+          جاهزة لحجز التذاكر
+        </div>
+      </div>
+
+      <div className="col-span-2 lg:col-span-1 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="text-xs font-bold text-slate-500 mb-1">
+          رحلات تصل هذا الأسبوع
+        </div>
+        <div className="text-2xl sm:text-3xl font-black text-[#207281] font-mono">
+          {stats.arrivalsThisWeek}
+        </div>
+        <div className="text-[11px] text-[#207281] mt-1">
+          بمطار القصيم والرياض
+        </div>
+      </div>
+    </div>
+  );
+}

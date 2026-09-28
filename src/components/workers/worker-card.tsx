@@ -19,22 +19,29 @@ import {
   Briefcase,
   FileText,
   Globe,
+  FileCheck2,
+  Lock,
+  Clock,
 } from "lucide-react";
+
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import { OfficialCvSheet } from "./official-cv-sheet";
+import { BookingModal } from "./booking-modal";
 import { showAlert } from "@/components/ui/sweet-alert";
 
 interface WorkerCardProps {
   worker: WorkerCV;
   viewMode?: "grid" | "list" | "sheet";
+  onReserve?: (worker: WorkerCV) => void;
 }
 
-export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
+export function WorkerCard({ worker, viewMode = "grid", onReserve }: WorkerCardProps) {
   const { locale, direction } = useTranslation();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showCvModal, setShowCvModal] = useState(false);
   const [showVideoModal, setShowVideoModal] = useState(false);
+  const [showBookingModal, setShowBookingModal] = useState(false);
 
   // If explicit sheet mode requested, render full official sheet directly
   if (viewMode === "sheet") {
@@ -72,6 +79,43 @@ export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
     cvUrl,
   )}&margin=2`;
+
+  const isReserved = worker.status === "reserved";
+  const isContracted = worker.status === "contracted";
+
+  const handleReserveClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isContracted) {
+      showAlert({
+        icon: "info",
+        title: locale === "en" ? "Worker Contracted" : "العاملة متعاقد معها",
+        text: locale === "en" 
+          ? "This worker already has an active contract in Musaned. Please browse other available candidates." 
+          : "تم إبرام العقد وتوثيق مساند لهذه العاملة بالفعل، يمكنك تصفح باقي السير المتاحة في الكتالوج.",
+      });
+      return;
+    }
+
+    if (isReserved) {
+      showAlert({
+        icon: "warning",
+        title: locale === "en" ? "Worker Temporarily Reserved" : "العاملة محجوزة مؤقتاً لعميل آخر",
+        text: locale === "en"
+          ? "This candidate is currently on a 24-hour hold for another client. If the contract is not finalized in Musaned, she will become available again. You may check other available workers or inquire via WhatsApp."
+          : "هذه العاملة محجوزة حالياً لمدة 24 ساعة لصالح عميل آخر لإتمام وتوثيق العقد عبر مساند. إذا لم يتم التأكيد ستعود متاحة تلقائياً في الموقع. بإمكانك حجز أي عاملة أخرى متاحة أو الاستفسار المباشر عبر واتساب.",
+      });
+      return;
+    }
+
+    if (onReserve) {
+      onReserve(worker);
+    } else {
+      setShowBookingModal(true);
+    }
+  };
+
 
   // Build slides array for the candidate:
   // Slide 0: The Embedded Live CV Sheet!
@@ -499,18 +543,51 @@ export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
               worker.status === "reserved"
                 ? "bg-amber-500 text-white shadow-amber-500/20"
                 : worker.status === "contracted"
-                ? "bg-slate-600 text-white shadow-slate-600/20"
-                : "bg-emerald-500 text-white shadow-emerald-500/20"
+                  ? "bg-slate-600 text-white shadow-slate-600/20"
+                  : "bg-emerald-500 text-white shadow-emerald-500/20"
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
             {worker.status === "reserved"
               ? "محجوزة مؤقتاً"
               : worker.status === "contracted"
-              ? "تم التعاقد"
-              : "متاحة للحجز"}
+                ? "تم التعاقد"
+                : "متاحة للحجز"}
           </span>
         </div>
+
+        {/* زر حجز رئيسي وواضح */}
+        <div className="pt-2 px-1">
+          <button
+            type="button"
+            onClick={handleReserveClick}
+            className={`w-full py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-all ${
+              isReserved
+                ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-none cursor-pointer"
+                : isContracted
+                ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                : "bg-gradient-to-r from-[#207281] to-[#124254] hover:from-[#185864] hover:to-[#0a2c3d] text-white shadow-md shadow-[#207281]/25 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            }`}
+          >
+            {isReserved ? (
+              <>
+                <Lock className="w-3.5 h-3.5 text-amber-700" />
+                <span>{locale === "en" ? "Reserved (Unavailable)" : "محجوزة مؤقتاً (غير متاحة)"}</span>
+              </>
+            ) : isContracted ? (
+              <>
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                <span>{locale === "en" ? "Contracted" : "تم التعاقد"}</span>
+              </>
+            ) : (
+              <>
+                <FileCheck2 className="w-4 h-4 text-amber-300" />
+                <span>{locale === "en" ? "Reserve Now" : "حجز"}</span>
+              </>
+            )}
+          </button>
+        </div>
+
 
         {/* ========================================================== */}
         {/* 3. Middle Row: 3 Circular Action Buttons (Kafaa Identity)  */}
@@ -525,17 +602,6 @@ export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
           >
             <Download className="w-5 h-5 group-hover/btn:-translate-y-0.5 transition-transform" />
           </button>
-
-          {/* Button 2: WhatsApp Chat & Reserve */}
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#207281] hover:bg-[#25D366] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
-            title="حجز واستفسار فوري عبر واتساب"
-          >
-            <MessageCircle className="w-5 h-5 fill-white group-hover/btn:scale-110 transition-transform" />
-          </a>
 
           {/* Button 3: Video Interview Player */}
           <button
@@ -638,6 +704,17 @@ export function WorkerCard({ worker, viewMode = "grid" }: WorkerCardProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* FAST BOOKING MODAL (النافذة السريعة لحجز السيرة المباشر)       */}
+      {/* ============================================================ */}
+      {!onReserve && (
+        <BookingModal
+          worker={worker}
+          isOpen={showBookingModal}
+          onClose={() => setShowBookingModal(false)}
+        />
       )}
     </>
   );

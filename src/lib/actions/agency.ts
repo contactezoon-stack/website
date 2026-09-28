@@ -1,0 +1,326 @@
+"use server";
+
+import { db } from "@/db";
+import {
+  agencies,
+  workerCvs,
+  recruitmentContracts,
+  clients,
+  dynamicTrainingStatuses,
+  orderTrackingEvents,
+  users,
+} from "@/db/schema";
+import { eq, desc, and, or, sql, count } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { getCurrentSession } from "@/lib/auth/session";
+import { ensureDefaultAgencies } from "./workers";
+
+export interface AgencyCandidateItem {
+  id: string; // workerCvId
+  candidateCode: string;
+  candidateName: string;
+  candidateNameAr?: string | null;
+  passportNumber: string;
+  profession: string;
+  photoUrl: string;
+  cvPdfUrl?: string | null;
+  workerStatus: string;
+
+  // Linked contract info
+  contractId: string | null;
+  contractSerial: number | null;
+  contractDate: string | null;
+  arrivalCity: string | null;
+
+  // Operational pipeline fields (Columns O -> V)
+  medicalStatus: "unspecified" | "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit";
+  trainingStatus: string;
+  wekalaStatus: "unspecified" | "need_wekala" | "wekala_done";
+  wekalaNumber: string;
+  visaStatus: "unspecified" | "pending" | "visa_stamped" | "visa_rejected";
+  travelDate: string;
+  arrivalDate: string;
+  arrivalTime: string;
+  arrivalAirport: string;
+  lastUpdated: string;
+}
+
+export interface AgencyPortalStats {
+  totalCandidates: number;
+  pendingReview: number;
+  medicalInProgress: number;
+  visaStamped: number;
+  confirmedFlights: number;
+  activeContracts: number;
+}
+
+export interface AgencyPortalData {
+  agency: {
+    id: string;
+    nameAr: string;
+    nameEn: string;
+    country: string;
+    countryCode: string;
+    contactPerson: string;
+    phone: string;
+    email: string;
+    licenseNumber: string | null;
+  };
+  stats: AgencyPortalStats;
+  candidates: AgencyCandidateItem[];
+  availableAgencies: { id: string; nameAr: string; nameEn: string; countryCode: string }[];
+  currentUserId: string;
+  currentUserRole: string;
+}
+
+/**
+ * 1. Get real data for the Overseas Agency Portal
+ */
+export async function getAgencyPortalDataAction(
+  requestedAgencyId?: string
+): Promise<AgencyPortalData> {
+  try {
+    const session = await getCurrentSession();
+    if (!session) {
+      throw new Error("Unauthorized");
+    }
+
+    // Ensure database has default agencies for the 6 countries
+    await ensureDefaultAgencies();
+
+    const allAgencies = await db.select().from(agencies);
+
+    // Resolve target agency:
+    // If user is external_agency, strictly use their agencyId
+    // If user is admin/employee, allow viewing requestedAgencyId or default to the first one
+    let targetAgency = allAgencies[0];
+
+    if (session.role === "external_agency" && session.agencyId) {
+      const match = allAgencies.find(
+        (a) => a.id === session.agencyId || a.countryCode.toLowerCase() === "ph"
+      );
+      if (match) targetAgency = match;
+    } else if (requestedAgencyId) {
+      const match = allAgencies.find((a) => a.id === requestedAgencyId);
+      if (match) targetAgency = match;
+    }
+
+    if (!targetAgency) {
+      throw new Error("No agency found in system");
+    }
+
+    // Query all workers belonging to this agency, joined with recruitment contract (if any)
+    const rows = await db
+      .select({
+        worker: workerCvs,
+        contract: recruitmentContracts,
+        client: clients,
+        training: dynamicTrainingStatuses,
+      })
+      .from(workerCvs)
+      .leftJoin(recruitmentContracts, eq(workerCvs.id, recruitmentContracts.workerCvId))
+      .leftJoin(clients, eq(recruitmentContracts.clientId, clients.id))
+      .leftJoin(
+        dynamicTrainingStatuses,
+        eq(recruitmentContracts.trainingStatusId, dynamicTrainingStatuses.id)
+      )
+      .where(eq(workerCvs.agencyId, targetAgency.id))
+      .orderBy(desc(workerCvs.createdAt));
+
+    // Map candidate items
+    const candidates: AgencyCandidateItem[] = rows.map(({ worker, contract, client, training }) => {
+      const medical = (contract?.medicalStatus || "unspecified") as any;
+      const wekala = (contract?.wekalaStatus || "unspecified") as any;
+      const visa = (contract?.visaStampingStatus || "unspecified") as any;
+
+      return {
+        id: worker.id,
+        candidateCode: worker.referenceCode,
+        candidateName: worker.fullNameEn,
+        candidateNameAr: worker.fullNameAr,
+        passportNumber: worker.passportNumber,
+        profession: worker.profession || "عاملة منزلية",
+        photoUrl: worker.personalPhotoUrl,
+        cvPdfUrl: worker.generatedCvPdfUrl,
+        workerStatus: worker.status,
+
+        contractId: contract?.id || null,
+        contractSerial: contract?.serialNumber || null,
+        contractDate: contract?.contractDate || null,
+        arrivalCity: contract?.arrivalCity || "—",
+
+        medicalStatus: medical,
+        trainingStatus: training?.nameEn || training?.nameAr || "—",
+        wekalaStatus: wekala,
+        wekalaNumber: contract?.wekalaNumber || "",
+        visaStatus: visa,
+        travelDate: contract?.travelDate || "",
+        arrivalDate: contract?.arrivalDate || "",
+        arrivalTime: contract?.arrivalTime || "",
+        arrivalAirport: contract?.arrivalAirport || "",
+        lastUpdated: contract?.updatedAt
+          ? new Date(contract.updatedAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "New",
+      };
+    });
+
+    // Compute stats from real DB data
+    const totalCandidates = candidates.length;
+    const pendingReview = candidates.filter(
+      (c) => c.workerStatus === "pending_admin_review"
+    ).length;
+    const activeContracts = candidates.filter((c) => Boolean(c.contractId)).length;
+    const medicalInProgress = candidates.filter(
+      (c) =>
+        c.medicalStatus === "need_payment" ||
+        c.medicalStatus === "new" ||
+        c.medicalStatus === "under_view"
+    ).length;
+    const visaStamped = candidates.filter(
+      (c) => c.visaStatus === "visa_stamped"
+    ).length;
+    const confirmedFlights = candidates.filter(
+      (c) => Boolean(c.travelDate || c.arrivalDate)
+    ).length;
+
+    return {
+      agency: {
+        id: targetAgency.id,
+        nameAr: targetAgency.nameAr,
+        nameEn: targetAgency.nameEn,
+        country: targetAgency.country,
+        countryCode: targetAgency.countryCode,
+        contactPerson: targetAgency.contactPerson,
+        phone: targetAgency.phone,
+        email: targetAgency.email,
+        licenseNumber: targetAgency.licenseNumber,
+      },
+      stats: {
+        totalCandidates,
+        pendingReview,
+        medicalInProgress,
+        visaStamped,
+        confirmedFlights,
+        activeContracts,
+      },
+      candidates,
+      availableAgencies: allAgencies.map((a) => ({
+        id: a.id,
+        nameAr: a.nameAr,
+        nameEn: a.nameEn,
+        countryCode: a.countryCode,
+      })),
+      currentUserId: session.id,
+      currentUserRole: session.role,
+    };
+  } catch (error: any) {
+    console.error("Failed to get agency portal data:", error);
+    throw error;
+  }
+}
+
+/**
+ * 2. Update Candidate Operations Pipeline (Medical, Wekala, Visa, Flights)
+ * Saves directly into `recruitmentContracts` in PostgreSQL
+ */
+export async function updateAgencyCandidateOperationAction(
+  contractId: string,
+  partial: {
+    medicalStatus?: "unspecified" | "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit";
+    wekalaStatus?: "unspecified" | "need_wekala" | "wekala_done";
+    wekalaNumber?: string;
+    visaStampingStatus?: "unspecified" | "pending" | "visa_stamped" | "visa_rejected";
+    travelDate?: string;
+    arrivalDate?: string;
+    arrivalTime?: string;
+    arrivalAirport?: string;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await getCurrentSession();
+    if (!session) {
+      return { success: false, error: "Unauthorized" };
+    }
+
+    const updatePayload: Record<string, any> = {
+      updatedAt: new Date(),
+    };
+
+    if (partial.medicalStatus !== undefined) {
+      updatePayload.medicalStatus = partial.medicalStatus;
+    }
+    if (partial.wekalaStatus !== undefined) {
+      updatePayload.wekalaStatus = partial.wekalaStatus;
+    }
+    if (partial.wekalaNumber !== undefined) {
+      updatePayload.wekalaNumber = partial.wekalaNumber.trim() || null;
+    }
+    if (partial.visaStampingStatus !== undefined) {
+      updatePayload.visaStampingStatus = partial.visaStampingStatus;
+    }
+    if (partial.travelDate !== undefined) {
+      updatePayload.travelDate = partial.travelDate ? partial.travelDate : null;
+    }
+    if (partial.arrivalDate !== undefined) {
+      updatePayload.arrivalDate = partial.arrivalDate ? partial.arrivalDate : null;
+    }
+    if (partial.arrivalTime !== undefined) {
+      updatePayload.arrivalTime = partial.arrivalTime.trim() || null;
+    }
+    if (partial.arrivalAirport !== undefined) {
+      updatePayload.arrivalAirport = partial.arrivalAirport.trim() || null;
+    }
+
+    await db
+      .update(recruitmentContracts)
+      .set(updatePayload)
+      .where(eq(recruitmentContracts.id, contractId));
+
+    // Update corresponding live tracking events if status changed
+    if (partial.visaStampingStatus === "visa_stamped") {
+      await db
+        .update(orderTrackingEvents)
+        .set({
+          isCompleted: true,
+          completedAt: new Date(),
+          updatedByUserId: session.id,
+        })
+        .where(
+          and(
+            eq(orderTrackingEvents.contractId, contractId),
+            eq(orderTrackingEvents.stage, "visa_issuance")
+          )
+        );
+    }
+
+    if (partial.travelDate || partial.arrivalDate) {
+      await db
+        .update(orderTrackingEvents)
+        .set({
+          isCompleted: true,
+          completedAt: new Date(),
+          updatedByUserId: session.id,
+        })
+        .where(
+          and(
+            eq(orderTrackingEvents.contractId, contractId),
+            eq(orderTrackingEvents.stage, "flight_booking")
+          )
+        );
+    }
+
+    revalidatePath("/admin/agency");
+    revalidatePath("/admin/operations");
+    revalidatePath("/admin");
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to update agency candidate operation:", error);
+    return { success: false, error: error?.message || "Failed to update operation" };
+  }
+}

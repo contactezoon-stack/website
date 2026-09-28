@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { 
   Stethoscope, 
   GraduationCap, 
-  FileKey, 
-  Stamp, 
   Plane, 
   Calendar, 
   Clock, 
@@ -17,95 +17,42 @@ import {
   Edit3, 
   X,
   ExternalLink,
-  ChevronDown
+  ChevronDown,
+  Building2,
+  FileText,
+  Check,
+  RefreshCw,
+  Globe,
+  MapPin,
+  ShieldCheck,
+  UserCheck
 } from "lucide-react";
+import { 
+  AgencyCandidateItem, 
+  AgencyPortalStats, 
+  updateAgencyCandidateOperationAction 
+} from "@/lib/actions/agency";
 
-export interface AgencyCandidateOperation {
-  id: string;
-  candidateCode: string;
-  candidateName: string;
-  passportNumber: string;
-  profession: string;
-  // Columns N -> V
-  medicalStatus: "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit";
-  trainingStatus: string;
-  wekalaStatus: "need_wekala" | "wekala_done";
-  visaStatus: "pending" | "visa_stamped" | "visa_rejected";
-  travelDate: string;
-  arrivalDate: string;
-  arrivalTime: string;
-  arrivalAirport: string;
-  lastUpdated: string;
+interface AgencyOperationsTableProps {
+  initialCandidates: AgencyCandidateItem[];
+  agencyInfo: {
+    id: string;
+    nameAr: string;
+    nameEn: string;
+    country: string;
+    countryCode: string;
+    contactPerson: string;
+    phone: string;
+    email: string;
+    licenseNumber: string | null;
+  };
+  stats: AgencyPortalStats;
+  availableAgencies: { id: string; nameAr: string; nameEn: string; countryCode: string }[];
+  currentUserRole: string;
 }
 
-const INITIAL_CANDIDATES: AgencyCandidateOperation[] = [
-  {
-    id: "cand_1",
-    candidateCode: "PH-4821",
-    candidateName: "Maria Santos",
-    passportNumber: "P8921443B",
-    profession: "Housemaid (عاملة منزلية)",
-    medicalStatus: "fit",
-    trainingStatus: "NC II Certified (مكتمل ومجاز)",
-    wekalaStatus: "wekala_done",
-    visaStatus: "visa_stamped",
-    travelDate: "2026-09-29",
-    arrivalDate: "2026-09-30",
-    arrivalTime: "16:30",
-    arrivalAirport: "ELQ (Gassim Airport)",
-    lastUpdated: "Today 10:30 AM",
-  },
-  {
-    id: "cand_2",
-    candidateCode: "PH-5012",
-    candidateName: "Rosalinda Flores",
-    passportNumber: "P4410982A",
-    profession: "Housemaid (عاملة منزلية)",
-    medicalStatus: "under_view",
-    trainingStatus: "TESDA In-Training (قيد التدريب)",
-    wekalaStatus: "need_wekala",
-    visaStatus: "pending",
-    travelDate: "",
-    arrivalDate: "",
-    arrivalTime: "",
-    arrivalAirport: "RUH (Riyadh Airport)",
-    lastUpdated: "Yesterday 04:15 PM",
-  },
-  {
-    id: "cand_3",
-    candidateCode: "PH-6120",
-    candidateName: "Jasmine Reyes",
-    passportNumber: "P7765123C",
-    profession: "Caregiver (رعاية مسنين)",
-    medicalStatus: "need_payment",
-    trainingStatus: "Enrolled (تم التسجيل بالمركز)",
-    wekalaStatus: "need_wekala",
-    visaStatus: "pending",
-    travelDate: "",
-    arrivalDate: "",
-    arrivalTime: "",
-    arrivalAirport: "RUH (Riyadh Airport)",
-    lastUpdated: "2 days ago",
-  },
-  {
-    id: "cand_4",
-    candidateCode: "PH-3990",
-    candidateName: "Lourdes De Guzman",
-    passportNumber: "P3129845D",
-    profession: "Housemaid (عاملة منزلية)",
-    medicalStatus: "fit",
-    trainingStatus: "NC II Certified (مكتمل ومجاز)",
-    wekalaStatus: "wekala_done",
-    visaStatus: "pending",
-    travelDate: "2026-10-05",
-    arrivalDate: "2026-10-06",
-    arrivalTime: "08:15",
-    arrivalAirport: "JED (Jeddah Airport)",
-    lastUpdated: "3 days ago",
-  },
-];
-
 const MEDICAL_OPTIONS = [
+  { value: "unspecified", labelEn: "— Unspecified —", labelAr: "— غير محدد —", color: "bg-slate-100 text-slate-600" },
   { value: "no_gcc", labelEn: "1- No GCC Appointment", labelAr: "لا يوجد موعد", color: "bg-slate-100 text-slate-700" },
   { value: "need_payment", labelEn: "2- Need Payment", labelAr: "بانتظار سداد الرسوم", color: "bg-amber-100 text-amber-800" },
   { value: "new", labelEn: "3- New Appointment", labelAr: "موعد جديد مؤكد", color: "bg-blue-100 text-blue-800" },
@@ -115,289 +62,584 @@ const MEDICAL_OPTIONS = [
 ];
 
 const WEKALA_OPTIONS = [
-  { value: "need_wekala", labelEn: "Need Wekala (نطلب وكالة)", color: "bg-amber-100 text-amber-800" },
-  { value: "wekala_done", labelEn: "Wekala Issued (تمت الوكالة)", color: "bg-emerald-100 text-emerald-800" },
+  { value: "unspecified", labelEn: "— Unspecified —", labelAr: "— غير محدد —", color: "bg-slate-100 text-slate-600" },
+  { value: "need_wekala", labelEn: "Need Wekala (نطلب وكالة)", labelAr: "المكتب يطلب وكالة", color: "bg-amber-100 text-amber-800" },
+  { value: "wekala_done", labelEn: "Wekala Issued (تمت الوكالة)", labelAr: "تم إصدار الوكالة", color: "bg-emerald-100 text-emerald-800" },
 ];
 
 const VISA_OPTIONS = [
-  { value: "pending", labelEn: "Pending Embassy (قيد الإجراء)", color: "bg-amber-100 text-amber-800" },
-  { value: "visa_stamped", labelEn: "Visa Stamped (تم الختم)", color: "bg-emerald-100 text-emerald-800" },
-  { value: "visa_rejected", labelEn: "Visa Rejected (مرفوضة)", color: "bg-red-100 text-red-800" },
+  { value: "unspecified", labelEn: "— Unspecified —", labelAr: "— غير محدد —", color: "bg-slate-100 text-slate-600" },
+  { value: "pending", labelEn: "Pending Embassy (قيد الإجراء)", labelAr: "قيد الإجراء بالسفارة", color: "bg-amber-100 text-amber-800" },
+  { value: "visa_stamped", labelEn: "Visa Stamped (تم الختم)", labelAr: "تم ختم التأشيرة بنجاح", color: "bg-emerald-100 text-emerald-800" },
+  { value: "visa_rejected", labelEn: "Visa Rejected (مرفوضة)", labelAr: "تم رفض التأشيرة", color: "bg-red-100 text-red-800" },
 ];
 
 const AIRPORT_OPTIONS = [
-  "ELQ (Gassim Airport - مطار القصيم)",
-  "RUH (King Khalid Intl - مطار الرياض)",
-  "JED (King Abdulaziz Intl - مطار جدة)",
-  "DMM (King Fahd Intl - مطار الدمام)",
+  { value: "", label: "— Select Airport —" },
+  { value: "ELQ (مطار الأمير نايف بن عبدالعزيز الدولي بالقصيم)", label: "ELQ - Gassim Airport (مطار القصيم)" },
+  { value: "RUH (مطار الملك خالد الدولي بالرياض)", label: "RUH - King Khalid Intl (مطار الرياض)" },
+  { value: "JED (مطار الملك عبدالعزيز الدولي بجدة)", label: "JED - King Abdulaziz Intl (مطار جدة)" },
+  { value: "DMM (مطار الملك فهد الدولي بالدمام)", label: "DMM - King Fahd Intl (مطار الدمام)" },
 ];
 
-export function AgencyOperationsTable() {
-  const [candidates, setCandidates] = useState<AgencyCandidateOperation[]>(INITIAL_CANDIDATES);
+export function AgencyOperationsTable({
+  initialCandidates,
+  agencyInfo,
+  availableAgencies,
+  currentUserRole,
+}: AgencyOperationsTableProps) {
+  const [candidates, setCandidates] = useState<AgencyCandidateItem[]>(initialCandidates);
   const [searchTerm, setSearchTerm] = useState("");
-  const [editingCandidate, setEditingCandidate] = useState<AgencyCandidateOperation | null>(null);
-  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | "contracted" | "medical" | "visa" | "flights">("all");
+  const [editingCandidate, setEditingCandidate] = useState<AgencyCandidateItem | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  const filteredCandidates = candidates.filter(
-    (c) =>
-      c.candidateName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.passportNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.candidateCode.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Search & Filter
+  const filteredCandidates = candidates.filter((c) => {
+    const q = searchTerm.toLowerCase().trim();
+    const matchSearch =
+      !q ||
+      c.candidateName.toLowerCase().includes(q) ||
+      (c.candidateNameAr && c.candidateNameAr.includes(q)) ||
+      c.passportNumber.toLowerCase().includes(q) ||
+      c.candidateCode.toLowerCase().includes(q) ||
+      (c.arrivalCity && c.arrivalCity.toLowerCase().includes(q));
 
-  const handleOpenEdit = (cand: AgencyCandidateOperation) => {
-    setEditingCandidate({ ...cand });
-  };
+    if (!matchSearch) return false;
 
-  const handleSaveEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingCandidate) return;
+    if (statusFilter === "contracted") return Boolean(c.contractId);
+    if (statusFilter === "medical") {
+      return (
+        c.medicalStatus === "need_payment" ||
+        c.medicalStatus === "new" ||
+        c.medicalStatus === "under_view"
+      );
+    }
+    if (statusFilter === "visa") return c.visaStatus === "visa_stamped";
+    if (statusFilter === "flights") return Boolean(c.travelDate || c.arrivalDate);
 
+    return true;
+  });
+
+  // Direct Inline Update
+  const handleInlineUpdate = async (
+    contractId: string,
+    candidateId: string,
+    partial: Parameters<typeof updateAgencyCandidateOperationAction>[1]
+  ) => {
+    // Optimistic local update
     setCandidates((prev) =>
       prev.map((c) =>
-        c.id === editingCandidate.id
+        c.id === candidateId
           ? {
-              ...editingCandidate,
-              lastUpdated: "Just now (الآن)",
+              ...c,
+              ...(partial.medicalStatus !== undefined ? { medicalStatus: partial.medicalStatus } : {}),
+              ...(partial.wekalaStatus !== undefined ? { wekalaStatus: partial.wekalaStatus } : {}),
+              ...(partial.wekalaNumber !== undefined ? { wekalaNumber: partial.wekalaNumber } : {}),
+              ...(partial.visaStampingStatus !== undefined ? { visaStatus: partial.visaStampingStatus } : {}),
+              ...(partial.travelDate !== undefined ? { travelDate: partial.travelDate } : {}),
+              ...(partial.arrivalDate !== undefined ? { arrivalDate: partial.arrivalDate } : {}),
+              ...(partial.arrivalTime !== undefined ? { arrivalTime: partial.arrivalTime } : {}),
+              ...(partial.arrivalAirport !== undefined ? { arrivalAirport: partial.arrivalAirport } : {}),
             }
           : c
       )
     );
 
-    setSaveSuccessMsg(`Updated candidate ${editingCandidate.candidateName} (${editingCandidate.candidateCode}) successfully!`);
-    setEditingCandidate(null);
+    setSavingId(candidateId);
 
-    setTimeout(() => {
-      setSaveSuccessMsg(null);
-    }, 4000);
+    try {
+      const res = await updateAgencyCandidateOperationAction(contractId, partial);
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text: "Updated successfully! Changes reflected in Kafaa Operations. / تم حفظ التعديل بنجاح في مسار كفاءة.",
+        });
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "Failed to update operation / تعذر حفظ التعديل",
+        });
+      }
+    } catch (err: any) {
+      setFeedback({
+        type: "error",
+        text: err?.message || "Error saving update / حدث خطأ أثناء الحفظ",
+      });
+    } finally {
+      setTimeout(() => setSavingId(null), 1000);
+      setTimeout(() => setFeedback(null), 3500);
+    }
+  };
+
+  // Save from Modal
+  const handleSaveModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCandidate || !editingCandidate.contractId) return;
+
+    startTransition(async () => {
+      const res = await updateAgencyCandidateOperationAction(
+        editingCandidate.contractId!,
+        {
+          medicalStatus: editingCandidate.medicalStatus,
+          wekalaStatus: editingCandidate.wekalaStatus,
+          wekalaNumber: editingCandidate.wekalaNumber,
+          visaStampingStatus: editingCandidate.visaStatus,
+          travelDate: editingCandidate.travelDate,
+          arrivalDate: editingCandidate.arrivalDate,
+          arrivalTime: editingCandidate.arrivalTime,
+          arrivalAirport: editingCandidate.arrivalAirport,
+        }
+      );
+
+      if (res.success) {
+        setCandidates((prev) =>
+          prev.map((c) => (c.id === editingCandidate.id ? { ...editingCandidate } : c))
+        );
+        setFeedback({
+          type: "success",
+          text: "Candidate operation saved successfully! / تم حفظ بيانات المرشحة بنجاح",
+        });
+        setEditingCandidate(null);
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "Failed to update / تعذر الحفظ",
+        });
+      }
+      setTimeout(() => setFeedback(null), 4000);
+    });
   };
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-xs space-y-6">
-      
-      {/* Table Header & Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-        <div>
+    <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden space-y-0">
+      {/* Toast Feedback */}
+      {feedback && (
+        <div
+          className={`p-4 mx-6 mt-6 rounded-2xl flex items-center justify-between gap-3 text-xs font-bold shadow-lg transition-all border ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-800"
+              : "bg-red-500/10 border-red-500/30 text-red-800"
+          }`}
+        >
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <h2 className="text-lg font-black text-slate-900 tracking-tight">
-              Operational Pipeline | مسار الإجراءات وتحديثات السفر
-            </h2>
+            {feedback.type === "success" ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Update medical Wafid, training milestones, Wekala authorization, visa stamping, and flight details for your candidates.
-          </p>
-        </div>
-
-        {/* Search */}
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by Name or Passport..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/10 font-sans"
-          />
-        </div>
-      </div>
-
-      {/* Success Notification */}
-      {saveSuccessMsg && (
-        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between animate-fade-in">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>{saveSuccessMsg}</span>
-          </div>
-          <button onClick={() => setSaveSuccessMsg(null)} className="text-emerald-700 hover:text-emerald-950">
+          <button
+            onClick={() => setFeedback(null)}
+            className="text-slate-400 hover:text-slate-700 cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Table Container */}
-      <div className="overflow-x-auto -mx-5 sm:-mx-7">
+      {/* Header and Controls */}
+      <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-black text-slate-900">
+              Candidate Logistics & Operations Pipeline
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+              {agencyInfo.country} ({agencyInfo.countryCode})
+            </span>
+          </div>
+          <p className="text-xs text-slate-400 mt-1">
+            Update medical Wafid status, visa stamping, and flight arrivals directly into the central database.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Admin Switcher for testing/viewing other agencies */}
+          {(currentUserRole === "admin" || currentUserRole === "employee") && availableAgencies.length > 1 && (
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+              <Building2 className="w-3.5 h-3.5 text-[#207281]" />
+              <span>Agency:</span>
+              <select
+                value={agencyInfo.id}
+                onChange={(e) => {
+                  window.location.href = `/admin/agency?agencyId=${e.target.value}`;
+                }}
+                className="bg-transparent font-bold text-slate-900 focus:outline-hidden cursor-pointer"
+              >
+                {availableAgencies.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nameEn} ({a.countryCode})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Search bar */}
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search candidate, code, passport..."
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-emerald-600 focus:bg-white transition-all"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs Filter Bar */}
+      <div className="px-6 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-2">
+        {[
+          { id: "all", label: `All Candidates (${candidates.length})` },
+          { id: "contracted", label: `Active Musaned Contracts (${candidates.filter((c) => c.contractId).length})` },
+          { id: "medical", label: `Medical In-Progress (${candidates.filter((c) => c.medicalStatus === "need_payment" || c.medicalStatus === "new" || c.medicalStatus === "under_view").length})` },
+          { id: "visa", label: `Visa Stamped (${candidates.filter((c) => c.visaStatus === "visa_stamped").length})` },
+          { id: "flights", label: `Departures & Flights (${candidates.filter((c) => c.travelDate || c.arrivalDate).length})` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setStatusFilter(tab.id as any)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              statusFilter === tab.id
+                ? "bg-emerald-700 text-white shadow-xs"
+                : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="bg-slate-50/80 border-y border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-              <th className="py-3.5 px-4">Candidate Details | بيانات العاملة</th>
-              <th className="py-3.5 px-4">Medical (Wafid) | الفحص الطبي</th>
-              <th className="py-3.5 px-4">Training | التدريب والتأهيل</th>
-              <th className="py-3.5 px-4">Wekala | الوكالة والتفويض</th>
-              <th className="py-3.5 px-4">Visa Status | ختم التأشيرة</th>
-              <th className="py-3.5 px-4">Flight Schedule | مواعيد الرحلة</th>
-              <th className="py-3.5 px-4">Arrival Airport | مطار الوصول</th>
-              <th className="py-3.5 px-4 text-center">Action | إجراء</th>
+            <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold whitespace-nowrap select-none">
+              <th className="py-3 px-4">Candidate | المرشحة</th>
+              <th className="py-3 px-3">Passport & Profession</th>
+              <th className="py-3 px-3">Contract & City</th>
+              <th className="py-3 px-3">Medical (Wafid)</th>
+              <th className="py-3 px-3">Wekala & Delegation</th>
+              <th className="py-3 px-3">Saudi Visa Stamping</th>
+              <th className="py-3 px-3">Flight Itinerary</th>
+              <th className="py-3 px-3 text-center">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 font-medium">
-            {filteredCandidates.map((cand) => {
-              const med = MEDICAL_OPTIONS.find((m) => m.value === cand.medicalStatus);
-              const wek = WEKALA_OPTIONS.find((w) => w.value === cand.wekalaStatus);
-              const vis = VISA_OPTIONS.find((v) => v.value === cand.visaStatus);
+            {filteredCandidates.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <FileText className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                  <div className="text-sm font-bold text-slate-600">No candidates match your search</div>
+                  <p className="text-xs text-slate-400 mt-0.5">Try resetting search filters or upload a new candidate.</p>
+                </td>
+              </tr>
+            ) : (
+              filteredCandidates.map((c) => {
+                const hasContract = Boolean(c.contractId);
 
-              return (
-                <tr key={cand.id} className="hover:bg-slate-50/70 transition-colors">
-                  
-                  {/* Candidate info (L & M) */}
-                  <td className="py-4 px-4 whitespace-nowrap">
-                    <div className="font-black text-slate-900">{cand.candidateName}</div>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono mt-0.5">
-                      <span className="font-bold text-emerald-700">{cand.candidateCode}</span>
-                      <span>•</span>
-                      <span>{cand.passportNumber}</span>
-                    </div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">{cand.profession}</div>
-                  </td>
-
-                  {/* Column N: Medical */}
-                  <td className="py-4 px-4 whitespace-nowrap">
-                    <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${med?.color || "bg-slate-100 text-slate-700"}`}>
-                      {med?.labelEn}
-                    </span>
-                  </td>
-
-                  {/* Column O: Training */}
-                  <td className="py-4 px-4 whitespace-nowrap">
-                    <div className="text-slate-800 font-bold text-[11px] flex items-center gap-1.5">
-                      <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
-                      <span>{cand.trainingStatus}</span>
-                    </div>
-                  </td>
-
-                  {/* Column P: Wekala */}
-                  <td className="py-4 px-4 whitespace-nowrap">
-                    <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${wek?.color}`}>
-                      {wek?.labelEn}
-                    </span>
-                  </td>
-
-                  {/* Column Q: Visa Status */}
-                  <td className="py-4 px-4 whitespace-nowrap">
-                    <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${vis?.color}`}>
-                      {vis?.labelEn}
-                    </span>
-                  </td>
-
-                  {/* Columns R, S, T: Flight & Dates */}
-                  <td className="py-4 px-4 whitespace-nowrap text-slate-600 text-[11px]">
-                    {cand.travelDate ? (
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1 font-bold text-slate-800">
-                          <Plane className="w-3 h-3 text-emerald-600" />
-                          <span>Depart: {cand.travelDate}</span>
+                return (
+                  <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
+                    {/* 1. Candidate Info */}
+                    <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <div className="relative w-10 h-12 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs">
+                          {c.photoUrl ? (
+                            <Image
+                              src={c.photoUrl}
+                              alt={c.candidateName}
+                              fill
+                              className="object-cover"
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-400 font-bold text-xs">
+                              {c.candidateName.charAt(0)}
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[10px] text-slate-500">
-                          Arrive: {cand.arrivalDate} @ {cand.arrivalTime}
+                        <div>
+                          <div className="font-black text-slate-900 text-xs">
+                            {c.candidateName}
+                          </div>
+                          {c.candidateNameAr && (
+                            <div className="text-[11px] text-slate-500 font-sans">
+                              {c.candidateNameAr}
+                            </div>
+                          )}
+                          <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold mt-1">
+                            <span>{c.candidateCode}</span>
+                          </div>
                         </div>
                       </div>
-                    ) : (
-                      <span className="text-slate-400 italic text-[10px]">No flight ticket yet</span>
-                    )}
-                  </td>
+                    </td>
 
-                  {/* Column U: Airport */}
-                  <td className="py-4 px-4 whitespace-nowrap text-[11px] font-bold text-slate-700">
-                    {cand.arrivalAirport}
-                  </td>
+                    {/* 2. Passport & Profession */}
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                      <div className="font-mono font-bold text-slate-800 text-xs">
+                        {c.passportNumber}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {c.profession}
+                      </div>
+                      {c.cvPdfUrl && (
+                        <a
+                          href={c.cvPdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-bold mt-1 hover:underline"
+                        >
+                          <FileText className="w-3 h-3" />
+                          <span>View CV PDF</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      )}
+                    </td>
 
-                  {/* Action: Quick Update */}
-                  <td className="py-4 px-4 text-center whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(cand)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-xs transition-colors border border-emerald-200"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>تحديث الحالة (Update)</span>
-                    </button>
-                  </td>
+                    {/* 3. Contract & Destination City */}
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                      {hasContract ? (
+                        <div>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#207281]/10 text-[#207281] font-mono font-bold text-[11px]">
+                            Contract #{c.contractSerial}
+                          </span>
+                          <div className="text-[11px] text-slate-500 font-mono mt-1 flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-slate-400" />
+                            <span>Destination: {c.arrivalCity}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                          Pending Booking / متاح
+                        </span>
+                      )}
+                    </td>
 
-                </tr>
-              );
-            })}
+                    {/* 4. Medical (Wafid) */}
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                      {hasContract ? (
+                        <select
+                          value={c.medicalStatus}
+                          onChange={(e) =>
+                            handleInlineUpdate(c.contractId!, c.id, {
+                              medicalStatus: e.target.value as any,
+                            })
+                          }
+                          className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:border-emerald-600 cursor-pointer shadow-2xs"
+                        >
+                          {MEDICAL_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.labelEn}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-slate-400 text-xs italic">—</span>
+                      )}
+                    </td>
+
+                    {/* 5. Wekala & Delegation */}
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                      {hasContract ? (
+                        <div className="space-y-1">
+                          <select
+                            value={c.wekalaStatus}
+                            onChange={(e) =>
+                              handleInlineUpdate(c.contractId!, c.id, {
+                                wekalaStatus: e.target.value as any,
+                              })
+                            }
+                            className="px-2 py-1 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer shadow-2xs block"
+                          >
+                            {WEKALA_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.labelEn}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="text"
+                            defaultValue={c.wekalaNumber}
+                            placeholder="Wekala # (اختياري)"
+                            onBlur={(e) => {
+                              const val = e.target.value.trim();
+                              if (val !== c.wekalaNumber) {
+                                handleInlineUpdate(c.contractId!, c.id, {
+                                  wekalaNumber: val,
+                                });
+                              }
+                            }}
+                            className="w-28 px-1.5 py-0.5 bg-slate-50 border border-slate-200 rounded text-[11px] font-mono"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 text-xs italic">—</span>
+                      )}
+                    </td>
+
+                    {/* 6. Saudi Visa Stamping */}
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                      {hasContract ? (
+                        <select
+                          value={c.visaStatus}
+                          onChange={(e) =>
+                            handleInlineUpdate(c.contractId!, c.id, {
+                              visaStampingStatus: e.target.value as any,
+                            })
+                          }
+                          className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer shadow-2xs"
+                        >
+                          {VISA_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.labelEn}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-slate-400 text-xs italic">—</span>
+                      )}
+                    </td>
+
+                    {/* 7. Flight Itinerary */}
+                    <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                      {hasContract ? (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1">
+                            <span className="text-[10px] text-slate-400 font-bold w-10">Dep:</span>
+                            <input
+                              type="date"
+                              defaultValue={c.travelDate}
+                              onChange={(e) =>
+                                handleInlineUpdate(c.contractId!, c.id, {
+                                  travelDate: e.target.value,
+                                })
+                              }
+                              className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-mono"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="text-[10px] text-slate-400 font-bold w-10">Arr:</span>
+                            <input
+                              type="date"
+                              defaultValue={c.arrivalDate}
+                              onChange={(e) =>
+                                handleInlineUpdate(c.contractId!, c.id, {
+                                  arrivalDate: e.target.value,
+                                })
+                              }
+                              className="px-1.5 py-0.5 bg-white border border-emerald-300 font-bold text-emerald-800 rounded text-[11px] font-mono"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="text-[10px] text-slate-400 font-bold w-10">Time:</span>
+                            <input
+                              type="time"
+                              defaultValue={c.arrivalTime}
+                              onChange={(e) =>
+                                handleInlineUpdate(c.contractId!, c.id, {
+                                  arrivalTime: e.target.value,
+                                })
+                              }
+                              className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-mono"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 text-xs italic">—</span>
+                      )}
+                    </td>
+
+                    {/* 8. Actions */}
+                    <td className="py-3.5 px-3 text-center align-top whitespace-nowrap">
+                      {savingId === c.id ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[10px] animate-pulse">
+                          <Check className="w-3 h-3" />
+                          <span>Saved ✓</span>
+                        </span>
+                      ) : hasContract ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditingCandidate({ ...c })}
+                          className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                          title="Open detailed update modal"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                      ) : (
+                        <span className="text-slate-400 text-[10px]">No contract</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
 
-      {/* EDIT MODAL */}
-      {editingCandidate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+      {/* Edit Modal */}
+      {editingCandidate && editingCandidate.contractId && (
+        <div className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
-                <span className="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                  Candidate Status Update | تحديث حالة المعاملة
+                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  Update Candidate Logistics # {editingCandidate.candidateCode}
                 </span>
-                <h3 className="text-lg font-black text-slate-900 mt-1">
-                  {editingCandidate.candidateName} ({editingCandidate.candidateCode})
+                <h3 className="text-base font-black text-slate-900 mt-1">
+                  {editingCandidate.candidateName} ({editingCandidate.profession})
                 </h3>
-                <p className="text-xs text-slate-400 font-mono">Passport: {editingCandidate.passportNumber}</p>
+                <p className="text-xs text-slate-400 font-mono mt-0.5">
+                  Passport: {editingCandidate.passportNumber} • Destination: {editingCandidate.arrivalCity}
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setEditingCandidate(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                ✕
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-4">
-              
-              {/* Row 1: Medical & Training */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                    <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>الفحص الطبي المعتمد | Medical Status (Wafid / GCC)</span>
-                  </label>
-                  <select
-                    value={editingCandidate.medicalStatus}
-                    onChange={(e) =>
-                      setEditingCandidate({
-                        ...editingCandidate,
-                        medicalStatus: e.target.value as any,
-                      })
-                    }
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
-                  >
-                    {MEDICAL_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.labelEn}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                    <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
-                    <span>مرحلة التدريب والتأهيل | Training Milestone</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={editingCandidate.trainingStatus}
-                    onChange={(e) =>
-                      setEditingCandidate({
-                        ...editingCandidate,
-                        trainingStatus: e.target.value,
-                      })
-                    }
-                    placeholder="e.g. NC II Certified or TESDA Stage..."
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
-                  />
-                </div>
+            <form onSubmit={handleSaveModal} className="py-4 space-y-4 text-xs">
+              {/* Medical Status */}
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Wafid Medical Examination:
+                </label>
+                <select
+                  value={editingCandidate.medicalStatus}
+                  onChange={(e) =>
+                    setEditingCandidate({
+                      ...editingCandidate,
+                      medicalStatus: e.target.value as any,
+                    })
+                  }
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs"
+                >
+                  {MEDICAL_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.labelEn} ({opt.labelAr})
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Row 2: Wekala & Visa Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Wekala & Visa */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                    <FileKey className="w-3.5 h-3.5 text-amber-600" />
-                    <span>الوكالة والتفويض الإلكتروني | Wekala Authorization</span>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Wekala / Delegation:
                   </label>
                   <select
                     value={editingCandidate.wekalaStatus}
@@ -407,7 +649,7 @@ export function AgencyOperationsTable() {
                         wekalaStatus: e.target.value as any,
                       })
                     }
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs"
                   >
                     {WEKALA_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -418,134 +660,149 @@ export function AgencyOperationsTable() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                    <Stamp className="w-3.5 h-3.5 text-purple-600" />
-                    <span>ختم التأشيرة بالسفارة | Visa Stamping Status</span>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Wekala Number:
                   </label>
-                  <select
-                    value={editingCandidate.visaStatus}
+                  <input
+                    type="text"
+                    value={editingCandidate.wekalaNumber}
                     onChange={(e) =>
                       setEditingCandidate({
                         ...editingCandidate,
-                        visaStatus: e.target.value as any,
+                        wekalaNumber: e.target.value,
                       })
                     }
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
+                    placeholder="e.g. WK-9841"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Visa Stamping */}
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Saudi Embassy Visa Stamping:
+                </label>
+                <select
+                  value={editingCandidate.visaStatus}
+                  onChange={(e) =>
+                    setEditingCandidate({
+                      ...editingCandidate,
+                      visaStatus: e.target.value as any,
+                    })
+                  }
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs"
+                >
+                  {VISA_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.labelEn} ({opt.labelAr})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Flight Logistics */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <Plane className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Flight Itinerary & Airport:</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">
+                      Departure Date:
+                    </label>
+                    <input
+                      type="date"
+                      value={editingCandidate.travelDate}
+                      onChange={(e) =>
+                        setEditingCandidate({
+                          ...editingCandidate,
+                          travelDate: e.target.value,
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">
+                      Arrival Date:
+                    </label>
+                    <input
+                      type="date"
+                      value={editingCandidate.arrivalDate}
+                      onChange={(e) =>
+                        setEditingCandidate({
+                          ...editingCandidate,
+                          arrivalDate: e.target.value,
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-emerald-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">
+                      Arrival Time:
+                    </label>
+                    <input
+                      type="time"
+                      value={editingCandidate.arrivalTime}
+                      onChange={(e) =>
+                        setEditingCandidate({
+                          ...editingCandidate,
+                          arrivalTime: e.target.value,
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] text-slate-500 font-bold block mb-1">
+                    Destination Airport:
+                  </label>
+                  <select
+                    value={editingCandidate.arrivalAirport}
+                    onChange={(e) =>
+                      setEditingCandidate({
+                        ...editingCandidate,
+                        arrivalAirport: e.target.value,
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold"
                   >
-                    {VISA_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.labelEn}
+                    {AIRPORT_OPTIONS.map((a) => (
+                      <option key={a.value} value={a.value}>
+                        {a.label}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              {/* Row 3: Travel, Arrival, Time */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>تاريخ السفر | Travel Date</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={editingCandidate.travelDate}
-                    onChange={(e) =>
-                      setEditingCandidate({
-                        ...editingCandidate,
-                        travelDate: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>تاريخ الوصول | Arrival Date</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={editingCandidate.arrivalDate}
-                    onChange={(e) =>
-                      setEditingCandidate({
-                        ...editingCandidate,
-                        arrivalDate: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>توقيت الهبوط | Arrival Time</span>
-                  </label>
-                  <input
-                    type="time"
-                    value={editingCandidate.arrivalTime}
-                    onChange={(e) =>
-                      setEditingCandidate({
-                        ...editingCandidate,
-                        arrivalTime: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Row 4: Airport */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
-                  <Plane className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>مطار الوصول بالمملكة | Arrival Airport</span>
-                </label>
-                <select
-                  value={editingCandidate.arrivalAirport}
-                  onChange={(e) =>
-                    setEditingCandidate({
-                      ...editingCandidate,
-                      arrivalAirport: e.target.value,
-                    })
-                  }
-                  className="w-full p-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:border-emerald-600 focus:outline-none"
-                >
-                  {AIRPORT_OPTIONS.map((ap) => (
-                    <option key={ap} value={ap}>
-                      {ap}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Submit Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditingCandidate(null)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
                 >
-                  Cancel (إلغاء)
+                  Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 transition-all"
+                  disabled={isPending}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all"
                 >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save Changes (حفظ التعديلات)</span>
+                  {isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  <span>Save Changes</span>
                 </button>
               </div>
-
             </form>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }

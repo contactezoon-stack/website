@@ -3,23 +3,29 @@ import { SessionUser, UserRole } from "./roles";
 
 export const AUTH_COOKIE_NAME = "kafaa_admin_session";
 
-// مستخدم تجريبي افتراضي لكل دور لتسهيل التطوير والتنقل السريع
-export const DEMO_USERS: Record<UserRole, SessionUser> = {
-  admin: {
+export const DEMO_STAFF_USERS: SessionUser[] = [
+  {
     id: "usr_admin_01",
     name: "م. فهد التميمي",
     email: "admin@kafaa-recruitment.com",
     role: "admin",
     image: null,
   },
-  employee: {
+  {
     id: "usr_emp_02",
-    name: "سارة العلي (عمليات وخدمة عملاء)",
+    name: "سارة العلي (خدمة عملاء)",
     email: "sara@kafaa-recruitment.com",
     role: "employee",
     image: null,
   },
-  external_agency: {
+  {
+    id: "usr_emp_03",
+    name: "خالد المنصور (مبيعات واستقدام)",
+    email: "khalid@kafaa-recruitment.com",
+    role: "employee",
+    image: null,
+  },
+  {
     id: "usr_agency_03",
     name: "Global Manpower Agency (Manila)",
     email: "manila.partner@globalmanpower.ph",
@@ -28,6 +34,13 @@ export const DEMO_USERS: Record<UserRole, SessionUser> = {
     agencyName: "Global Manpower Manila",
     image: null,
   },
+];
+
+// مستخدم تجريبي افتراضي لكل دور لتسهيل التطوير والتنقل السريع
+export const DEMO_USERS: Record<UserRole, SessionUser> = {
+  admin: DEMO_STAFF_USERS[0],
+  employee: DEMO_STAFF_USERS[1],
+  external_agency: DEMO_STAFF_USERS[3],
   client: {
     id: "usr_client_04",
     name: "عبدالله الشمري",
@@ -36,6 +49,7 @@ export const DEMO_USERS: Record<UserRole, SessionUser> = {
     image: null,
   },
 };
+
 
 /**
  * قراءة جلسة المستخدم الحالي (Server Component / Server Action فقط)
