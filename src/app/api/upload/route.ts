@@ -43,25 +43,53 @@ export async function POST(req: Request) {
         key: r2Result.key,
         storage: "r2",
       });
-    } catch (r2Error) {
-      console.warn("R2 upload error, saving to local public storage fallback:", r2Error);
+    } catch (r2Error: any) {
+      console.error("Cloudflare R2 upload failed:", r2Error?.message || r2Error);
 
-      // 2. Resilient local storage fallback
-      const localUploadDir = path.join(process.cwd(), "public", "uploads", safeFolder);
-      await fs.mkdir(localUploadDir, { recursive: true });
+      const isServerless = Boolean(
+        process.env.VERCEL ||
+        process.env.AWS_LAMBDA_FUNCTION_NAME ||
+        process.env.NETLIFY ||
+        process.cwd().startsWith("/var/task")
+      );
 
-      const fileName = `${Date.now()}-${randomUUID()}.${extension}`;
-      const filePath = path.join(localUploadDir, fileName);
-      await fs.writeFile(filePath, buffer);
+      // On serverless hosts (like Vercel / AWS Lambda), the filesystem is read-only (/var/task)
+      // and cannot write to public/uploads. Media must be stored on Cloudflare R2.
+      if (isServerless) {
+        return NextResponse.json(
+          {
+            error:
+              "فشل الرفع السحابي لـ Cloudflare R2: يرجى التأكد من إضافة متغيرات R2 (CLOUDFLARE_R2_ACCOUNT_ID, ACCESS_KEY, SECRET_KEY) في لوحة تحكم استضافة Vercel (Environment Variables).",
+            details: r2Error?.message,
+          },
+          { status: 500 }
+        );
+      }
 
-      const localPublicUrl = `/uploads/${safeFolder}/${fileName}`;
+      // 2. Resilient local storage fallback (Only for local development)
+      try {
+        const localUploadDir = path.join(process.cwd(), "public", "uploads", safeFolder);
+        await fs.mkdir(localUploadDir, { recursive: true });
 
-      return NextResponse.json({
-        success: true,
-        publicUrl: localPublicUrl,
-        key: `${safeFolder}/${fileName}`,
-        storage: "local",
-      });
+        const fileName = `${Date.now()}-${randomUUID()}.${extension}`;
+        const filePath = path.join(localUploadDir, fileName);
+        await fs.writeFile(filePath, buffer);
+
+        const localPublicUrl = `/uploads/${safeFolder}/${fileName}`;
+
+        return NextResponse.json({
+          success: true,
+          publicUrl: localPublicUrl,
+          key: `${safeFolder}/${fileName}`,
+          storage: "local",
+        });
+      } catch (localError: any) {
+        console.error("Local fallback storage error:", localError);
+        return NextResponse.json(
+          { error: `فشل الحفظ المحلي: ${localError?.message}` },
+          { status: 500 }
+        );
+      }
     }
   } catch (error: any) {
     console.error("Upload API route error:", error);
