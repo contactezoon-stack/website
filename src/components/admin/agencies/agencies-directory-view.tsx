@@ -1,0 +1,715 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import Link from "next/link";
+import {
+  Building2,
+  PlusCircle,
+  Search,
+  Filter,
+  ShieldCheck,
+  PlaneTakeoff,
+  Clock,
+  CheckCircle2,
+  Stethoscope,
+  Phone,
+  MessageCircle,
+  Mail,
+  Edit3,
+  ExternalLink,
+  Settings2,
+  Users2,
+  LayoutGrid,
+  Table2,
+  ChevronRight,
+  Sparkles,
+  ArrowUpRight,
+  TrendingUp,
+  Globe,
+  AlertCircle,
+  Copy,
+  Check,
+} from "lucide-react";
+import {
+  AdminAgencyItem,
+  AdminAgenciesStats,
+} from "@/lib/actions/agencies-admin";
+import { AddAgencyModal } from "./add-agency-modal";
+import { EditAgencyModal } from "./edit-agency-modal";
+import { TrainingPipelineModal } from "./training-pipeline-modal";
+
+interface AgenciesDirectoryViewProps {
+  initialAgencies: AdminAgencyItem[];
+  initialStats: AdminAgenciesStats;
+  currentUserRole: string;
+}
+
+const COUNTRY_FLAGS: Record<string, string> = {
+  PH: "🇵🇭",
+  ET: "🇪🇹",
+  KE: "🇰🇪",
+  UG: "🇺🇬",
+  ID: "🇮🇩",
+  LK: "🇱🇰",
+};
+
+export function AgenciesDirectoryView({
+  initialAgencies,
+  initialStats,
+  currentUserRole,
+}: AgenciesDirectoryViewProps) {
+  const [agenciesList, setAgenciesList] = useState<AdminAgencyItem[]>(initialAgencies);
+  const [stats, setStats] = useState<AdminAgenciesStats>(initialStats);
+
+  // Filters & Search
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState<string>("all");
+  const [selectedStatus, setSelectedStatus] = useState<"all" | "verified" | "unverified">("all");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+
+  // Modals state
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingAgency, setEditingAgency] = useState<AdminAgencyItem | null>(null);
+  const [trainingAgency, setTrainingAgency] = useState<AdminAgencyItem | null>(null);
+
+  // Copy helper
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  // Filtered agencies
+  const filteredAgencies = useMemo(() => {
+    return agenciesList.filter((agency) => {
+      // Country filter
+      if (selectedCountry !== "all" && agency.countryCode !== selectedCountry) {
+        return false;
+      }
+
+      // Status filter
+      if (selectedStatus === "verified" && !agency.isVerified) return false;
+      if (selectedStatus === "unverified" && agency.isVerified) return false;
+
+      // Search query
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchNameAr = agency.nameAr.toLowerCase().includes(q);
+        const matchNameEn = agency.nameEn.toLowerCase().includes(q);
+        const matchCountry = agency.country.toLowerCase().includes(q);
+        const matchPerson = agency.contactPerson.toLowerCase().includes(q);
+        const matchLicense = agency.licenseNumber?.toLowerCase().includes(q) || false;
+        const matchPhone = agency.phone.includes(q);
+
+        if (!matchNameAr && !matchNameEn && !matchCountry && !matchPerson && !matchLicense && !matchPhone) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [agenciesList, selectedCountry, selectedStatus, searchQuery]);
+
+  // Handlers for updating local state after modal actions
+  const handleAgencyAdded = (newAgencyId: string) => {
+    window.location.reload();
+  };
+
+  const handleAgencyUpdated = (updatedPartial: Partial<AdminAgencyItem>) => {
+    if (!editingAgency) return;
+    setAgenciesList((prev) =>
+      prev.map((a) => (a.id === editingAgency.id ? { ...a, ...updatedPartial } : a))
+    );
+  };
+
+  const handleAgencyDeleted = (deletedId: string) => {
+    setAgenciesList((prev) => prev.filter((a) => a.id !== deletedId));
+    setStats((prev) => ({
+      ...prev,
+      totalAgencies: Math.max(0, prev.totalAgencies - 1),
+    }));
+  };
+
+  const handleTrainingUpdated = (updatedStages: AdminAgencyItem["trainingStages"]) => {
+    if (!trainingAgency) return;
+    setAgenciesList((prev) =>
+      prev.map((a) => (a.id === trainingAgency.id ? { ...a, trainingStages: updatedStages } : a))
+    );
+  };
+
+  return (
+    <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
+      {/* 1. Header & Actions Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <span>لوحة التحكم</span>
+            <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
+            <span className="text-teal-600 dark:text-teal-400 font-semibold">المكاتب والوكالات الخارجية</span>
+          </div>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+            دليل وإدارة المكاتب الخارجية
+            <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300">
+              {stats.totalAgencies} وكالة معتمدة
+            </span>
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            إدارة مكاتب الإرسال في الفلبين وإفريقيا، وضبط مسارات التدريب المعتمدة ومؤشرات كفاءة وسرعة وصول العمالة.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/agency"
+            className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl flex items-center gap-2 transition-all border border-slate-200 dark:border-slate-700"
+          >
+            <Globe className="w-4 h-4 text-teal-600" />
+            بوابة الوكالة الخارجية
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+          </Link>
+
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-[#0a2c3d] hover:opacity-95 rounded-xl flex items-center gap-2 shadow-sm transition-all"
+          >
+            <PlusCircle className="w-4 h-4" />
+            إضافة مكتب خارجي جديد
+          </button>
+        </div>
+      </div>
+
+      {/* 2. Executive KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        {/* Total Agencies */}
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              المكاتب المعتمدة
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+              <Building2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+            {stats.totalAgencies}
+          </div>
+          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>{stats.verifiedAgencies} موثقة لدى مساند</span>
+          </div>
+        </div>
+
+        {/* Total Candidates */}
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              إجمالي الكوادر والسير
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Users2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+            {stats.totalCandidates}
+          </div>
+          <div className="text-[11px] text-slate-500 font-medium mt-1">
+            سيرة ذاتية مرفوعة بالبوابة
+          </div>
+        </div>
+
+        {/* Active Contracts */}
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              عقود مساند الجارية
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+            {stats.activeContracts}
+          </div>
+          <div className="text-[11px] text-purple-600 dark:text-purple-400 font-medium mt-1">
+            معاملة قيد التنفيذ بالخارج
+          </div>
+        </div>
+
+        {/* Avg Arrival Days */}
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              متوسط سرعة الوصول
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2 flex items-baseline gap-1">
+            {stats.overallAvgArrivalDays}
+            <span className="text-xs font-normal text-slate-500">يوماً</span>
+          </div>
+          <div className="text-[11px] text-slate-500 font-medium mt-1">
+            من إبرام العقد حتى الوصول
+          </div>
+        </div>
+
+        {/* Medical Fit Rate */}
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              نسبة اللياقة الطبية
+            </span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <Stethoscope className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-2">
+            {stats.overallFitRate}%
+          </div>
+          <div className="text-[11px] text-slate-500 font-medium mt-1">
+            اجتياز فحص وافد GCC
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Search and Filters Bar */}
+      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        {/* Search */}
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="بحث باسم المكتب، الدولة، اسم المسؤول، أو رقم الترخيص..."
+            className="w-full text-xs pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          />
+        </div>
+
+        {/* Country Filter Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <button
+            onClick={() => setSelectedCountry("all")}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+              selectedCountry === "all"
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+            }`}
+          >
+            جميع الدول ({agenciesList.length})
+          </button>
+
+          {Object.entries(COUNTRY_FLAGS).map(([code, flag]) => {
+            const count = agenciesList.filter((a) => a.countryCode === code).length;
+            const isSelected = selectedCountry === code;
+            return (
+              <button
+                key={code}
+                onClick={() => setSelectedCountry(code)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                  isSelected
+                    ? "bg-teal-600 text-white shadow-sm"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                }`}
+              >
+                <span>{flag}</span>
+                <span>{code}</span>
+                {count > 0 && <span className="text-[10px] opacity-80 font-normal">({count})</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* View Mode Toggle */}
+        <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-100 dark:border-slate-800">
+          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+            <button
+              onClick={() => setViewMode("cards")}
+              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
+                viewMode === "cards"
+                  ? "bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-400 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              }`}
+              title="عرض الكروت"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode("table")}
+              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
+                viewMode === "table"
+                  ? "bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-400 shadow-xs"
+                  : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              }`}
+              title="عرض الجدول المفصل"
+            >
+              <Table2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Main Content: Cards View or Table View */}
+      {filteredAgencies.length === 0 ? (
+        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+            <Building2 className="w-6 h-6" />
+          </div>
+          <h3 className="text-base font-bold text-slate-800 dark:text-white">
+            لا توجد مكاتب تطابق معايير البحث
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            جرب تغيير الدولة أو تصفير حقل البحث لإظهار النتائج
+          </p>
+        </div>
+      ) : viewMode === "cards" ? (
+        /* Cards View */
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {filteredAgencies.map((agency) => {
+            const flag = COUNTRY_FLAGS[agency.countryCode] || "🌐";
+            const whatsappNumber = agency.phone.replace(/[^0-9]/g, "");
+            const prefilledMessage = encodeURIComponent(
+              `Hello ${agency.contactPerson}, Greetings from Kafaa Recruitment (Saudi Arabia - License 4027836). We are following up regarding candidate applications and operations.`
+            );
+
+            return (
+              <div
+                key={agency.id}
+                className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-500/50 dark:hover:border-teal-500/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
+              >
+                {/* Card Top Banner */}
+                <div className="p-5 border-b border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-2xl">{flag}</span>
+                      <div>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {agency.country} ({agency.countryCode})
+                        </span>
+                      </div>
+                    </div>
+
+                    {agency.isVerified ? (
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        موثق بمساند
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 px-2 py-0.5 rounded-full">
+                        قيد التدقيق
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
+                    {agency.nameAr}
+                  </h3>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    {agency.nameEn}
+                  </div>
+
+                  {/* License */}
+                  {agency.licenseNumber && (
+                    <div className="mt-2.5 flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-slate-800">
+                      <span className="text-slate-500">رقم ترخيص الاستقدام:</span>
+                      <div className="flex items-center gap-1 font-mono font-bold text-slate-700 dark:text-slate-200">
+                        <span>{agency.licenseNumber}</span>
+                        <button
+                          onClick={() => handleCopy(agency.licenseNumber || "", agency.id)}
+                          className="text-slate-400 hover:text-teal-600 transition-colors"
+                          title="نسخ رقم الترخيص"
+                        >
+                          {copiedId === agency.id ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Card Middle: Contact & KPIs */}
+                <div className="p-5 space-y-4 flex-1">
+                  {/* Contact Person & Quick Connect */}
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-200 text-xs font-bold flex items-center justify-center shrink-0">
+                        {agency.contactPerson.substring(0, 2).toUpperCase()}
+                      </div>
+                      <div className="truncate">
+                        <div className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                          {agency.contactPerson}
+                        </div>
+                        <div className="text-[10px] text-slate-400">المسؤول بالخارج</div>
+                      </div>
+                    </div>
+
+                    {/* Quick Action Icons */}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <a
+                        href={`https://wa.me/${whatsappNumber}?text=${prefilledMessage}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-all"
+                        title="محادثة واتساب مباشرة"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </a>
+                      <a
+                        href={`tel:${agency.phone}`}
+                        className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-all"
+                        title="اتصال هاتفي"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </a>
+                      <a
+                        href={`mailto:${agency.email}`}
+                        className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-all"
+                        title="إرسال بريد إلكتروني"
+                      >
+                        <Mail className="w-4 h-4" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* 4 Mini KPIs */}
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-400">الكوادر</div>
+                      <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+                        {agency.candidatesCount}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-400">العقود</div>
+                      <div className="text-sm font-black text-purple-600 dark:text-purple-400 mt-0.5">
+                        {agency.activeContractsCount}
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-400">اللياقة</div>
+                      <div className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
+                        {agency.medicalFitRate}%
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                      <div className="text-xs text-slate-400">الوصول</div>
+                      <div className="text-sm font-black text-amber-600 dark:text-amber-400 mt-0.5">
+                        ~{agency.avgArrivalDays}ي
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Training Pipeline Preview */}
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                      <span className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+                        مسار التدريب (العمود O):
+                      </span>
+                      <button
+                        onClick={() => setTrainingAgency(agency)}
+                        className="text-teal-600 dark:text-teal-400 hover:underline"
+                      >
+                        تعديل المراحل
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {agency.trainingStages.length > 0 ? (
+                        agency.trainingStages.slice(0, 3).map((stage, idx) => (
+                          <span
+                            key={stage.id || idx}
+                            className="text-[10px] px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border border-teal-200/50 dark:border-teal-800/40"
+                          >
+                            {idx + 1}. {stage.nameAr.length > 20 ? stage.nameAr.slice(0, 18) + "..." : stage.nameAr}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[10px] text-slate-400">لم يتم إعداد مراحل تدريبية بعد</span>
+                      )}
+                      {agency.trainingStages.length > 3 && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">
+                          +{agency.trainingStages.length - 3} مراحل أخرى
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Bottom: Primary Actions */}
+                <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-850 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <Link
+                    href={`/admin/agency?agencyId=${agency.id}`}
+                    className="flex-1 py-2 px-3 rounded-xl bg-teal-600/10 hover:bg-teal-600 text-teal-700 hover:text-white dark:text-teal-300 dark:hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    دخول بوابة المكتب
+                  </Link>
+
+                  <button
+                    onClick={() => setTrainingAgency(agency)}
+                    className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    title="ضبط مراحل التدريب"
+                  >
+                    <Settings2 className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={() => setEditingAgency(agency)}
+                    className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    title="تعديل بيانات المكتب"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* Detailed Table View */
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-right">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold">
+                <tr>
+                  <th className="p-3.5">الدولة</th>
+                  <th className="p-3.5">اسم المكتب الخارجي</th>
+                  <th className="p-3.5">المسؤول وجهات الاتصال</th>
+                  <th className="p-3.5 text-center">الكوادر</th>
+                  <th className="p-3.5 text-center">العقود</th>
+                  <th className="p-3.5 text-center">اللياقة</th>
+                  <th className="p-3.5 text-center">متوسط الوصول</th>
+                  <th className="p-3.5 text-center">الحالة</th>
+                  <th className="p-3.5 text-center">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredAgencies.map((agency) => {
+                  const flag = COUNTRY_FLAGS[agency.countryCode] || "🌐";
+                  const whatsappNumber = agency.phone.replace(/[^0-9]/g, "");
+
+                  return (
+                    <tr
+                      key={agency.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="p-3.5 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
+                        <span className="text-lg ml-1.5">{flag}</span>
+                        {agency.country} ({agency.countryCode})
+                      </td>
+                      <td className="p-3.5">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {agency.nameAr}
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-normal">
+                          {agency.nameEn}
+                        </div>
+                      </td>
+                      <td className="p-3.5">
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                          {agency.contactPerson}
+                        </div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <a
+                            href={`https://wa.me/${whatsappNumber}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-emerald-600 hover:underline font-mono text-[11px]"
+                          >
+                            {agency.phone}
+                          </a>
+                        </div>
+                      </td>
+                      <td className="p-3.5 text-center font-bold text-slate-900 dark:text-white">
+                        {agency.candidatesCount}
+                      </td>
+                      <td className="p-3.5 text-center font-bold text-purple-600">
+                        {agency.activeContractsCount}
+                      </td>
+                      <td className="p-3.5 text-center font-bold text-emerald-600">
+                        {agency.medicalFitRate}%
+                      </td>
+                      <td className="p-3.5 text-center font-medium text-slate-600 dark:text-slate-300">
+                        {agency.avgArrivalDays} يوم
+                      </td>
+                      <td className="p-3.5 text-center">
+                        {agency.isVerified ? (
+                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
+                            موثق بمساند
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full">
+                            قيد التدقيق
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3.5 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <Link
+                            href={`/admin/agency?agencyId=${agency.id}`}
+                            className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-600 hover:bg-teal-600 hover:text-white transition-all"
+                            title="دخول البوابة"
+                          >
+                            <Globe className="w-4 h-4" />
+                          </Link>
+                          <button
+                            onClick={() => setTrainingAgency(agency)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title="مسار التدريب"
+                          >
+                            <Settings2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setEditingAgency(agency)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title="تعديل المكتب"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
+      {isAddModalOpen && (
+        <AddAgencyModal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          onSuccess={handleAgencyAdded}
+        />
+      )}
+
+      {editingAgency && (
+        <EditAgencyModal
+          agency={editingAgency}
+          isOpen={Boolean(editingAgency)}
+          onClose={() => setEditingAgency(null)}
+          onSuccess={handleAgencyUpdated}
+          onDeleted={handleAgencyDeleted}
+        />
+      )}
+
+      {trainingAgency && (
+        <TrainingPipelineModal
+          agency={trainingAgency}
+          isOpen={Boolean(trainingAgency)}
+          onClose={() => setTrainingAgency(null)}
+          onSuccess={handleTrainingUpdated}
+        />
+      )}
+    </div>
+  );
+}

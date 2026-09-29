@@ -114,7 +114,7 @@ const NAV_GROUPS: NavGroup[] = [
         titleEn: "Overseas Agencies",
         href: "/admin/agencies",
         icon: PlaneTakeoff,
-        roles: ["admin"],
+        roles: ["admin", "employee"],
       },
     ],
   },
