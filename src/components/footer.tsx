@@ -302,7 +302,16 @@ export function Footer() {
               : `جميع الحقوق محفوظة © ${new Date().getFullYear()} ${t.common.brandName} • ترخيص مساند رقم ${t.common.licenseNumber}`}
           </div>
 
-          <div>{t.common.ministrySupervision}</div>
+          <div className="flex items-center gap-3">
+            <div>{t.common.ministrySupervision}</div>
+            <span className="text-slate-300">|</span>
+            <Link
+              href="/admin/login"
+              className="text-[#207281] hover:underline font-semibold flex items-center gap-1"
+            >
+              <span>{locale === "en" ? "Staff Portal" : "بوابة الموظفين"}</span>
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
