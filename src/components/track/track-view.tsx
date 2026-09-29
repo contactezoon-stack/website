@@ -1,14 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
-import { MOCK_TRACK_ORDERS } from "@/data/track-data";
 import { TrackOrder } from "@/types/track";
 import { useTranslation } from "@/i18n/context";
+import {
+  getTrackOrderByQueryAction,
+  getInitialTrackOrderAction,
+  getQuickSearchSuggestionsAction,
+} from "@/lib/actions/track";
 import {
   Search,
   CheckCircle2,
@@ -26,8 +30,17 @@ import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
-  ChevronRight,
   RotateCcw,
+  Loader2,
+  BellRing,
+  Stethoscope,
+  FileBadge,
+  Eye,
+  X,
+  Database,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
 } from "lucide-react";
 
 export function TrackView() {
@@ -35,37 +48,68 @@ export function TrackView() {
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [query, setQuery] = useState("");
-  const [searched, setSearched] = useState(true);
-  const [selectedOrder, setSelectedOrder] = useState<TrackOrder | null>(
-    MOCK_TRACK_ORDERS[0],
-  );
+  const [selectedOrder, setSelectedOrder] = useState<TrackOrder | null>(null);
   const [searchError, setSearchError] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [suggestions, setSuggestions] = useState<
+    Array<{ labelAr: string; labelEn: string; query: string; sublabelAr: string }>
+  >([]);
+  const [arrivalPhotoModalOpen, setArrivalPhotoModalOpen] = useState(false);
 
+  // 1. Load initial active contract and suggestions on mount
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadInitial() {
+      try {
+        const [initialRes, suggestionsRes] = await Promise.all([
+          getInitialTrackOrderAction(),
+          getQuickSearchSuggestionsAction(),
+        ]);
+
+        if (isMounted) {
+          if (initialRes?.data) {
+            setSelectedOrder(initialRes.data);
+            setQuery(initialRes.data.nationalId || initialRes.data.musanedContractNumber);
+          }
+          if (suggestionsRes && suggestionsRes.length > 0) {
+            setSuggestions(suggestionsRes);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load initial track order:", err);
+      } finally {
+        if (isMounted) setInitialLoading(false);
+      }
+    }
+
+    loadInitial();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // 2. Search handler via Server Action
   const handleSearch = (searchVal?: string) => {
     const term = (searchVal !== undefined ? searchVal : query).trim();
     if (!term) return;
 
-    setSearched(true);
-    const found = MOCK_TRACK_ORDERS.find(
-      (order) =>
-        order.nationalId === term ||
-        order.musanedContractNumber.toLowerCase() === term.toLowerCase() ||
-        order.orderId.toLowerCase() === term.toLowerCase() ||
-        order.workerReferenceCode.toLowerCase() === term.toLowerCase(),
-    );
-
-    if (found) {
-      setSelectedOrder(found);
-      setSearchError(false);
-    } else {
-      setSelectedOrder(null);
-      setSearchError(true);
-    }
+    startTransition(async () => {
+      const res = await getTrackOrderByQueryAction(term);
+      if (res.success && res.data) {
+        setSelectedOrder(res.data);
+        setSearchError(false);
+      } else {
+        setSelectedOrder(null);
+        setSearchError(true);
+      }
+    });
   };
 
-  const loadDemoOrder = (id: string) => {
-    setQuery(id);
-    handleSearch(id);
+  const loadDemoOrder = (term: string) => {
+    setQuery(term);
+    handleSearch(term);
   };
 
   return (
@@ -82,26 +126,30 @@ export function TrackView() {
           <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#288596]/20 blur-3xl pointer-events-none" />
 
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-1">
-            <nav className="inline-flex items-center gap-2 text-xs text-white/70 mb-4 bg-white/10 px-4 py-1 rounded-full backdrop-blur-xs">
+            <nav className="inline-flex items-center gap-2 text-xs text-white/80 mb-4 bg-white/10 px-4 py-1.5 rounded-full backdrop-blur-xs border border-white/15">
               <Link href="/" className="hover:text-white transition-colors">
                 {locale === "en" ? "Home" : "الرئيسية"}
               </Link>
               <span>/</span>
               <span className="text-white font-bold">
-                {locale === "en" ? "Order Tracking" : "تتبع الطلبات بالهوية"}
+                {locale === "en" ? "Order Tracking" : "تتبع الطلبات بالهوية ومساند"}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-full">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {locale === "en" ? "Live Database Sync" : "مربوط بقاعدة البيانات الحية"}
               </span>
             </nav>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
               {locale === "en"
                 ? "Track Your Recruitment Application Status"
-                : "تتبع حالة طلب الاستقدام بالهوية الوطنية"}
+                : "تتبع حالة طلب الاستقدام بالهوية الوطنية أو مساند"}
             </h1>
 
-            <p className="mt-4 text-xs sm:text-base text-white/85 max-w-2xl mx-auto leading-relaxed font-medium">
+            <p className="mt-4 text-xs sm:text-base text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
               {locale === "en"
-                ? "Transparent digital tracking for all 5 official recruitment stages from Musaned contract until your worker arrives safely at the airport."
-                : "نظام رقمي شفاف يتيح لك متابعة مراحل طلبك الـ 5 المعتمدة لحظة بلحظة، من توثيق مساند وحتى وصول واستلام العاملة المنزلية."}
+                ? "Live digital tracking for all 5 official recruitment stages from Musaned contract, medical fitness, visa stamping until airport reception."
+                : "نظام رقمي فوري يتيح لك متابعة مراحل طلبك الـ 5 المعتمدة لحظة بلحظة: الفحص الطبي، إصدار الوكالة، ختم التأشيرة، وجدولة الاستقبال في المطار."}
             </p>
 
             {/* Search Input Box */}
@@ -115,8 +163,8 @@ export function TrackView() {
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   placeholder={
                     locale === "en"
-                      ? "Enter 10-digit National ID or Musaned Contract #"
-                      : "أدخل رقم الهوية الوطنية (10 أرقام) أو رقم عقد مساند..."
+                      ? "Enter 10-digit National ID or Musaned Contract (e.g. MSN-894211)..."
+                      : "أدخل رقم الهوية الوطنية (10 أرقام) أو رقم عقد مساند (مثال: MSN-894211)..."
                   }
                   className="w-full rtl:pr-11 rtl:pl-4 ltr:pl-11 ltr:pr-4 py-3 bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-hidden"
                 />
@@ -125,44 +173,126 @@ export function TrackView() {
               <button
                 type="button"
                 onClick={() => handleSearch()}
-                className="w-full sm:w-auto px-6 py-3.5 bg-[#207281] hover:bg-[#185864] text-white rounded-2xl text-xs sm:text-sm font-black transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                disabled={isPending}
+                className="w-full sm:w-auto px-6 py-3.5 bg-[#207281] hover:bg-[#185864] text-white rounded-2xl text-xs sm:text-sm font-black transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-75"
               >
-                <Search className="w-4 h-4" />
-                <span>{locale === "en" ? "Query Status" : "استعلام فوري"}</span>
+                {isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{locale === "en" ? "Searching DB..." : "جاري الاستعلام..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <Search className="w-4 h-4" />
+                    <span>{locale === "en" ? "Query Status" : "استعلام فوري"}</span>
+                  </>
+                )}
               </button>
             </div>
 
             {/* Fast Demo Query Pills */}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-white/90">
               <span className="text-[11px] text-white/70">
-                {locale === "en" ? "Fast Demo Queries:" : "نماذج تجريبية سريعة:"}
+                {locale === "en" ? "Quick Search Samples:" : "نماذج استعلام سريعة من قاعدة البيانات:"}
               </span>
-              <button
-                type="button"
-                onClick={() => loadDemoOrder("1084928172")}
-                className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer"
-              >
-                {locale === "en"
-                  ? "Flight Stage (Gassim Airport - Maria)"
-                  : "مرحلة حجز الطيران (القصيم - ماريا)"}
-              </button>
-              <button
-                type="button"
-                onClick={() => loadDemoOrder("1092837465")}
-                className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer"
-              >
-                {locale === "en"
-                  ? "Medical & Visa Stage (Riyadh - Siti)"
-                  : "مرحلة الفحص والتأشيرة (الرياض - سيتي)"}
-              </button>
+
+              {suggestions.length > 0 ? (
+                suggestions.map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => loadDemoOrder(item.query)}
+                    className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span>{locale === "en" ? item.labelEn : item.labelAr}</span>
+                    <span className="text-white/60 font-mono text-[10px]">({item.query})</span>
+                  </button>
+                ))
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => loadDemoOrder("1087452190")}
+                    className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer"
+                  >
+                    {locale === "en" ? "Gassim Arrival (1087452190)" : "مطار القصيم (الهوية: 1087452190)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => loadDemoOrder("MSN-894211")}
+                    className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer"
+                  >
+                    {locale === "en" ? "Musaned (MSN-894211)" : "عقد مساند (MSN-894211)"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </section>
 
         {/* 2. Order Tracking Results */}
-        <section className="py-12 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          {selectedOrder ? (
+        <section className="py-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          {initialLoading || isPending ? (
+            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-16 text-center">
+              <Loader2 className="w-10 h-10 text-[#207281] animate-spin mx-auto mb-4" />
+              <h3 className="text-lg font-bold text-[#0a2c3d]">
+                {locale === "en" ? "Querying Live Contract Operations..." : "جاري استرجاع بيانات العقد ومراحل التشغيل..."}
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                {locale === "en" ? "Connecting to Neon PostgreSQL" : "مزامنة لحظية مباشرة مع قاعدة البيانات"}
+              </p>
+            </div>
+          ) : selectedOrder ? (
             <div className="space-y-8">
+              {/* Airport Reception Alert Scheduled Banner (تنبيه فوري عند جدولة الاستقبال بالمطار) */}
+              {selectedOrder.isAirportReceptionScheduled && (
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500 via-[#cca04c] to-amber-600 text-slate-900 p-6 sm:p-7 shadow-lg border-2 border-amber-300 animate-in fade-in slide-in-from-top-4 duration-500">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/15 rounded-full blur-2xl pointer-events-none" />
+
+                  <div className="relative z-1 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center shrink-0 shadow-md">
+                        <BellRing className="w-6 h-6 animate-bounce" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="bg-slate-900 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                            {locale === "en" ? "Urgent Official Alert" : "تنبيه رسمي مباشر"}
+                          </span>
+                          <span className="text-xs font-bold text-slate-900/80 font-mono">
+                            {locale === "en" ? "Scheduled Reception" : "تمت جدولة الاستقبال في المطار"}
+                          </span>
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-black text-slate-950">
+                          {locale === "en"
+                            ? `Worker Arrival Scheduled at ${selectedOrder.arrivalAirportEn}`
+                            : `تمت جدولة استقبال العاملة بمطار ${selectedOrder.arrivalAirportAr}`}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-900/90 mt-1 font-medium leading-relaxed max-w-2xl">
+                          {locale === "en"
+                            ? `Arrival Date: ${selectedOrder.estimatedArrivalDate} ${selectedOrder.arrivalTime ? `at ${selectedOrder.arrivalTime}` : ""}. Kafaa field airport team will be stationed to welcome the worker, complete procedures, and handle handover.`
+                            : `موعد الوصول المؤكد: ${selectedOrder.estimatedArrivalDate} ${selectedOrder.arrivalTime ? `في تمام الساعة ${selectedOrder.arrivalTime}` : ""}. فريق كفاءة الميداني بالمطار سيكون في انتظار وصول العاملة لإنهاء الإجراءات والتسليم الفوري.`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full md:w-auto">
+                      <a
+                        href={`https://api.whatsapp.com/send?phone=${selectedOrder.advisorWhatsapp}&text=${encodeURIComponent(
+                          `السلام عليكم، بخصوص موعد استقبال العاملة [${selectedOrder.workerNameAr}] في [${selectedOrder.arrivalAirportAr}] بتاريخ [${selectedOrder.estimatedArrivalDate}]، أود التنسيق مع فريق الاستقبال.`,
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 md:flex-initial px-4 py-2.5 bg-slate-950 hover:bg-slate-900 text-amber-300 rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-transform hover:scale-105"
+                      >
+                        <MessageCircle className="w-4 h-4 fill-amber-300 text-amber-300" />
+                        <span>{locale === "en" ? "Coordinate Reception" : "تنسيق الاستقبال (واتساب)"}</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Order High-Impact Summary Card */}
               <div className="bg-white rounded-3xl border border-[#e8edf0] shadow-sm p-6 sm:p-8 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-3 h-full bg-[#207281]" />
@@ -175,8 +305,14 @@ export function TrackView() {
                         {locale === "en" ? "Contract:" : "عقد مساند:"}{" "}
                         {selectedOrder.musanedContractNumber}
                       </span>
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
-                        {locale === "en" ? "Active Order" : "طلب نشط وموثق"}
+                      {selectedOrder.isLiveDatabase && (
+                        <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200 flex items-center gap-1.5">
+                          <Database className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>{locale === "en" ? "Neon DB Live" : "سجل موثق في قاعدة البيانات"}</span>
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-teal-800 bg-teal-50 px-3 py-1 rounded-xl border border-teal-200">
+                        {locale === "en" ? "Active Order" : "معاملة نشطة"}
                       </span>
                     </div>
 
@@ -208,7 +344,11 @@ export function TrackView() {
                           : "المدة المتبقية للوصول"}
                       </span>
                       <div className="text-xl font-black text-[#0a2c3d]">
-                        {locale === "en"
+                        {selectedOrder.daysRemaining === 0
+                          ? locale === "en"
+                            ? "Arrived / Today"
+                            : "وصلت / اليوم"
+                          : locale === "en"
                           ? `~${selectedOrder.daysRemaining} Days`
                           : `حوالي ${selectedOrder.daysRemaining} أيام`}
                       </div>
@@ -221,42 +361,196 @@ export function TrackView() {
                   </div>
                 </div>
 
-                {/* Worker Quick Preview & Assigned Advisor Row */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
-                  {/* Worker Preview */}
-                  <div className="flex items-center gap-4 bg-[#f8fafb] p-4 rounded-2xl border border-slate-200/70">
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white shadow-xs">
-                      <Image
-                        src={selectedOrder.workerPhotoUrl}
-                        alt={selectedOrder.workerNameAr}
-                        fill
-                        className="object-cover object-top"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500 font-bold mb-0.5">
-                        <span>{selectedOrder.workerFlag}</span>
-                        <span>
-                          {locale === "en"
-                            ? selectedOrder.workerNationalityEn
-                            : selectedOrder.workerNationalityAr}
+                {/* 4 Core Questions Instant Live Status Grid (التحديثات الفورية للعميل) */}
+                <div className="py-6 border-b border-slate-100">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-xs font-black text-[#0a2c3d] flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-[#cca04c]" />
+                      {locale === "en"
+                        ? "Instant Live Inquiries & Real-time Progress"
+                        : "لوحة الاستعلام الفوري عن الأسئلة الجوهرية للطلب"}
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {locale === "en" ? "Updated directly from Operations" : "محدثة لحظياً وفق سجلات العمليات"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {/* Q1: Medical Check Status */}
+                    <div className="bg-[#f8fafb] p-3.5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                          <Stethoscope className="w-4 h-4 text-[#207281]" />
+                          {locale === "en" ? "1. Medical Check?" : "1. الفحص الطبي"}
                         </span>
-                        <span>•</span>
-                        <span className="font-mono text-[#207281]">
-                          {selectedOrder.workerReferenceCode}
+                        {selectedOrder.isMedicalFit ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            <CheckCircle className="w-3 h-3" />
+                            {locale === "en" ? "Fit" : "لائق طبياً"}
+                          </span>
+                        ) : selectedOrder.medicalStatus === "unfit" ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                            <XCircle className="w-3 h-3" />
+                            {locale === "en" ? "Unfit" : "غير لائق"}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                            <Clock className="w-3 h-3" />
+                            {locale === "en" ? "In Progress" : "قيد الإجراء"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-[#0a2c3d] leading-snug">
+                        {locale === "en"
+                          ? selectedOrder.isMedicalFit
+                            ? "Passed Wafid Medical Examination"
+                            : "Medical Examination In Progress"
+                          : selectedOrder.medicalStatusAr || "لائق طبياً 100% معتمد عبر Wafid"}
+                      </p>
+                      <span className="text-[10px] text-slate-400 mt-1 block">
+                        {locale === "en" ? "Wafid Ministry Clearance" : "معتمد من منصة وافد الصحية"}
+                      </span>
+                    </div>
+
+                    {/* Q2: Wekala Status */}
+                    <div className="bg-[#f8fafb] p-3.5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-[#207281]" />
+                          {locale === "en" ? "2. Agency Wekala?" : "2. الوكالة والتفويض"}
+                        </span>
+                        {selectedOrder.isWekalaIssued ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            <CheckCircle className="w-3 h-3" />
+                            {locale === "en" ? "Issued" : "صدرت الوكالة"}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                            <Clock className="w-3 h-3" />
+                            {locale === "en" ? "Processing" : "قيد الإصدار"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-[#0a2c3d] leading-snug">
+                        {locale === "en"
+                          ? selectedOrder.isWekalaIssued
+                            ? `Electronic Wekala Done ${selectedOrder.wekalaNumber ? `(#${selectedOrder.wekalaNumber})` : ""}`
+                            : "Awaiting Agency Wekala Issuance"
+                          : selectedOrder.wekalaStatusAr || "تم إصدار الوكالة الخارجية وتفويض المكتب"}
+                      </p>
+                      <span className="text-[10px] text-slate-400 mt-1 block">
+                        {locale === "en" ? "Authorized Sender Agency" : "مكتب الإرسال المعتمد في بلد الاستقدام"}
+                      </span>
+                    </div>
+
+                    {/* Q3: Visa Stamping Status */}
+                    <div className="bg-[#f8fafb] p-3.5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                          <FileBadge className="w-4 h-4 text-[#207281]" />
+                          {locale === "en" ? "3. Visa Stamping?" : "3. ختم التأشيرة"}
+                        </span>
+                        {selectedOrder.isVisaStamped ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            <CheckCircle className="w-3 h-3" />
+                            {locale === "en" ? "Stamped" : "تم الختم بالسفارة"}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                            <Clock className="w-3 h-3" />
+                            {locale === "en" ? "At Embassy" : "لدى السفارة"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-[#0a2c3d] leading-snug">
+                        {locale === "en"
+                          ? selectedOrder.isVisaStamped
+                            ? "Visa Successfully Stamped at Saudi Embassy"
+                            : "Passport Submitted for Visa Stamping"
+                          : selectedOrder.visaStampingStatusAr || "تم ختم التأشيرة بالسفارة السعودية بنجاح"}
+                      </p>
+                      <span className="text-[10px] text-slate-400 mt-1 block">
+                        {locale === "en" ? "Official Consulate Endorsement" : "قنصلية المملكة في بلد الاستقدام"}
+                      </span>
+                    </div>
+
+                    {/* Q4: Flight Itinerary & Airport */}
+                    <div className="bg-[#f8fafb] p-3.5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                          <Plane className="w-4 h-4 text-[#207281]" />
+                          {locale === "en" ? "4. Flight & Airport" : "4. رحلة الطيران ومطار الوصول"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-full">
+                          {selectedOrder.arrivalTime || "مجدولة"}
                         </span>
                       </div>
-                      <h4 className="font-extrabold text-sm text-[#0a2c3d]">
+                      <p className="text-xs font-bold text-[#0a2c3d] leading-snug">
                         {locale === "en"
-                          ? selectedOrder.workerNameEn
-                          : selectedOrder.workerNameAr}
-                      </h4>
-                      <p className="text-xs text-slate-500">
-                        {locale === "en"
-                          ? selectedOrder.professionEn
-                          : selectedOrder.professionAr}
+                          ? selectedOrder.arrivalAirportEn
+                          : selectedOrder.arrivalAirportAr}
                       </p>
+                      <span className="text-[10px] text-slate-400 mt-1 block">
+                        {selectedOrder.travelDate
+                          ? locale === "en"
+                            ? `Flight: ${selectedOrder.travelDate}`
+                            : `تاريخ الرحلة: ${selectedOrder.travelDate}`
+                          : locale === "en"
+                          ? "Itinerary Confirmed"
+                          : "خط السير والتذكرة مؤكدة"}
+                      </span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Worker Quick Preview & Assigned Advisor Row */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
+                  {/* Worker Card with Arrival Photo preview */}
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#f8fafb] p-4 rounded-2xl border border-slate-200/70">
+                    <div className="flex items-center gap-4">
+                      <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 border-white shadow-xs bg-slate-200">
+                        <Image
+                          src={selectedOrder.workerPhotoUrl}
+                          alt={selectedOrder.workerNameAr}
+                          fill
+                          className="object-cover object-top"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-bold mb-0.5">
+                          <span>{selectedOrder.workerFlag}</span>
+                          <span>
+                            {locale === "en"
+                              ? selectedOrder.workerNationalityEn
+                              : selectedOrder.workerNationalityAr}
+                          </span>
+                          <span>•</span>
+                          <span className="font-mono text-[#207281]">
+                            {selectedOrder.workerReferenceCode}
+                          </span>
+                        </div>
+                        <h4 className="font-extrabold text-sm text-[#0a2c3d]">
+                          {locale === "en"
+                            ? selectedOrder.workerNameEn
+                            : selectedOrder.workerNameAr}
+                        </h4>
+                        <p className="text-xs text-slate-500">
+                          {locale === "en"
+                            ? selectedOrder.professionEn
+                            : selectedOrder.professionAr}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* View Full Photo Button */}
+                    <button
+                      type="button"
+                      onClick={() => setArrivalPhotoModalOpen(true)}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-[#207281] hover:text-[#207281] text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>{locale === "en" ? "Arrival Photo" : "صورة الوصول"}</span>
+                    </button>
                   </div>
 
                   {/* Assigned Customer Care Representative */}
@@ -301,17 +595,26 @@ export function TrackView() {
                 </div>
 
                 {/* Airport info note */}
-                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-600 font-medium">
-                  <MapPin className="w-4 h-4 text-[#207281] shrink-0" />
-                  <span>
-                    {locale === "en" ? "Destination Airport:" : "مطار الوصول المحدد:"}{" "}
-                    <strong className="text-[#0a2c3d]">
-                      {locale === "en"
-                        ? selectedOrder.arrivalAirportEn
-                        : selectedOrder.arrivalAirportAr}
-                    </strong>
-                    {selectedOrder.flightNumber && ` (${selectedOrder.flightNumber})`}
-                  </span>
+                <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-medium">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-[#207281] shrink-0" />
+                    <span>
+                      {locale === "en" ? "Destination Airport:" : "مطار الوصول المحدد:"}{" "}
+                      <strong className="text-[#0a2c3d]">
+                        {locale === "en"
+                          ? selectedOrder.arrivalAirportEn
+                          : selectedOrder.arrivalAirportAr}
+                      </strong>
+                      {selectedOrder.flightNumber && ` (${selectedOrder.flightNumber})`}
+                    </span>
+                  </div>
+
+                  {selectedOrder.arrivalTime && (
+                    <span className="text-[#207281] font-bold">
+                      {locale === "en" ? "Arrival Time: " : "موعد الوصول: "}
+                      {selectedOrder.arrivalTime}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -430,14 +733,14 @@ export function TrackView() {
             </div>
           ) : searchError ? (
             /* Search Not Found State */
-            <div className="bg-white rounded-3xl border border-dashed border-red-200 p-12 text-center max-w-lg mx-auto">
+            <div className="bg-white rounded-3xl border border-dashed border-red-200 p-12 text-center max-w-lg mx-auto shadow-xs">
               <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
                 <AlertCircle className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-black text-[#0a2c3d]">
                 {locale === "en"
-                  ? "No Active Order Found"
-                  : "لم يتم العثور على طلب بهذا الرقم"}
+                  ? "No Active Order Found in Database"
+                  : "لم يتم العثور على عقد بهذا الرقم في قاعدة البيانات"}
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 mb-6 leading-relaxed">
                 {locale === "en"
@@ -446,11 +749,11 @@ export function TrackView() {
               </p>
               <button
                 type="button"
-                onClick={() => loadDemoOrder("1084928172")}
+                onClick={() => loadDemoOrder("1087452190")}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#207281] hover:bg-[#185864] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>{locale === "en" ? "Load Sample Active Order" : "عرض نموذج طلب تجريبي نشط"}</span>
+                <span>{locale === "en" ? "Load Sample Active Order" : "عرض نموذج طلب نشط بقاعدة البيانات"}</span>
               </button>
             </div>
           ) : null}
@@ -492,6 +795,67 @@ export function TrackView() {
           </div>
         </section>
       </main>
+
+      {/* Arrival Photo Modal (بطاقة وصورة وصول العاملة) */}
+      {arrivalPhotoModalOpen && selectedOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setArrivalPhotoModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-white/20 animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 bg-gradient-to-r from-[#0a2c3d] to-[#207281] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">{selectedOrder.workerFlag}</span>
+                <div>
+                  <h4 className="font-extrabold text-sm">
+                    {locale === "en" ? selectedOrder.workerNameEn : selectedOrder.workerNameAr}
+                  </h4>
+                  <span className="text-[11px] text-white/80 font-mono">
+                    {selectedOrder.workerReferenceCode}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setArrivalPhotoModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="relative w-full h-96 bg-slate-900">
+              <Image
+                src={selectedOrder.standingPhotoUrl || selectedOrder.workerPhotoUrl}
+                alt={selectedOrder.workerNameAr}
+                fill
+                className="object-contain"
+              />
+            </div>
+
+            <div className="p-4 bg-[#f8fafb] border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+              <div>
+                <span className="font-bold text-[#0a2c3d]">
+                  {locale === "en" ? selectedOrder.professionEn : selectedOrder.professionAr}
+                </span>
+                <span className="block text-[11px] text-slate-400">
+                  {selectedOrder.arrivalAirportAr}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setArrivalPhotoModalOpen(false)}
+                className="px-4 py-2 bg-[#207281] text-white rounded-xl font-bold hover:bg-[#185864] transition-colors cursor-pointer"
+              >
+                {locale === "en" ? "Close" : "إغلاق"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
       <FloatingContact />

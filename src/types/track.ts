@@ -36,6 +36,7 @@ export interface TrackOrder {
   workerNationalityEn: string;
   workerFlag: string;
   workerPhotoUrl: string;
+  standingPhotoUrl?: string;
   professionAr: string;
   professionEn: string;
 
@@ -45,7 +46,30 @@ export interface TrackOrder {
   daysRemaining: number;
   arrivalAirportAr: string;
   arrivalAirportEn: string;
+  arrivalCity?: string;
+  arrivalTime?: string;
+  travelDate?: string;
   flightNumber?: string;
+  visaNumber?: string;
+
+  // Live Operation Statuses (Medical, Wekala, Visa Stamping)
+  medicalStatus?: string;
+  medicalStatusAr?: string;
+  isMedicalFit?: boolean;
+
+  wekalaStatus?: string;
+  wekalaStatusAr?: string;
+  wekalaNumber?: string | null;
+  isWekalaIssued?: boolean;
+
+  visaStampingStatus?: string;
+  visaStampingStatusAr?: string;
+  isVisaStamped?: boolean;
+
+  // Airport Reception Scheduled Alert
+  isAirportReceptionScheduled?: boolean;
+  receptionNotesAr?: string;
+  receptionNotesEn?: string;
 
   // Assigned Specialist
   advisorNameAr: string;
@@ -54,4 +78,5 @@ export interface TrackOrder {
   advisorWhatsapp: string;
 
   steps: TrackingStep[];
+  isLiveDatabase?: boolean;
 }
