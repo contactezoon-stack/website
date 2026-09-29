@@ -11,14 +11,18 @@ interface AdminShellProps {
 }
 
 export function AdminShell({ user, children }: AdminShellProps) {
-  // للوكالات الخارجية، نجعل الواجهة بالإنجليزية افتراضياً إن لم يكن هناك تفضيل سابق
-  const [locale, setLocale] = useState<"ar" | "en">(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("kafaa_admin_locale");
-      if (saved === "ar" || saved === "en") return saved;
+  // Always initialize with server-safe value matching SSR
+  const [locale, setLocale] = useState<"ar" | "en">(
+    user.role === "external_agency" ? "en" : "ar"
+  );
+
+  // Sync saved language preference after hydration without breaking SSR
+  useEffect(() => {
+    const saved = localStorage.getItem("kafaa_admin_locale");
+    if (saved === "ar" || saved === "en") {
+      setLocale(saved);
     }
-    return user.role === "external_agency" ? "en" : "ar";
-  });
+  }, []);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -28,13 +32,15 @@ export function AdminShell({ user, children }: AdminShellProps) {
   const handleToggleLocale = () => {
     const nextLocale = locale === "ar" ? "en" : "ar";
     setLocale(nextLocale);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("kafaa_admin_locale", nextLocale);
-    }
+    localStorage.setItem("kafaa_admin_locale", nextLocale);
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-900" dir={direction}>
+    <div 
+      className="min-h-screen bg-[#f8fafc] flex text-slate-900" 
+      dir={direction}
+      suppressHydrationWarning
+    >
       
       {/* 1. Desktop Sidebar */}
       <div className="hidden lg:block flex-shrink-0">

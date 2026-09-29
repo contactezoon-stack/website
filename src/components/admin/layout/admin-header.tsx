@@ -25,8 +25,9 @@ import {
   getNotificationsAction, 
   markNotificationAsReadAction, 
   markAllNotificationsAsReadAction,
-  SystemNotificationItem 
+  clearAllNotificationsAction,
 } from "@/lib/actions/notifications";
+import type { SystemNotificationItem } from "@/types/notifications";
 
 interface AdminHeaderProps {
   user: SessionUser;
@@ -81,23 +82,39 @@ export function AdminHeader({
     return () => clearInterval(interval);
   }, [user.id, user.role]);
 
-  const handleUserSwitch = (targetUserId: string) => {
-    if (targetUserId === user.id) return;
-    startTransition(async () => {
-      await switchDemoUserAction(targetUserId);
-    });
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+
+  const handleUserSwitch = async (targetUserId: string) => {
+    if (targetUserId === user.id || switchingId) return;
+    setSwitchingId(targetUserId);
+    try {
+      const res = await switchDemoUserAction(targetUserId);
+      if (res?.success && res.targetPath) {
+        window.location.href = res.targetPath;
+      } else {
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error("Failed to switch user role:", err);
+      window.location.reload();
+    }
   };
 
-  const handleLogout = () => {
-    startTransition(async () => {
-      await logoutAction();
-    });
+  const handleLogout = async () => {
+    await logoutAction();
+    window.location.href = "/admin/login";
   };
 
   const handleMarkAllRead = async () => {
     await markAllNotificationsAsReadAction();
     setUnreadCount(0);
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+  };
+
+  const handleClearAll = async () => {
+    await clearAllNotificationsAction();
+    setUnreadCount(0);
+    setNotifications([]);
   };
 
   const handleNotificationClick = async (notif: SystemNotificationItem) => {
@@ -170,15 +187,12 @@ export function AdminHeader({
         {/* ⚡ Quick Role Switcher Bar */}
         <div className="hidden xl:flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 text-xs shadow-2xs">
           <span className="text-[11px] font-black text-slate-400 px-2 flex items-center gap-1.5 shrink-0">
-            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#207281]" />}
             <span>صلاحية المعاينة:</span>
           </span>
 
           {/* 1. Admin */}
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleUserSwitch("usr_admin_01")}
+          <a
+            href="/api/auth/switch?userId=usr_admin_01"
             className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
               user.id === "usr_admin_01"
                 ? "bg-[#0a2c3d] text-white shadow-xs font-black ring-2 ring-[#0a2c3d]/20"
@@ -188,15 +202,13 @@ export function AdminHeader({
           >
             <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>للأدمن (م. فهد)</span>
-          </button>
+          </a>
 
           <span className="w-px h-4 bg-slate-300/80 shrink-0" />
 
           {/* 2. Employee: Sara */}
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleUserSwitch("usr_emp_02")}
+          <a
+            href="/api/auth/switch?userId=usr_emp_02"
             className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
               user.id === "usr_emp_02"
                 ? "bg-[#207281] text-white shadow-xs font-black ring-2 ring-[#207281]/20"
@@ -206,13 +218,11 @@ export function AdminHeader({
           >
             <UserCheck className="w-3.5 h-3.5 text-blue-200 shrink-0" />
             <span>للموظفين (سارة)</span>
-          </button>
+          </a>
 
           {/* 3. Employee: Khalid */}
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleUserSwitch("usr_emp_03")}
+          <a
+            href="/api/auth/switch?userId=usr_emp_03"
             className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
               user.id === "usr_emp_03"
                 ? "bg-[#185864] text-white shadow-xs font-black ring-2 ring-[#185864]/20"
@@ -222,15 +232,13 @@ export function AdminHeader({
           >
             <Users className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
             <span>للموظفين (خالد)</span>
-          </button>
+          </a>
 
           <span className="w-px h-4 bg-slate-300/80 shrink-0" />
 
           {/* 4. Overseas Agency Office: Manila */}
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleUserSwitch("usr_agency_03")}
+          <a
+            href="/api/auth/switch?userId=usr_agency_03"
             className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
               user.id === "usr_agency_03"
                 ? "bg-emerald-700 text-white shadow-xs font-black ring-2 ring-emerald-700/20"
@@ -240,7 +248,7 @@ export function AdminHeader({
           >
             <PlaneTakeoff className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
             <span>لمكاتب العمالة (مانيلا)</span>
-          </button>
+          </a>
         </div>
 
         {/* Language Switcher */}
@@ -294,15 +302,27 @@ export function AdminHeader({
                 </div>
 
 
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleMarkAllRead}
-                    className="text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {isAr ? "تحديد الكل كمقروء" : "Mark all as read"}
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {isAr ? "تحديد كمقروء" : "Mark read"}
+                    </button>
+                  )}
+                  {notifications.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearAll}
+                      className="text-[11px] text-red-300 hover:text-red-100 transition-colors cursor-pointer"
+                      title={isAr ? "مسح كافة الإشعارات" : "Clear all notifications"}
+                    >
+                      {isAr ? "مسح الكل" : "Clear all"}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Notifications List */}
@@ -368,16 +388,14 @@ export function AdminHeader({
         </div>
 
         {/* Logout */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={isPending}
+        <a
+          href="/api/auth/logout"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors border border-red-200/50 cursor-pointer"
           title="تسجيل الخروج"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{isAr ? "خروج" : "Logout"}</span>
-        </button>
+        </a>
 
       </div>
     </header>

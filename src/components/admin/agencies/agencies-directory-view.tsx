@@ -29,14 +29,18 @@ import {
   AlertCircle,
   Copy,
   Check,
+  KeyRound,
+  Trash2,
 } from "lucide-react";
-import {
+import type {
   AdminAgencyItem,
   AdminAgenciesStats,
-} from "@/lib/actions/agencies-admin";
+} from "@/types/agency-admin";
+import { clearAllDemoAgenciesAction } from "@/lib/actions/agencies-admin";
 import { AddAgencyModal } from "./add-agency-modal";
 import { EditAgencyModal } from "./edit-agency-modal";
 import { TrainingPipelineModal } from "./training-pipeline-modal";
+import { AgencyCredentialsModal } from "./agency-credentials-modal";
 
 interface AgenciesDirectoryViewProps {
   initialAgencies: AdminAgencyItem[];
@@ -71,6 +75,27 @@ export function AgenciesDirectoryView({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingAgency, setEditingAgency] = useState<AdminAgencyItem | null>(null);
   const [trainingAgency, setTrainingAgency] = useState<AdminAgencyItem | null>(null);
+  const [credentialsAgency, setCredentialsAgency] = useState<AdminAgencyItem | null>(null);
+  const [isClearingDemo, setIsClearingDemo] = useState(false);
+
+  const handleClearDemoAgencies = async () => {
+    if (!window.confirm("هل أنت متأكد من رغبتك في مسح كافة المكاتب التجريبية الافتراضية؟ سيتم إتاحة المجال للبدء بإضافة مكاتب حقيقية فقط.")) {
+      return;
+    }
+    setIsClearingDemo(true);
+    try {
+      const res = await clearAllDemoAgenciesAction();
+      if (res.success) {
+        window.location.reload();
+      } else {
+        alert(res.error || "فشل مسح المكاتب التجريبية");
+      }
+    } catch {
+      alert("حدث خطأ أثناء مسح المكاتب التجريبية");
+    } finally {
+      setIsClearingDemo(false);
+    }
+  };
 
   // Copy helper
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -159,7 +184,19 @@ export function AgenciesDirectoryView({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {currentUserRole === "admin" && agenciesList.some((a) => a.email.includes("@kafaa.sa") || a.email.includes("manila") || a.email.includes("addis")) && (
+            <button
+              onClick={handleClearDemoAgencies}
+              disabled={isClearingDemo}
+              className="px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 rounded-xl flex items-center gap-1.5 transition-all border border-rose-200 dark:border-rose-800 cursor-pointer disabled:opacity-50"
+              title="مسح المكاتب التجريبية الوهمية السابقة للبدء بإضافة مكاتب حقيقية فقط"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isClearingDemo ? "جارٍ المسح..." : "مسح المكاتب التجريبية"}</span>
+            </button>
+          )}
+
           <Link
             href="/admin/agency"
             className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl flex items-center gap-2 transition-all border border-slate-200 dark:border-slate-700"
@@ -171,7 +208,7 @@ export function AgenciesDirectoryView({
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-[#0a2c3d] hover:opacity-95 rounded-xl flex items-center gap-2 shadow-sm transition-all"
+            className="px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-[#0a2c3d] hover:opacity-95 rounded-xl flex items-center gap-2 shadow-sm transition-all cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             إضافة مكتب خارجي جديد
@@ -552,8 +589,19 @@ export function AgenciesDirectoryView({
                   </Link>
 
                   <button
+                    onClick={() => setCredentialsAgency(agency)}
+                    className="p-2 rounded-xl text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors relative cursor-pointer"
+                    title="بيانات دخول المكتب وكلمة المرور"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    {agency.portalAccount?.hasAccount && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 absolute top-1.5 right-1.5 ring-2 ring-white dark:ring-slate-900" />
+                    )}
+                  </button>
+
+                  <button
                     onClick={() => setTrainingAgency(agency)}
-                    className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                     title="ضبط مراحل التدريب"
                   >
                     <Settings2 className="w-4 h-4" />
@@ -561,7 +609,7 @@ export function AgenciesDirectoryView({
 
                   <button
                     onClick={() => setEditingAgency(agency)}
-                    className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                     title="تعديل بيانات المكتب"
                   >
                     <Edit3 className="w-4 h-4" />
@@ -659,15 +707,25 @@ export function AgenciesDirectoryView({
                             <Globe className="w-4 h-4" />
                           </Link>
                           <button
+                            onClick={() => setCredentialsAgency(agency)}
+                            className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors relative cursor-pointer"
+                            title="بيانات دخول المكتب وكلمة المرور"
+                          >
+                            <KeyRound className="w-4 h-4" />
+                            {agency.portalAccount?.hasAccount && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 absolute top-1 right-1" />
+                            )}
+                          </button>
+                          <button
                             onClick={() => setTrainingAgency(agency)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             title="مسار التدريب"
                           >
                             <Settings2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setEditingAgency(agency)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             title="تعديل المكتب"
                           >
                             <Edit3 className="w-4 h-4" />
@@ -708,6 +766,18 @@ export function AgenciesDirectoryView({
           isOpen={Boolean(trainingAgency)}
           onClose={() => setTrainingAgency(null)}
           onSuccess={handleTrainingUpdated}
+        />
+      )}
+
+      {credentialsAgency && (
+        <AgencyCredentialsModal
+          agency={credentialsAgency}
+          isOpen={Boolean(credentialsAgency)}
+          onClose={() => setCredentialsAgency(null)}
+          onSuccess={() => {
+            setCredentialsAgency(null);
+            window.location.reload();
+          }}
         />
       )}
     </div>

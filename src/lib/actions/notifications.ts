@@ -2,20 +2,11 @@
 
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
-import { eq, desc, or, and } from "drizzle-orm";
+import { eq, desc, or, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
 
-export interface SystemNotificationItem {
-  id: string;
-  title: string;
-  message: string;
-  type: string;
-  link: string | null;
-  isRead: boolean;
-  createdAt: string;
-  metadata?: any;
-}
+import { SystemNotificationItem } from "@/types/notifications";
 
 export async function getNotificationsAction(): Promise<{
   notifications: SystemNotificationItem[];
@@ -25,6 +16,22 @@ export async function getNotificationsAction(): Promise<{
     const session = await getCurrentSession();
     if (!session) {
       return { notifications: [], unreadCount: 0 };
+    }
+
+    // Clean up any legacy seeded demo notifications if present
+    try {
+      await db
+        .delete(notifications)
+        .where(
+          or(
+            sql`${notifications.message} LIKE '%جاسم الحربي%'`,
+            sql`${notifications.message} LIKE '%فهد بن ناصر السبيعي%'`,
+            sql`${notifications.message} LIKE '%وكالة مانيلا رفعت سيرة ذاتية%'`,
+            sql`${notifications.message} LIKE '%أليمو ديميسي%'`
+          )
+        );
+    } catch (cleanupErr) {
+      console.error("Seeded notifications cleanup notice:", cleanupErr);
     }
 
     // Admin sees all operational, bookings, and team notifications
@@ -49,12 +56,6 @@ export async function getNotificationsAction(): Promise<{
         .limit(15);
     }
 
-    // If database has 0 notifications, seed initial demo notifications
-    if (rows.length === 0) {
-      await seedInitialNotifications();
-      return getNotificationsAction();
-    }
-
     const mapped: SystemNotificationItem[] = rows.map((r) => ({
       id: r.id,
       title: r.title,
@@ -75,47 +76,6 @@ export async function getNotificationsAction(): Promise<{
   } catch (error) {
     console.error("Failed to fetch notifications:", error);
     return { notifications: [], unreadCount: 0 };
-  }
-}
-
-async function seedInitialNotifications() {
-  try {
-    await db.insert(notifications).values([
-      {
-        targetRole: "employee",
-        title: "طلب حجز جديد 🎯",
-        message: "العميل (جاسم الحربي) طلب حجز العاملة [ماريا سانتوس ديل كروز - KFR-PH-7185] من الموقع العام",
-        type: "NEW_BOOKING",
-        link: "/admin/bookings",
-        isRead: false,
-      },
-      {
-        targetRole: "employee",
-        title: "طلب حجز جديد 🎯",
-        message: "العميل (فهد بن ناصر السبيعي) طلب حجز عاملة منزلية (إندونيسيا) - كود [KFR-ID-6631]",
-        type: "NEW_BOOKING",
-        link: "/admin/bookings",
-        isRead: false,
-      },
-      {
-        targetRole: "admin",
-        title: "سيرة ذاتية جديدة للمراجعة 📋",
-        message: "وكالة مانيلا رفعت سيرة ذاتية جديدة بانتظار الاعتماد والتسعير من الإدارة",
-        type: "CV_UPLOADED",
-        link: "/admin/workers",
-        isRead: false,
-      },
-      {
-        targetRole: "employee",
-        title: "تحديث مسار مساند ✈️",
-        message: "تم إصدار تذكرة الطيران وحجز الاستقبال للعاملة [أليمو ديميسي - KFR-ET-4091] - مطار القصيم",
-        type: "FLIGHT_BOOKED",
-        link: "/admin/bookings",
-        isRead: true,
-      },
-    ]);
-  } catch (err) {
-    console.error("Failed to seed initial notifications:", err);
   }
 }
 
@@ -154,6 +114,32 @@ export async function markAllNotificationsAsReadAction(): Promise<boolean> {
     return true;
   } catch (error) {
     console.error("Failed to mark all as read:", error);
+    return false;
+  }
+}
+
+export async function clearAllNotificationsAction(): Promise<boolean> {
+  try {
+    const session = await getCurrentSession();
+    if (!session) return false;
+
+    if (session.role === "admin") {
+      await db.delete(notifications);
+    } else {
+      await db
+        .delete(notifications)
+        .where(
+          or(
+            eq(notifications.userId, session.id),
+            eq(notifications.targetRole, session.role as any)
+          )
+        );
+    }
+
+    revalidatePath("/admin");
+    return true;
+  } catch (error) {
+    console.error("Failed to clear notifications:", error);
     return false;
   }
 }

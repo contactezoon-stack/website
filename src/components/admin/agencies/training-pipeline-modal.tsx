@@ -16,8 +16,8 @@ import {
 import {
   AdminAgencyItem,
   COUNTRY_TRAINING_PRESETS,
-  updateAgencyTrainingPipelineAction,
-} from "@/lib/actions/agencies-admin";
+} from "@/types/agency-admin";
+import { updateAgencyTrainingPipelineAction } from "@/lib/actions/agencies-admin";
 
 interface TrainingPipelineModalProps {
   agency: AdminAgencyItem;

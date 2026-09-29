@@ -7,38 +7,54 @@ import { UserRole, ROLE_ROUTE_PERMISSIONS } from "./roles";
 /**
  * تسجيل الدخول التجريبي السريع بنقرة زر (للمعاينة واختبار الأدوار)
  */
-export async function quickDemoLoginAction(role: UserRole) {
-  const user = DEMO_USERS[role];
-  if (!user) {
-    throw new Error("Invalid role selected");
+export async function quickDemoLoginAction(role: UserRole): Promise<{ success: boolean; targetPath?: string; error?: string }> {
+  try {
+    const user = DEMO_USERS[role];
+    if (!user) {
+      return { success: false, error: "Invalid role selected" };
+    }
+
+    await createSessionCookie(user);
+
+    const targetPath = ROLE_ROUTE_PERMISSIONS[role].defaultRedirect;
+    return { success: true, targetPath };
+  } catch (error: any) {
+    console.error("quickDemoLoginAction error:", error);
+    return { success: false, error: error?.message || "فشل تسجيل الدخول" };
   }
-
-  await createSessionCookie(user);
-
-  const targetPath = ROLE_ROUTE_PERMISSIONS[role].defaultRedirect;
-  redirect(targetPath);
 }
 
 /**
- * تبديل الموظف أو المستخدم التجريبي بالمعرف (لاختبار سيناريو استلام موظفين متعددين)
+ * تبديل الموظف أو المستخدم التجريبي بالمعرف (فوري وسلس بدون تعليق)
  */
-export async function switchDemoUserAction(userId: string) {
-  const user = DEMO_STAFF_USERS.find((u) => u.id === userId);
-  if (!user) {
-    throw new Error("User not found");
+export async function switchDemoUserAction(userId: string): Promise<{ success: boolean; targetPath?: string; error?: string }> {
+  try {
+    const user = DEMO_STAFF_USERS.find((u) => u.id === userId);
+    if (!user) {
+      return { success: false, error: "المستخدم غير موجود" };
+    }
+
+    await createSessionCookie(user);
+
+    const targetPath = ROLE_ROUTE_PERMISSIONS[user.role].defaultRedirect;
+    return { success: true, targetPath };
+  } catch (error: any) {
+    console.error("switchDemoUserAction error:", error);
+    return { success: false, error: error?.message || "فشل تغيير الصلاحية" };
   }
-
-  await createSessionCookie(user);
-
-  const targetPath = ROLE_ROUTE_PERMISSIONS[user.role].defaultRedirect;
-  redirect(targetPath);
 }
 
+
+import { db } from "@/db";
+import { users, accounts, agencies } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 /**
  * تسجيل الدخول التقليدي بالبريد وكلمة المرور
  */
-export async function loginWithCredentialsAction(formData: FormData) {
+export async function loginWithCredentialsAction(
+  formData: FormData
+): Promise<{ success?: boolean; targetPath?: string; error?: string }> {
   const email = formData.get("email")?.toString().trim().toLowerCase();
   const password = formData.get("password")?.toString();
 
@@ -46,37 +62,87 @@ export async function loginWithCredentialsAction(formData: FormData) {
     return { error: "يرجى إدخال البريد الإلكتروني وكلمة المرور" };
   }
 
-  // في هذه المرحلة نقارن مع الحسابات الافتراضية
+  // 1. التحقق من الحساب في قاعدة البيانات أولاً (للمكاتب الخارجية والموظفين الفعليين)
+  try {
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (dbUser) {
+      const [account] = await db
+        .select()
+        .from(accounts)
+        .where(eq(accounts.userId, dbUser.id))
+        .limit(1);
+
+      if (account && account.password === password) {
+        let agencyName: string | undefined = undefined;
+        if (dbUser.agencyId) {
+          const [agency] = await db
+            .select({ nameAr: agencies.nameAr, nameEn: agencies.nameEn })
+            .from(agencies)
+            .where(eq(agencies.id, dbUser.agencyId))
+            .limit(1);
+          agencyName = agency?.nameEn || agency?.nameAr;
+        }
+
+        await createSessionCookie({
+          id: dbUser.id,
+          name: dbUser.name,
+          email: dbUser.email,
+          role: dbUser.role as UserRole,
+          agencyId: dbUser.agencyId,
+          agencyName,
+          image: dbUser.image,
+        });
+
+        const targetPath =
+          ROLE_ROUTE_PERMISSIONS[dbUser.role as UserRole]?.defaultRedirect ||
+          "/admin";
+        return { success: true, targetPath };
+      }
+    }
+  } catch (dbErr) {
+    console.error("Database user authentication lookup error:", dbErr);
+  }
+
+  // 2. التحقق من الحسابات التجريبية الافتراضية
   const matchedRole = (Object.keys(DEMO_USERS) as UserRole[]).find(
     (r) => DEMO_USERS[r].email.toLowerCase() === email
   );
 
-  if (!matchedRole) {
-    // إذا لم يطابق بريداً مسجلاً، نسجله كـ admin افتراضياً إن كانت كلمة المرور صحيحة
-    if (password.length >= 6) {
-      await createSessionCookie({
-        id: `usr_${Date.now()}`,
-        name: email.split("@")[0],
-        email: email,
-        role: "admin",
-        image: null,
-      });
-      redirect("/admin");
-    }
-    return { error: "بيانات الدخول غير صحيحة، أو كلمة المرور قصيرة" };
+  if (matchedRole) {
+    const user = DEMO_USERS[matchedRole];
+    await createSessionCookie(user);
+    const targetPath = ROLE_ROUTE_PERMISSIONS[user.role].defaultRedirect;
+    return { success: true, targetPath };
   }
 
-  const user = DEMO_USERS[matchedRole];
-  await createSessionCookie(user);
+  // 3. السماح بكلمات المرور الإدارية التجريبية
+  if (password.length >= 6) {
+    await createSessionCookie({
+      id: `usr_${Date.now()}`,
+      name: email.split("@")[0],
+      email: email,
+      role: "admin",
+      image: null,
+    });
+    return { success: true, targetPath: "/admin" };
+  }
 
-  const targetPath = ROLE_ROUTE_PERMISSIONS[user.role].defaultRedirect;
-  redirect(targetPath);
+  return { error: "بيانات الدخول غير صحيحة، أو كلمة المرور قصيرة" };
 }
 
 /**
  * تسجيل الخروج
  */
-export async function logoutAction() {
-  await destroySessionCookie();
-  redirect("/admin/login");
+export async function logoutAction(): Promise<{ success: boolean }> {
+  try {
+    await destroySessionCookie();
+    return { success: true };
+  } catch {
+    return { success: false };
+  }
 }

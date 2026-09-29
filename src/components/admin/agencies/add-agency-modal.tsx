@@ -13,6 +13,7 @@ import {
   Save,
   AlertCircle,
   Sparkles,
+  KeyRound,
 } from "lucide-react";
 import { createAgencyAction } from "@/lib/actions/agencies-admin";
 
@@ -45,6 +46,7 @@ export function AddAgencyModal({
   const [licenseNumber, setLicenseNumber] = useState("");
   const [isVerified, setIsVerified] = useState(true);
   const [notes, setNotes] = useState("");
+  const [portalPassword, setPortalPassword] = useState("");
 
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export function AddAgencyModal({
         licenseNumber: licenseNumber.trim() || undefined,
         isVerified,
         notes: notes.trim() || undefined,
+        portalPassword: portalPassword.trim() || undefined,
       });
 
       if (res.success && res.agencyId) {
@@ -290,6 +293,38 @@ export function AddAgencyModal({
                 </div>
               </label>
             </div>
+          </div>
+
+          {/* Portal Access Credentials */}
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-2xl space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-[#207281]" />
+                <span>حساب دخول البوابة الخارجية للمكتب (اختياري)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const randomCode = Math.random().toString(36).substring(2, 6);
+                  setPortalPassword(`Kafaa@${selectedCountry.code.toLowerCase()}!${randomCode}`);
+                }}
+                className="text-[11px] text-[#207281] hover:underline font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>توليد كلمة سر</span>
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-500">
+              اسم المستخدم هو البريد الإلكتروني المدخل أعلاه. عند تحديد كلمة مرور سيتم تفعيل حساب دخول المكتب فوراً.
+            </p>
+            <input
+              type="text"
+              dir="ltr"
+              value={portalPassword}
+              onChange={(e) => setPortalPassword(e.target.value)}
+              placeholder="أدخل كلمة مرور (مثال: Kafaa@2026!ph) أو اضغط توليد كلمة سر"
+              className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
+            />
           </div>
 
           {/* Notes */}

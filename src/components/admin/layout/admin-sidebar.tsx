@@ -158,6 +158,7 @@ export function AdminSidebar({
 
   const handleLogout = async () => {
     await logoutAction();
+    window.location.href = "/admin/login";
   };
 
   const getRoleBadge = (role: UserRole) => {
@@ -220,13 +221,13 @@ export function AdminSidebar({
         {!isCollapsed && (
           <div className="overflow-hidden flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-black text-base text-slate-900 tracking-tight truncate group-hover:text-[#207281] transition-colors">
+              <span className="font-black text-base text-slate-900 tracking-tight truncate group-hover:text-[#207281] transition-colors" suppressHydrationWarning>
                 {isAr ? "كفاءة للإستقدام" : "Kafaa Recruitment"}
               </span>
             </div>
             <div className="text-xs text-slate-500 font-bold flex items-center gap-1.5 truncate mt-0.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span className="truncate">
+              <span className="truncate" suppressHydrationWarning>
                 {isAr ? "لوحة الإدارة الموحدة" : "Unified Management"}
               </span>
             </div>
@@ -356,14 +357,13 @@ export function AdminSidebar({
 
           {/* Quick Logout Action */}
           {!isCollapsed && (
-            <button
-              type="button"
-              onClick={handleLogout}
+            <a
+              href="/api/auth/logout"
               className="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title={isAr ? "تسجيل الخروج" : "Log out"}
             >
               <LogOut className="w-4 h-4" />
-            </button>
+            </a>
           )}
         </div>
       </div>

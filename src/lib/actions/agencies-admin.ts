@@ -6,106 +6,23 @@ import {
   workerCvs,
   recruitmentContracts,
   dynamicTrainingStatuses,
+  users,
+  accounts,
+  bookingRequests,
 } from "@/db/schema";
-import { eq, desc, asc, and, sql, inArray } from "drizzle-orm";
+import { eq, desc, asc, and, sql, inArray, like, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
-import { ensureDefaultAgencies } from "./workers";
 
-// ==========================================
-// Types
-// ==========================================
+import {
+  TrainingStageItem,
+  AdminAgencyItem,
+  AdminAgenciesStats,
+  COUNTRY_TRAINING_PRESETS,
+} from "@/types/agency-admin";
 
-export interface TrainingStageItem {
-  id: string;
-  agencyId: string | null;
-  countryCode: string | null;
-  nameAr: string;
-  nameEn: string;
-  orderIndex: number;
-  isActive: boolean;
-}
+// All types and constants are imported from @/types/agency-admin
 
-export interface AdminAgencyItem {
-  id: string;
-  nameAr: string;
-  nameEn: string;
-  country: string;
-  countryCode: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
-  licenseNumber: string | null;
-  isVerified: boolean;
-  notes: string | null;
-  createdAt: string;
-  updatedAt: string;
-
-  // Computed metrics
-  candidatesCount: number;
-  activeContractsCount: number;
-  medicalFitRate: number; // percentage (0 - 100)
-  avgArrivalDays: number;
-  inTrainingCount: number;
-  readyForFlightCount: number;
-
-  // Training pipeline stages
-  trainingStages: TrainingStageItem[];
-}
-
-export interface AdminAgenciesStats {
-  totalAgencies: number;
-  verifiedAgencies: number;
-  totalCandidates: number;
-  activeContracts: number;
-  overallFitRate: number;
-  overallAvgArrivalDays: number;
-}
-
-// ==========================================
-// Standard Country Training Presets
-// ==========================================
-export const COUNTRY_TRAINING_PRESETS: Record<
-  string,
-  { nameAr: string; nameEn: string }[]
-> = {
-  PH: [
-    { nameAr: "الفحص الطبي الأولي المعتمد", nameEn: "Accredited Initial Medical Examination" },
-    { nameAr: "دورة التأهيل الثقافي واللغوي (PDOS)", nameEn: "Language & Cultural Orientation (PDOS)" },
-    { nameAr: "تدريب مهارات التدبير المنزلي والطبخ (TESDA NC II)", nameEn: "Housekeeping & Cooking Skills (TESDA NC II)" },
-    { nameAr: "استخراج تصريح العمل الرسمي وتصديق العقود (OWWA/DMW)", nameEn: "Government Clearance & DMW Verification" },
-  ],
-  ET: [
-    { nameAr: "فحص وافد الطبي المعتمد (Wafid GCC)", nameEn: "Accredited Wafid GCC Medical Check" },
-    { nameAr: "الالتحاق بمركز التدريب المهني الحكومي", nameEn: "Government Vocational Training Center Induction" },
-    { nameAr: "دورة رعاية الأطفال والطبخ الخليجي السعودي", nameEn: "Childcare & Saudi GCC Cuisine Training" },
-    { nameAr: "صدور شهادة الكفاءة المهنية والاجتياز (COC)", nameEn: "Certificate of Competence (COC Clearance)" },
-  ],
-  KE: [
-    { nameAr: "الفحص الطبي الشامل وافد (GAMCA/Wafid)", nameEn: "Comprehensive Wafid/GAMCA Medical Check" },
-    { nameAr: "تدريب اللغة العربية والمفاهيم الثقافية", nameEn: "Arabic Language & Saudi Cultural Immersion" },
-    { nameAr: "برنامج مهارات النظافة والأجهزة الحديثة", nameEn: "Modern Home Appliances & Housekeeping Course" },
-    { nameAr: "شهادة خلو السوابق واعتماد وزارة العمل", nameEn: "Police Clearance & Ministry of Labour Attestation" },
-  ],
-  UG: [
-    { nameAr: "الفحص الطبي وافد (Wafid GCC Assessment)", nameEn: "Wafid GCC Medical Assessment" },
-    { nameAr: "التدريب المكثف على الطبخ وأعمال المنزل", nameEn: "Intensive Housekeeping & Cooking Program" },
-    { nameAr: "برنامج التوعية قبل المغادرة والتوجيه", nameEn: "Pre-departure Awareness & Legal Orientation" },
-    { nameAr: "صدور شهادة التأهيل واعتماد عقد العمل", nameEn: "Labour Ministry Certification & Final Approval" },
-  ],
-  ID: [
-    { nameAr: "الفحص الطبي المعتمد (Official Medical Check)", nameEn: "Official Accredited Medical Examination" },
-    { nameAr: "تدريب رعاية كبار السن والأطفال التخصصي", nameEn: "Specialized Elderly & Child Care Program" },
-    { nameAr: "اختبار إتقان المهارات والطبخ السعودي", nameEn: "Saudi Traditional Cooking & Skills Exam" },
-    { nameAr: "اعتماد عقد وتصريح العمل الرسمي (BP2MI)", nameEn: "BP2MI Government Work Permit & Travel Clearance" },
-  ],
-  LK: [
-    { nameAr: "فحص وافد الطبي المعتمد (SLBFE Wafid Medical)", nameEn: "Accredited SLBFE Wafid Medical Check" },
-    { nameAr: "دورة اللغة العربية وأساليب التدبير المنزلي", nameEn: "Arabic Basics & Domestic Housekeeping Course" },
-    { nameAr: "برنامج تدريب رعاية الأسرة والطهي", nameEn: "Family Care & Cooking Practical Sessions" },
-    { nameAr: "شهادة اجتياز هيئة العمالة الخارجية (SLBFE)", nameEn: "SLBFE Foreign Employment Bureau Final Attestation" },
-  ],
-};
 
 /**
  * Helper to ensure default training stages exist for an agency or country
@@ -161,14 +78,50 @@ export async function getAdminAgenciesAction(): Promise<{
       throw new Error("Unauthorized access to agencies directory");
     }
 
-    // Ensure default agencies exist in the system
-    await ensureDefaultAgencies();
-
-    // Fetch all agencies
+    // Fetch all agencies (without forced dummy auto-seeding)
     const allAgencies = await db
       .select()
       .from(agencies)
       .orderBy(desc(agencies.isVerified), asc(agencies.nameAr));
+
+    // Query portal user accounts for agencies
+    const agencyUsers = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        agencyId: users.agencyId,
+        isActive: users.isActive,
+      })
+      .from(users)
+      .where(eq(users.role, "external_agency"));
+
+    const userIds = agencyUsers.map((u) => u.id);
+    let accountsList: { userId: string; password: string | null }[] = [];
+    if (userIds.length > 0) {
+      accountsList = await db
+        .select({
+          userId: accounts.userId,
+          password: accounts.password,
+        })
+        .from(accounts)
+        .where(inArray(accounts.userId, userIds));
+    }
+
+    const accountPasswordMap = new Map<string, string | null>();
+    for (const acc of accountsList) {
+      accountPasswordMap.set(acc.userId, acc.password);
+    }
+
+    const agencyPortalMap = new Map<string, { email: string; savedPassword: string | null; isActive: boolean }>();
+    for (const u of agencyUsers) {
+      if (u.agencyId) {
+        agencyPortalMap.set(u.agencyId, {
+          email: u.email,
+          savedPassword: accountPasswordMap.get(u.id) || null,
+          isActive: u.isActive,
+        });
+      }
+    }
 
     // Fetch all workers and their contracts to compute rich metrics
     const workersList = await db
@@ -322,6 +275,14 @@ export async function getAdminAgenciesAction(): Promise<{
           orderIndex: s.orderIndex,
           isActive: s.isActive,
         })),
+        portalAccount: agencyPortalMap.get(agency.id)
+          ? {
+              hasAccount: true,
+              email: agencyPortalMap.get(agency.id)!.email,
+              savedPassword: agencyPortalMap.get(agency.id)!.savedPassword,
+              isActive: agencyPortalMap.get(agency.id)!.isActive,
+            }
+          : null,
       });
     }
 
@@ -365,6 +326,7 @@ export async function createAgencyAction(data: {
   licenseNumber?: string;
   isVerified?: boolean;
   notes?: string;
+  portalPassword?: string;
 }): Promise<{ success: boolean; agencyId?: string; error?: string }> {
   try {
     const session = await getCurrentSession();
@@ -393,7 +355,7 @@ export async function createAgencyAction(data: {
         countryCode: data.countryCode.trim().toUpperCase(),
         contactPerson: data.contactPerson.trim(),
         phone: data.phone.trim(),
-        email: data.email.trim(),
+        email: data.email.trim().toLowerCase(),
         licenseNumber: data.licenseNumber?.trim() || null,
         isVerified: data.isVerified ?? true,
         notes: data.notes?.trim() || null,
@@ -402,6 +364,15 @@ export async function createAgencyAction(data: {
 
     // Seed default training stages for this agency
     await ensureDefaultTrainingStagesForAgency(created.id, data.countryCode.trim().toUpperCase());
+
+    // Optional: Immediately create portal login account if password was provided
+    if (data.portalPassword && data.portalPassword.trim().length >= 6) {
+      await setAgencyCredentialsAction({
+        agencyId: created.id,
+        email: data.email.trim().toLowerCase(),
+        password: data.portalPassword.trim(),
+      });
+    }
 
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
@@ -545,7 +516,130 @@ export async function updateAgencyTrainingPipelineAction(
 }
 
 // ==========================================
-// 6. Delete Overseas Agency (Safely)
+// 6. Set or Update Agency Portal Credentials
+// ==========================================
+export async function setAgencyCredentialsAction(data: {
+  agencyId: string;
+  email: string;
+  password: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await getCurrentSession();
+    if (!session || session.role !== "admin") {
+      return { success: false, error: "فقط مدير النظام يملك صلاحية تعيين بيانات الدخول" };
+    }
+
+    if (!data.agencyId || !data.email?.trim() || !data.password || data.password.length < 6) {
+      return { success: false, error: "يرجى تحديد البريد الإلكتروني وكلمة مرور لا تقل عن 6 خانات" };
+    }
+
+    const cleanEmail = data.email.trim().toLowerCase();
+    const cleanPassword = data.password.trim();
+
+    const [agency] = await db
+      .select()
+      .from(agencies)
+      .where(eq(agencies.id, data.agencyId))
+      .limit(1);
+
+    if (!agency) {
+      return { success: false, error: "المكتب الخارجي غير موجود" };
+    }
+
+    // Check if user account already linked to this agency
+    const [existingUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.agencyId, data.agencyId))
+      .limit(1);
+
+    let targetUserId = existingUser?.id;
+
+    if (!targetUserId) {
+      const [existingByEmail] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, cleanEmail))
+        .limit(1);
+
+      targetUserId = existingByEmail ? existingByEmail.id : `usr_agency_${data.agencyId.replace(/-/g, "").slice(0, 12)}`;
+
+      await db
+        .insert(users)
+        .values({
+          id: targetUserId,
+          name: agency.nameEn || agency.nameAr,
+          email: cleanEmail,
+          role: "external_agency",
+          agencyId: data.agencyId,
+          phone: agency.phone,
+          isActive: true,
+        })
+        .onConflictDoUpdate({
+          target: users.id,
+          set: {
+            email: cleanEmail,
+            name: agency.nameEn || agency.nameAr,
+            role: "external_agency",
+            agencyId: data.agencyId,
+            phone: agency.phone,
+            isActive: true,
+          },
+        });
+    } else {
+      await db
+        .update(users)
+        .set({
+          email: cleanEmail,
+          name: agency.nameEn || agency.nameAr,
+          role: "external_agency",
+          agencyId: data.agencyId,
+          phone: agency.phone,
+          isActive: true,
+        })
+        .where(eq(users.id, targetUserId));
+    }
+
+    // Upsert password in accounts table
+    const accountId = `acc_${targetUserId}`;
+    await db
+      .insert(accounts)
+      .values({
+        id: accountId,
+        userId: targetUserId,
+        accountId: cleanEmail,
+        providerId: "credential",
+        password: cleanPassword,
+      })
+      .onConflictDoUpdate({
+        target: accounts.id,
+        set: {
+          accountId: cleanEmail,
+          password: cleanPassword,
+          updatedAt: new Date(),
+        },
+      });
+
+    // Update email on agency if needed
+    if (agency.email !== cleanEmail) {
+      await db
+        .update(agencies)
+        .set({ email: cleanEmail })
+        .where(eq(agencies.id, data.agencyId));
+    }
+
+    revalidatePath("/admin/agencies");
+    revalidatePath("/admin/agency");
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to set agency credentials:", error);
+    return { success: false, error: error?.message || "فشل تعيين بيانات الدخول" };
+  }
+}
+
+// ==========================================
+// 7. Delete Overseas Agency (Safely unlinking workers)
 // ==========================================
 export async function deleteAgencyAction(agencyId: string): Promise<{ success: boolean; error?: string }> {
   try {
@@ -554,32 +648,83 @@ export async function deleteAgencyAction(agencyId: string): Promise<{ success: b
       return { success: false, error: "فقط مدير النظام يملك صلاحية حذف المكاتب" };
     }
 
-    // Check if any workers are assigned to this agency
-    const [linkedWorker] = await db
+    // 1. Delete any workers, bookings, and contracts linked to this agency
+    const linkedWorkers = await db
       .select({ id: workerCvs.id })
       .from(workerCvs)
-      .where(eq(workerCvs.agencyId, agencyId))
-      .limit(1);
+      .where(eq(workerCvs.agencyId, agencyId));
 
-    if (linkedWorker) {
-      return {
-        success: false,
-        error: "لا يمكن حذف هذا المكتب لوجود سير ذاتية وعمالة مسجلة ومرتبطة به في قاعدة البيانات. يمكنك تعطيل اعتماده بدلاً من ذلك.",
-      };
+    if (linkedWorkers.length > 0) {
+      const workerIds = linkedWorkers.map((w) => w.id);
+      await db.delete(recruitmentContracts).where(inArray(recruitmentContracts.workerCvId, workerIds));
+      await db.delete(bookingRequests).where(inArray(bookingRequests.workerCvId, workerIds));
+      await db.delete(workerCvs).where(eq(workerCvs.agencyId, agencyId));
     }
 
-    // Delete training stages first
+    // 2. Delete any portal accounts and users for this agency
+    const linkedUsers = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.agencyId, agencyId));
+
+    for (const u of linkedUsers) {
+      await db.delete(accounts).where(eq(accounts.userId, u.id));
+      await db.delete(users).where(eq(users.id, u.id));
+    }
+
+    // 3. Delete training stages first
     await db.delete(dynamicTrainingStatuses).where(eq(dynamicTrainingStatuses.agencyId, agencyId));
 
-    // Delete agency
+    // 4. Delete agency record
     await db.delete(agencies).where(eq(agencies.id, agencyId));
 
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
+    revalidatePath("/admin/operations");
 
     return { success: true };
   } catch (error: any) {
     console.error("Failed to delete agency:", error);
     return { success: false, error: error?.message || "فشل حذف المكتب" };
+  }
+}
+
+// ==========================================
+// 8. Clear All Demo/Dummy Agencies in One Click
+// ==========================================
+export async function clearAllDemoAgenciesAction(): Promise<{ success: boolean; deletedCount?: number; error?: string }> {
+  try {
+    const session = await getCurrentSession();
+    if (!session || session.role !== "admin") {
+      return { success: false, error: "فقط مدير النظام يملك صلاحية مسح البيانات الوهمية" };
+    }
+
+    // Find demo agencies by their dummy emails or default patterns
+    const demoAgencies = await db
+      .select({ id: agencies.id })
+      .from(agencies)
+      .where(
+        or(
+          like(agencies.email, "%@kafaa.sa%"),
+          like(agencies.email, "%manila%"),
+          like(agencies.email, "%nairobi%"),
+          like(agencies.email, "%addis%"),
+          like(agencies.email, "%uganda%"),
+          like(agencies.email, "%colombo%"),
+          like(agencies.email, "%jakarta%")
+        )
+      );
+
+    for (const a of demoAgencies) {
+      await deleteAgencyAction(a.id);
+    }
+
+    revalidatePath("/admin/agencies");
+    revalidatePath("/admin/agency");
+
+    return { success: true, deletedCount: demoAgencies.length };
+  } catch (error: any) {
+    console.error("Failed to clear demo agencies:", error);
+    return { success: false, error: error?.message || "فشل مسح المكاتب التجريبية" };
   }
 }

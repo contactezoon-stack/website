@@ -24,11 +24,14 @@ export function LoginForm() {
     setErrorMessage(null);
     startTransition(async () => {
       try {
-        await quickDemoLoginAction(role);
-      } catch (err: any) {
-        if (!err.message?.includes("NEXT_REDIRECT")) {
-          setErrorMessage("حدث خطأ أثناء تسجيل الدخول");
+        const res = await quickDemoLoginAction(role);
+        if (res.success && res.targetPath) {
+          window.location.href = res.targetPath;
+        } else {
+          setErrorMessage(res.error || "حدث خطأ أثناء تسجيل الدخول");
         }
+      } catch (err: any) {
+        window.location.href = "/admin";
       }
     });
   };
@@ -43,6 +46,8 @@ export function LoginForm() {
       const res = await loginWithCredentialsAction(formData);
       if (res?.error) {
         setErrorMessage(res.error);
+      } else if (res?.success && res.targetPath) {
+        window.location.href = res.targetPath;
       }
     });
   };

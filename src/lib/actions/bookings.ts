@@ -786,18 +786,6 @@ async function seedInitialBookingLeads() {
         notes: "طلب مباشر من الكتالوج - تم التواصل المبدئي وبانتظار التأشيرة في مساند.",
         internalNotes: "[10:30] تم التواصل مع العميل سلطان، يرغب في دفع الرسوم عبر مساند اليوم.",
       });
-
-      // Seed notification for Jassem's lead
-      await db.insert(notifications).values({
-        targetRole: "employee",
-        title: "طلب حجز جديد 🎯",
-        message: `العميل جاسم الحربي طلب حجز العاملة [${existingWorkers[0].fullNameAr || existingWorkers[0].fullNameEn} - ${existingWorkers[0].referenceCode}]`,
-        type: "NEW_BOOKING",
-        link: "/admin/bookings",
-        metadata: {
-          workerId: existingWorkers[0].id,
-        },
-      });
     }
   } catch (err) {
     console.error("Failed to seed initial booking leads:", err);

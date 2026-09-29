@@ -82,22 +82,9 @@ const DEFAULT_AGENCIES = [
 export async function ensureDefaultAgencies(): Promise<{ id: string; countryCode: string; nameAr: string }[]> {
   try {
     const existing = await db.select().from(agencies);
-    const existingCodes = new Set(existing.map((a) => a.countryCode.toUpperCase()));
-    
-    // Find any missing default agencies (e.g. ID, LK)
-    const missing = DEFAULT_AGENCIES.filter((a) => !existingCodes.has(a.countryCode.toUpperCase()));
-    if (missing.length > 0) {
-      const inserted = await db.insert(agencies).values(missing).returning({
-        id: agencies.id,
-        countryCode: agencies.countryCode,
-        nameAr: agencies.nameAr,
-      });
-      existing.push(...(inserted as any));
-    }
-
     return existing.map((a) => ({ id: a.id, countryCode: a.countryCode, nameAr: a.nameAr }));
   } catch (err) {
-    console.error("Failed to ensure agencies:", err);
+    console.error("Failed to query agencies:", err);
     return [];
   }
 }

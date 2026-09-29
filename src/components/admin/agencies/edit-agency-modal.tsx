@@ -12,8 +12,8 @@ import {
   AlertCircle,
   Trash2,
 } from "lucide-react";
+import type { AdminAgencyItem } from "@/types/agency-admin";
 import {
-  AdminAgencyItem,
   updateAgencyAction,
   deleteAgencyAction,
 } from "@/lib/actions/agencies-admin";
