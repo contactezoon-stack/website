@@ -675,10 +675,10 @@ export function BookingsView({
                         </button>
                       </div>
 
-                      {/* National ID & Hijri Birth Date (Column I) */}
+                      {/* National ID & Hijri Birth Date */}
                       {lead.client.nationalId && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/80 font-mono font-bold text-slate-700">
-                          <span className="text-slate-400 font-sans">هوية (I):</span>
+                          <span className="text-slate-400 font-sans">رقم الهوية:</span>
                           <span>{lead.client.nationalId}</span>
                           {lead.client.hijriBirthDate && (
                             <span className="text-[10px] text-slate-600 font-sans mr-1 bg-white px-1.5 py-0.5 rounded border border-slate-200">
@@ -688,18 +688,18 @@ export function BookingsView({
                         </div>
                       )}
 
-                      {/* Visa Number (Column H) */}
+                      {/* Visa Number */}
                       {lead.visaNumber && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#207281]/10 border border-[#207281]/20 font-mono font-bold text-[#207281]">
-                          <span className="text-[#207281]/80 font-sans text-xs">تأشيرة (H):</span>
+                          <span className="text-[#207281]/80 font-sans text-xs">رقم التأشيرة:</span>
                           <span>{lead.visaNumber}</span>
                         </div>
                       )}
 
-                      {/* Secondary Phone (Column K.2) */}
+                      {/* Secondary Phone */}
                       {lead.client.secondaryPhone && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/80 font-mono text-slate-600">
-                          <span className="text-slate-400 font-sans">جوال 2 (K.2):</span>
+                          <span className="text-slate-400 font-sans">جوال إضافي:</span>
                           <span dir="ltr">{lead.client.secondaryPhone}</span>
                         </div>
                       )}

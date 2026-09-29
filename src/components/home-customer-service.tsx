@@ -3,58 +3,12 @@
 import React, { useRef } from "react";
 import { ChevronLeft, ChevronRight, Headphones, Phone } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
+import { REPS, type CustomerRep } from "@/data/customer-reps";
 
-export interface CustomerRep {
-  id: string;
-  name: string;
-  nameEn: string;
-  role: string;
-  phone: string;
-  displayPhone: string;
-  whatsapp: string;
-}
-
-const REPS: CustomerRep[] = [
-  {
-    id: "rep-manar",
-    name: "أ. محمد",
-    nameEn: "Mr. Mohammed",
-    role: "خدمة العملاء والمبيعات",
-    phone: "0532986666",
-    displayPhone: "053 298 6666",
-    whatsapp: "966532986666",
-  },
-  {
-    id: "rep-yasmin",
-    name: "أ. علا",
-    nameEn: "Ms. Ola",
-    role: "خدمة العملاء والمبيعات",
-    phone: "0532999721",
-    displayPhone: "053 299 9721",
-    whatsapp: "966532999721",
-  },
-  {
-    id: "rep-wasmiyah",
-    name: "أ. خديجة",
-    nameEn: "Ms. Khadijah",
-    role: "خدمة العملاء والمبيعات",
-    phone: "0532986666",
-    displayPhone: "053 298 6666",
-    whatsapp: "966532986666",
-  },
-  {
-    id: "rep-kholoud",
-    name: "أ. خالد",
-    nameEn: "Mr. Khaled",
-    role: "خدمة العملاء والمبيعات",
-    phone: "0532999721",
-    displayPhone: "053 299 9721",
-    whatsapp: "966532999721",
-  },
-];
+export { REPS, type CustomerRep };
 
 // Modern Luxury Customer Support Emblem with bright, elegant brand aesthetic
-function CustomerCareIcon({ className = "w-20 h-20" }: { className?: string }) {
+export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: string }) {
   return (
     <div
       className={`relative ${className} shrink-0 mx-auto select-none group-hover:scale-105 transition-transform duration-300`}

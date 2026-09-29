@@ -103,18 +103,33 @@ export const publicBookingSchema = z.object({
   clientIdNumber: z
     .string()
     .trim()
-    .regex(/^[12]\d{9}$/, "رقم الهوية / الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 للمواطن أو 2 للمقيم (أرقام فقط)"),
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => {
+      if (!val) return true;
+      return /^[12]\d{9}$/.test(val);
+    }, "رقم الهوية / الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 للمواطن أو 2 للمقيم (أرقام فقط)"),
   hijriBirthDate: z
     .string()
     .trim()
-    .min(4, "يرجى كتابة تاريخ الميلاد بالهجري (مثال: 1403/05/18هـ)"),
+    .optional()
+    .or(z.literal("")),
   visaNumber: z
     .string()
     .trim()
-    .regex(/^\d{10}$/, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند (مثال: 1072948501)"),
-  clientCity: z.string().trim().min(2, "يرجى كتابة المدينة").optional().or(z.literal("")),
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => {
+      if (!val) return true;
+      return /^19\d{8}$/.test(val);
+    }, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند ويبدأ بـ 19 (مثال: 1901234567)"),
+  clientCity: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal("")),
   workerCvId: z.string().min(1, "معرف العاملة مطلوب"),
-  notes: z.string().optional(),
+  notes: z.string().optional().or(z.literal("")),
 });
 
 export type CreateBookingPublicInput = z.infer<typeof publicBookingSchema>;

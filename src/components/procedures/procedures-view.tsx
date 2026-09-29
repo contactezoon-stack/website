@@ -37,21 +37,35 @@ import {
   HeartHandshake,
 } from "lucide-react";
 
-export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" | "requirements" | "financial" | "musaned" | "faq" }) {
+export function ProceduresView({
+  initialTab = "steps",
+}: {
+  initialTab?: "steps" | "requirements" | "financial" | "musaned" | "faq";
+}) {
   const { t, locale, direction } = useTranslation();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
-  const [activeTab, setActiveTab] = useState<"steps" | "requirements" | "financial" | "musaned" | "faq">(initialTab);
+  const [activeTab, setActiveTab] = useState<
+    "steps" | "requirements" | "financial" | "musaned" | "faq"
+  >(initialTab);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const handleHashChange = () => {
         const hash = window.location.hash.replace("#", "").toLowerCase();
-        if (hash === "requirements" || hash === "docs") setActiveTab("requirements");
-        else if (hash === "financial" || hash === "calculator" || hash === "solvency") setActiveTab("financial");
-        else if (hash === "musaned" || hash === "warranty") setActiveTab("musaned");
+        if (hash === "requirements" || hash === "docs")
+          setActiveTab("requirements");
+        else if (
+          hash === "financial" ||
+          hash === "calculator" ||
+          hash === "solvency"
+        )
+          setActiveTab("financial");
+        else if (hash === "musaned" || hash === "warranty")
+          setActiveTab("musaned");
         else if (hash === "faq") setActiveTab("faq");
-        else if (hash === "steps" || hash === "procedures") setActiveTab("steps");
+        else if (hash === "steps" || hash === "procedures")
+          setActiveTab("steps");
       };
 
       handleHashChange();
@@ -80,7 +94,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
   }, [checklist]);
 
   // --- Interactive Financial Calculator State ---
-  const [applicantType, setApplicantType] = useState<"citizen" | "resident">("citizen");
+  const [applicantType, setApplicantType] = useState<"citizen" | "resident">(
+    "citizen",
+  );
   const [monthlyIncome, setMonthlyIncome] = useState<number>(7500);
   const [bankBalance, setBankBalance] = useState<number>(45000);
   const [calcMethod, setCalcMethod] = useState<"income" | "balance">("income");
@@ -88,26 +104,92 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
   const eligibleVisas = useMemo(() => {
     if (applicantType === "citizen") {
       if (calcMethod === "income") {
-        if (monthlyIncome >= 15000) return { count: 3, labelAr: "مؤهل لـ 3 تأشيرات (عاملة أولى + ثانية + سائق)", labelEn: "Eligible for 3 Visas (1st + 2nd Worker + Driver)" };
-        if (monthlyIncome >= 10000) return { count: 2, labelAr: "مؤهل لـ 2 تأشيرة (عاملة أولى + ثانية أو سائق)", labelEn: "Eligible for 2 Visas (1st + 2nd Worker or Driver)" };
-        if (monthlyIncome >= 5000) return { count: 1, labelAr: "مؤهل لتأشيرة واحدة (عاملة منزلية أو سائق)", labelEn: "Eligible for 1 Visa (Domestic Worker or Driver)" };
-        return { count: 0, labelAr: "الحد الأدنى للراتب المطلوب هو 5,000 ريال", labelEn: "Minimum required salary is SAR 5,000" };
+        if (monthlyIncome >= 15000)
+          return {
+            count: 3,
+            labelAr: "مؤهل لـ 3 تأشيرات (عاملة أولى + ثانية + سائق)",
+            labelEn: "Eligible for 3 Visas (1st + 2nd Worker + Driver)",
+          };
+        if (monthlyIncome >= 10000)
+          return {
+            count: 2,
+            labelAr: "مؤهل لـ 2 تأشيرة (عاملة أولى + ثانية أو سائق)",
+            labelEn: "Eligible for 2 Visas (1st + 2nd Worker or Driver)",
+          };
+        if (monthlyIncome >= 5000)
+          return {
+            count: 1,
+            labelAr: "مؤهل لتأشيرة واحدة (عاملة منزلية أو سائق)",
+            labelEn: "Eligible for 1 Visa (Domestic Worker or Driver)",
+          };
+        return {
+          count: 0,
+          labelAr: "الحد الأدنى للراتب المطلوب هو 5,000 ريال",
+          labelEn: "Minimum required salary is SAR 5,000",
+        };
       } else {
-        if (bankBalance >= 90000) return { count: 3, labelAr: "مؤهل لـ 3 تأشيرات بناءً على الرصيد البنكي", labelEn: "Eligible for 3 Visas based on bank balance" };
-        if (bankBalance >= 60000) return { count: 2, labelAr: "مؤهل لـ 2 تأشيرة بناءً على الرصيد البنكي", labelEn: "Eligible for 2 Visas based on bank balance" };
-        if (bankBalance >= 35000) return { count: 1, labelAr: "مؤهل لتأشيرة واحدة بناءً على الرصيد البنكي", labelEn: "Eligible for 1 Visa based on bank balance" };
-        return { count: 0, labelAr: "الحد الأدنى للرصيد البنكي المطلوب هو 35,000 ريال", labelEn: "Minimum required bank balance is SAR 35,000" };
+        if (bankBalance >= 90000)
+          return {
+            count: 3,
+            labelAr: "مؤهل لـ 3 تأشيرات بناءً على الرصيد البنكي",
+            labelEn: "Eligible for 3 Visas based on bank balance",
+          };
+        if (bankBalance >= 60000)
+          return {
+            count: 2,
+            labelAr: "مؤهل لـ 2 تأشيرة بناءً على الرصيد البنكي",
+            labelEn: "Eligible for 2 Visas based on bank balance",
+          };
+        if (bankBalance >= 35000)
+          return {
+            count: 1,
+            labelAr: "مؤهل لتأشيرة واحدة بناءً على الرصيد البنكي",
+            labelEn: "Eligible for 1 Visa based on bank balance",
+          };
+        return {
+          count: 0,
+          labelAr: "الحد الأدنى للرصيد البنكي المطلوب هو 35,000 ريال",
+          labelEn: "Minimum required bank balance is SAR 35,000",
+        };
       }
     } else {
       // Resident
       if (calcMethod === "income") {
-        if (monthlyIncome >= 15000) return { count: 2, labelAr: "مؤهل لـ 2 تأشيرة للمقيمين", labelEn: "Eligible for 2 Visas for residents" };
-        if (monthlyIncome >= 10000) return { count: 1, labelAr: "مؤهل لتأشيرة واحدة للمقيمين", labelEn: "Eligible for 1 Visa for residents" };
-        return { count: 0, labelAr: "الحد الأدنى لراتب المقيم هو 10,000 ريال معتمد", labelEn: "Minimum required salary for residents is SAR 10,000" };
+        if (monthlyIncome >= 15000)
+          return {
+            count: 2,
+            labelAr: "مؤهل لـ 2 تأشيرة للمقيمين",
+            labelEn: "Eligible for 2 Visas for residents",
+          };
+        if (monthlyIncome >= 10000)
+          return {
+            count: 1,
+            labelAr: "مؤهل لتأشيرة واحدة للمقيمين",
+            labelEn: "Eligible for 1 Visa for residents",
+          };
+        return {
+          count: 0,
+          labelAr: "الحد الأدنى لراتب المقيم هو 10,000 ريال معتمد",
+          labelEn: "Minimum required salary for residents is SAR 10,000",
+        };
       } else {
-        if (bankBalance >= 60000) return { count: 2, labelAr: "مؤهل لـ 2 تأشيرة للمقيمين بالرصيد", labelEn: "Eligible for 2 Visas for residents by balance" };
-        if (bankBalance >= 35000) return { count: 1, labelAr: "مؤهل لتأشيرة واحدة للمقيمين بالرصيد", labelEn: "Eligible for 1 Visa for residents by balance" };
-        return { count: 0, labelAr: "الحد الأدنى للرصيد للمقيم هو 35,000 ريال لآخر 6 أشهر", labelEn: "Minimum required balance for residents is SAR 35,000" };
+        if (bankBalance >= 60000)
+          return {
+            count: 2,
+            labelAr: "مؤهل لـ 2 تأشيرة للمقيمين بالرصيد",
+            labelEn: "Eligible for 2 Visas for residents by balance",
+          };
+        if (bankBalance >= 35000)
+          return {
+            count: 1,
+            labelAr: "مؤهل لتأشيرة واحدة للمقيمين بالرصيد",
+            labelEn: "Eligible for 1 Visa for residents by balance",
+          };
+        return {
+          count: 0,
+          labelAr: "الحد الأدنى للرصيد للمقيم هو 35,000 ريال لآخر 6 أشهر",
+          labelEn: "Minimum required balance for residents is SAR 35,000",
+        };
       }
     }
   }, [applicantType, calcMethod, monthlyIncome, bankBalance]);
@@ -139,13 +221,6 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
       cat: "warranty",
     },
     {
-      qAr: "هل يمكنني تقسيط تكلفة الاستقدام عبر مكتب كفاءة؟",
-      qEn: "Can I pay recruitment fees in installments?",
-      aAr: "نعم، يوفر مكتب كفاءة بالتعاون مع منصة مساند وخيارات التمويل المعتمدة حلول دفع مرنة وتقسيط ميسر يصل حتى 12 شهراً عبر البطاقات الائتمانية والجهات التمويلية المعتمدة بالمملكة.",
-      aEn: "Yes, flexible installment plans up to 12 months are available through accredited financial partners on Musaned.",
-      cat: "fees",
-    },
-    {
       qAr: "هل يتم تحويل أي مبالغ مالية إلى حسابات شخصية؟",
       qEn: "Are any payments transferred to personal accounts?",
       aAr: "تحذير قطعي: لا! كافة الدفعات المالية والرسوم تتم حصراً ومباشرة من خلال منصة «مساند» الحكومية وبطاقات الدفع الرسمية (مدى، فيزا، ماستركارد). مكتب كفاءة لا يطلب أبداً أي تحويل لحسابات بنكية شخصية لحماية حقوقك 100%.",
@@ -155,8 +230,8 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
     {
       qAr: "كيف أستعلم عن حالة طلبي لحظة بلحظة بعد توقيع العقد؟",
       qEn: "How do I track my application status after signing?",
-      aAr: "يمكنك فوراً استخدام خدمة تتبع الطلبات بالهوية الوطنية عبر موقعنا (/track) أو عبر تطبيق مساند، لمشاهدة كافة المراحل الخمس: توثيق العقد، الوكالة الإلكترونية، فحص Wafid، حجز الطيران، وتاريخ الوصول المتوقع بدقة.",
-      aEn: "You can track your order status live at any time using your National ID or Musaned Contract Number via our portal (/track).",
+      aAr: "يمكنك فوراً استخدام خدمة تتبع الطلبات برقم التأشيرة أو رقم عقد مساند عبر موقعنا (/track) أو عبر منصة مساند، لمشاهدة كافة المراحل الخمس: توثيق العقد، الوكالة الإلكترونية، فحص Wafid، حجز الطيران، وتاريخ الوصول المتوقع بدقة.",
+      aEn: "You can track your order status live at any time using your Visa Number or Musaned Contract Number via our portal (/track).",
       cat: "timeline",
     },
   ];
@@ -169,7 +244,7 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
         f.qAr.toLowerCase().includes(q) ||
         f.qEn.toLowerCase().includes(q) ||
         f.aAr.toLowerCase().includes(q) ||
-        f.aEn.toLowerCase().includes(q)
+        f.aEn.toLowerCase().includes(q),
     );
   }, [faqSearch]);
 
@@ -235,27 +310,41 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               {/* Key Trust Highlights Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8 pt-6 border-t border-white/15">
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">2,000 ر.س</div>
+                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                    2,000 ر.س
+                  </div>
                   <div className="text-[11px] text-white/80 font-semibold">
-                    {locale === "en" ? "Visa Fee (SADAD)" : "رسوم التأشيرة عبر سداد"}
+                    {locale === "en"
+                      ? "Visa Fee (SADAD)"
+                      : "رسوم التأشيرة عبر سداد"}
                   </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">90 يوماً</div>
+                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                    90 يوماً
+                  </div>
                   <div className="text-[11px] text-white/80 font-semibold">
                     {locale === "en" ? "Official Warranty" : "ضمان شامل معتمد"}
                   </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">100% مساند</div>
+                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                    100% مساند
+                  </div>
                   <div className="text-[11px] text-white/80 font-semibold">
-                    {locale === "en" ? "Electronic Contracts" : "عقود موثقة إلكترونياً"}
+                    {locale === "en"
+                      ? "Electronic Contracts"
+                      : "عقود موثقة إلكترونياً"}
                   </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">Wafid</div>
+                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                    Wafid
+                  </div>
                   <div className="text-[11px] text-white/80 font-semibold">
-                    {locale === "en" ? "Certified Medical Fit" : "فحص طبي خليجي معتمد"}
+                    {locale === "en"
+                      ? "Certified Medical Fit"
+                      : "فحص طبي خليجي معتمد"}
                   </div>
                 </div>
               </div>
@@ -279,7 +368,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 }`}
               >
                 <Clock className="w-4 h-4 shrink-0" />
-                <span>{locale === "en" ? "1. Step-by-Step Procedures" : "1. خطوات وإجراءات الاستقدام"}</span>
+                <span>
+                  {locale === "en"
+                    ? "1. Step-by-Step Procedures"
+                    : "1. خطوات وإجراءات الاستقدام"}
+                </span>
               </button>
 
               <button
@@ -292,7 +385,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 }`}
               >
                 <FileText className="w-4 h-4 shrink-0" />
-                <span>{locale === "en" ? "2. Official Documents & Checklist" : "2. الوثائق والمستندات المطلوبة"}</span>
+                <span>
+                  {locale === "en"
+                    ? "2. Official Documents & Checklist"
+                    : "2. الوثائق والمستندات المطلوبة"}
+                </span>
               </button>
 
               <button
@@ -305,7 +402,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 }`}
               >
                 <Calculator className="w-4 h-4 shrink-0" />
-                <span>{locale === "en" ? "3. Financial Solvency Calculator" : "3. ضوابط القدرة المالية والحاسبة"}</span>
+                <span>
+                  {locale === "en"
+                    ? "3. Financial Solvency Calculator"
+                    : "3. ضوابط القدرة المالية والحاسبة"}
+                </span>
               </button>
 
               <button
@@ -318,7 +419,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 }`}
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>{locale === "en" ? "4. Musaned Rights & 90-Day Warranty" : "4. حماية مساند والضمان"}</span>
+                <span>
+                  {locale === "en"
+                    ? "4. Musaned Rights & 90-Day Warranty"
+                    : "4. حماية مساند والضمان"}
+                </span>
               </button>
 
               <button
@@ -331,7 +436,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 }`}
               >
                 <HelpCircle className="w-4 h-4 shrink-0" />
-                <span>{locale === "en" ? "5. Frequently Asked Questions" : "5. الأسئلة الشائعة"}</span>
+                <span>
+                  {locale === "en"
+                    ? "5. Frequently Asked Questions"
+                    : "5. الأسئلة الشائعة"}
+                </span>
               </button>
             </div>
           </div>
@@ -349,7 +458,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="text-center max-w-3xl mx-auto">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
                   <Clock className="w-3.5 h-3.5 text-[#207281]" />
-                  <span>{locale === "en" ? "From Decision to Handover" : "خريطة طريق واضحة وموثقة 100%"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "From Decision to Handover"
+                      : "خريطة طريق واضحة وموثقة 100%"}
+                  </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
                   {locale === "en"
@@ -377,7 +490,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
-                    {locale === "en" ? "Issuing the Electronic Visa" : "إصدار التأشيرة الإلكترونية عبر مساند"}
+                    {locale === "en"
+                      ? "Issuing the Electronic Visa"
+                      : "إصدار التأشيرة الإلكترونية عبر مساند"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -387,11 +502,30 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
                     <div className="flex items-center gap-1.5 font-bold text-[#207281]">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "Requirements:" : "المتطلبات الأساسية:"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Requirements:"
+                          : "المتطلبات الأساسية:"}
+                      </span>
                     </div>
-                    <div>• {locale === "en" ? "Active Absher account" : "حساب نشط في أبشر"}</div>
-                    <div>• {locale === "en" ? "Payment of SAR 2,000 via SADAD" : "سداد 2,000 ريال عبر سداد الحكومي"}</div>
-                    <div>• {locale === "en" ? "Salary certificate or bank statement" : "تعريف بالراتب أو كشف حساب بنكي"}</div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Active Absher account"
+                        : "حساب نشط في أبشر"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Payment of SAR 2,000 via SADAD"
+                        : "سداد 2,000 ريال عبر سداد الحكومي"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Salary certificate or bank statement"
+                        : "تعريف بالراتب أو كشف حساب بنكي"}
+                    </div>
                   </div>
                 </div>
 
@@ -407,7 +541,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
-                    {locale === "en" ? "CV Selection & Video Interview" : "اختيار السيرة الذاتية ومعاينة المقابلة"}
+                    {locale === "en"
+                      ? "CV Selection & Video Interview"
+                      : "اختيار السيرة الذاتية ومعاينة المقابلة"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -417,11 +553,28 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
                     <div className="flex items-center gap-1.5 font-bold text-[#207281]">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "Features:" : "مزايا كفاءة:"}</span>
+                      <span>
+                        {locale === "en" ? "Features:" : "مزايا كفاءة:"}
+                      </span>
                     </div>
-                    <div>• {locale === "en" ? "Full HD video interview" : "فيديو مقابلة صوت وصورة لكل سيرة"}</div>
-                    <div>• {locale === "en" ? "Verified medical fitness badge" : "فحص طبي أولي ومهني موثق"}</div>
-                    <div>• {locale === "en" ? "Clear monthly salary and fees" : "شفافية تامة في الراتب والتكلفة"}</div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Full HD video interview"
+                        : "فيديو مقابلة صوت وصورة لكل سيرة"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Verified medical fitness badge"
+                        : "فحص طبي أولي ومهني موثق"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Clear monthly salary and fees"
+                        : "شفافية تامة في الراتب والتكلفة"}
+                    </div>
                   </div>
                 </div>
 
@@ -437,7 +590,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#cca04c] transition-colors mb-2">
-                    {locale === "en" ? "Musaned Electronic Contract & Payment" : "توثيق العقد الإلكتروني عبر منصة مساند"}
+                    {locale === "en"
+                      ? "Musaned Electronic Contract & Payment"
+                      : "توثيق العقد الإلكتروني عبر منصة مساند"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -447,11 +602,30 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
                     <div className="flex items-center gap-1.5 font-bold text-[#cca04c]">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "Safety Guarantee:" : "ضمان الأمان المالي:"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Safety Guarantee:"
+                          : "ضمان الأمان المالي:"}
+                      </span>
                     </div>
-                    <div>• {locale === "en" ? "Official unified contract" : "عقد حكومي موحد ملزم للطرفين"}</div>
-                    <div>• {locale === "en" ? "Escrow payment protection" : "المبلغ محجوز بحساب مساند الضامن"}</div>
-                    <div>• {locale === "en" ? "No personal account transfers" : "الدفع بالبطاقات البنكية الرسمية"}</div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Official unified contract"
+                        : "عقد حكومي موحد ملزم للطرفين"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Escrow payment protection"
+                        : "المبلغ محجوز بحساب مساند الضامن"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "No personal account transfers"
+                        : "الدفع بالبطاقات البنكية الرسمية"}
+                    </div>
                   </div>
                 </div>
 
@@ -467,7 +641,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
-                    {locale === "en" ? "Wafid Medical & Embassy Visa Stamping" : "الفحص الطبي وإنهاء إجراءات السفارة بالخارج"}
+                    {locale === "en"
+                      ? "Wafid Medical & Embassy Visa Stamping"
+                      : "الفحص الطبي وإنهاء إجراءات السفارة بالخارج"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -477,11 +653,28 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
                     <div className="flex items-center gap-1.5 font-bold text-[#207281]">
                       <Stethoscope className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "Screening:" : "الفحوصات المعتمدة:"}</span>
+                      <span>
+                        {locale === "en" ? "Screening:" : "الفحوصات المعتمدة:"}
+                      </span>
                     </div>
-                    <div>• {locale === "en" ? "GCC Wafid Medical Clearance" : "فحص طبي إلكتروني معتمد من مجلس الصحة الخليجي"}</div>
-                    <div>• {locale === "en" ? "Criminal Record Clearance" : "صحيفة الحالة الجنائية وخلو السوابق"}</div>
-                    <div>• {locale === "en" ? "Embassy Work Visa Stamped" : "ختم التأشيرة الرسمية من السفارة السعودية"}</div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "GCC Wafid Medical Clearance"
+                        : "فحص طبي إلكتروني معتمد من مجلس الصحة الخليجي"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Criminal Record Clearance"
+                        : "صحيفة الحالة الجنائية وخلو السوابق"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Embassy Work Visa Stamped"
+                        : "ختم التأشيرة الرسمية من السفارة السعودية"}
+                    </div>
                   </div>
                 </div>
 
@@ -497,7 +690,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     </span>
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
-                    {locale === "en" ? "Flight Booking & Airport Handover" : "حجز الطيران والاستقبال وبدء الضمان"}
+                    {locale === "en"
+                      ? "Flight Booking & Airport Handover"
+                      : "حجز الطيران والاستقبال وبدء الضمان"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -507,11 +702,30 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
                     <div className="flex items-center gap-1.5 font-bold text-[#207281]">
                       <PlaneTakeoff className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "Delivery & Warranty:" : "التسليم والضمان:"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Delivery & Warranty:"
+                          : "التسليم والضمان:"}
+                      </span>
                     </div>
-                    <div>• {locale === "en" ? "Live tracking of flight details" : "إشعار العميل برقم وتوقيت الرحلة فور الحجز"}</div>
-                    <div>• {locale === "en" ? "Official Handover Protocol" : "توقيع محضر الاستلام المعتمد من مساند"}</div>
-                    <div>• {locale === "en" ? "Active 90-day official warranty" : "سريان فترة التجربة والضمان لمدة 90 يوماً"}</div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Live tracking of flight details"
+                        : "إشعار العميل برقم وتوقيت الرحلة فور الحجز"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Official Handover Protocol"
+                        : "توقيع محضر الاستلام المعتمد من مساند"}
+                    </div>
+                    <div>
+                      •{" "}
+                      {locale === "en"
+                        ? "Active 90-day official warranty"
+                        : "سريان فترة التجربة والضمان لمدة 90 يوماً"}
+                    </div>
                   </div>
                 </div>
 
@@ -520,7 +734,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div>
                     <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-mono font-bold mb-3 backdrop-blur-xs">
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "READY TO START?" : "مستعد لبدء الاستقدام الآن؟"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "READY TO START?"
+                          : "مستعد لبدء الاستقدام الآن؟"}
+                      </span>
                     </span>
                     <h3 className="text-xl font-black text-white mb-2">
                       {locale === "en"
@@ -538,14 +756,22 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                       href="/workers"
                       className="w-full py-3 px-4 rounded-xl bg-[#ffe082] hover:bg-[#ffd54f] text-[#0a2c3d] font-black text-xs sm:text-sm text-center transition-all flex items-center justify-center gap-2 shadow-sm"
                     >
-                      <span>{locale === "en" ? "Explore Workers Catalog" : "تصفح كتالوج السير الذاتية"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Explore Workers Catalog"
+                          : "تصفح كتالوج السير الذاتية"}
+                      </span>
                       <ArrowIcon className="w-4 h-4" />
                     </Link>
                     <Link
                       href="/track"
                       className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs text-center transition-all flex items-center justify-center gap-2 border border-white/15"
                     >
-                      <span>{locale === "en" ? "Track Existing Order" : "تتبع حالة طلب قائم بالهوية"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Track Existing Order"
+                          : "تتبع حالة طلب قائم (تأشيرة / مساند)"}
+                      </span>
                     </Link>
                   </div>
                 </div>
@@ -561,7 +787,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="text-center max-w-3xl mx-auto">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
                   <FileText className="w-3.5 h-3.5 text-[#207281]" />
-                  <span>{locale === "en" ? "Government Compliance Checklist" : "قائمة المستندات والاشتراطات الرسمية"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Government Compliance Checklist"
+                      : "قائمة المستندات والاشتراطات الرسمية"}
+                  </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
                   {locale === "en"
@@ -583,16 +813,24 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <UserCheck className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
-                    {locale === "en" ? "For Saudi Citizens" : "للمواطنين السعوديين"}
+                    {locale === "en"
+                      ? "For Saudi Citizens"
+                      : "للمواطنين السعوديين"}
                   </h3>
                   <span className="text-[11px] font-bold text-[#207281] block mb-4">
-                    {locale === "en" ? "Standard Requirements" : "المتطلبات القياسية"}
+                    {locale === "en"
+                      ? "Standard Requirements"
+                      : "المتطلبات القياسية"}
                   </span>
                   <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "National ID: " : "الهوية الوطنية: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "National ID: "
+                            : "الهوية الوطنية: "}
+                        </strong>
                         {locale === "en"
                           ? "Valid and linked to active Absher account."
                           : "سارية المفعول ومربوطة بحساب نشط في أبشر."}
@@ -601,7 +839,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Salary Certificate: " : "تعريف بالراتب: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Salary Certificate: "
+                            : "تعريف بالراتب: "}
+                        </strong>
                         {locale === "en"
                           ? "Government or GOSI-verified salary of SAR 5,000+ (or 3-month bank statement with SAR 35,000+ balance)."
                           : "من جهة العمل (حكومي أو موثق بالتأمينات) لا يقل عن 5,000 ريال، أو كشف حساب بنكي لآخر 3 أشهر برصيد 35,000+ ريال."}
@@ -610,7 +852,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "SADAD Visa Fee: " : "سداد رسوم التأشيرة: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "SADAD Visa Fee: "
+                            : "سداد رسوم التأشيرة: "}
+                        </strong>
                         {locale === "en"
                           ? "SAR 2,000 paid via SADAD Government Payments."
                           : "سداد مبلغ 2,000 ريال عبر المدفوعات الحكومية «سداد»."}
@@ -619,7 +865,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Clean Record: " : "السجل الحكومي: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Clean Record: "
+                            : "السجل الحكومي: "}
+                        </strong>
                         {locale === "en"
                           ? "No outstanding government violations preventing visa issuance."
                           : "خلو السجل من أي مخالفات حكومية أو إيقاف خدمات يمنع إصدار التأشيرات."}
@@ -634,16 +884,24 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <Building2 className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
-                    {locale === "en" ? "For Resident Expats" : "للمقيمين والمستثمرين"}
+                    {locale === "en"
+                      ? "For Resident Expats"
+                      : "للمقيمين والمستثمرين"}
                   </h3>
                   <span className="text-[11px] font-bold text-[#207281] block mb-4">
-                    {locale === "en" ? "Family Solvency Criteria" : "اشتراطات الملاءة الأسرية"}
+                    {locale === "en"
+                      ? "Family Solvency Criteria"
+                      : "اشتراطات الملاءة الأسرية"}
                   </span>
                   <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Valid Iqama: " : "الإقامة النظامية: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Valid Iqama: "
+                            : "الإقامة النظامية: "}
+                        </strong>
                         {locale === "en"
                           ? "Valid for more than 90 days with certified family status."
                           : "سارية المفعول لأكثر من 90 يوماً مع وجود عائلة بالمملكة."}
@@ -652,7 +910,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Chamber Salary: " : "تعريف راتب مصدق: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Chamber Salary: "
+                            : "تعريف راتب مصدق: "}
+                        </strong>
                         {locale === "en"
                           ? "Attested by the Chamber of Commerce with minimum salary of SAR 10,000."
                           : "مصدق من الغرفة التجارية براتب لا يقل عن 10,000 ريال شهرياً."}
@@ -661,7 +923,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Bank Statement: " : "كشف حساب بنكي: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Bank Statement: "
+                            : "كشف حساب بنكي: "}
+                        </strong>
                         {locale === "en"
                           ? "Last 6 months showing average balance not less than SAR 35,000."
                           : "لآخر 6 أشهر بمتوسط رصيد لا يقل عن 35,000 ريال سعودي."}
@@ -670,7 +936,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Housing Proof: " : "إثبات السكن: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Housing Proof: "
+                            : "إثبات السكن: "}
+                        </strong>
                         {locale === "en"
                           ? "Registered rental contract via Ejar or title deed."
                           : "عقد إيجار إلكتروني موثق عبر منصة «إيجار» أو صك ملكية."}
@@ -685,16 +955,24 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <HeartHandshake className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
-                    {locale === "en" ? "Special Needs & Elderly" : "لذوي الإعاقة وكبار السن"}
+                    {locale === "en"
+                      ? "Special Needs & Elderly"
+                      : "لذوي الإعاقة وكبار السن"}
                   </h3>
                   <span className="text-[11px] font-bold text-[#cca04c] block mb-4">
-                    {locale === "en" ? "Exemptions & Priority" : "إعفاءات وتسهيلات حكومية"}
+                    {locale === "en"
+                      ? "Exemptions & Priority"
+                      : "إعفاءات وتسهيلات حكومية"}
                   </span>
                   <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Medical Report: " : "تقرير طبي معتمد: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Medical Report: "
+                            : "تقرير طبي معتمد: "}
+                        </strong>
                         {locale === "en"
                           ? "Official report from Ministry of Health or Comprehensive Rehabilitation Center."
                           : "صادر من وزارة الصحة أو مركز التأهيل الشامل يثبت الحالة الصحية."}
@@ -703,7 +981,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Fee Exemption: " : "الإعفاء من رسوم التأشيرة: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Fee Exemption: "
+                            : "الإعفاء من رسوم التأشيرة: "}
+                        </strong>
                         {locale === "en"
                           ? "Government visa fee exemption according to Ministry regulations."
                           : "إعفاء من سداد رسوم التأشيرة الحكومية (2,000 ريال) وفق الضوابط."}
@@ -712,7 +994,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Priority Processing: " : "أولوية وسرعة الإصدار: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Priority Processing: "
+                            : "أولوية وسرعة الإصدار: "}
+                        </strong>
                         {locale === "en"
                           ? "Expedited visa issuance on Musaned within 24 hours."
                           : "أولوية استثنائية في دراسة واعتماد التأشيرة عبر مساند خلال 24 ساعة."}
@@ -721,7 +1007,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
                       <span>
-                        <strong>{locale === "en" ? "Disability Card: " : "بطاقة التسهيلات: "}</strong>
+                        <strong>
+                          {locale === "en"
+                            ? "Disability Card: "
+                            : "بطاقة التسهيلات: "}
+                        </strong>
                         {locale === "en"
                           ? "Digital disability card linked via Tawakkalna / Absher."
                           : "إبراز بطاقة الإعاقة الرقمية عبر منصة توكلنا أو التأهيل الشامل."}
@@ -737,7 +1027,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div>
                     <h3 className="text-xl font-black text-[#0a2c3d] flex items-center gap-2">
                       <FileCheck2 className="w-5 h-5 text-[#207281]" />
-                      <span>{locale === "en" ? "Interactive Readiness Checklist" : "أداة فحص جاهزية المستندات التفاعلية"}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Interactive Readiness Checklist"
+                          : "أداة فحص جاهزية المستندات التفاعلية"}
+                      </span>
                     </h3>
                     <p className="text-xs text-slate-500 mt-1">
                       {locale === "en"
@@ -746,11 +1040,17 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     </p>
                   </div>
                   <div className="text-end shrink-0">
-                    <span className="text-2xl font-black text-[#207281]">{checklistScore}%</span>
+                    <span className="text-2xl font-black text-[#207281]">
+                      {checklistScore}%
+                    </span>
                     <span className="text-[11px] block font-bold text-slate-400">
                       {checklistScore === 100
-                        ? locale === "en" ? "Ready to apply!" : "جاهز للتقديم 100%!"
-                        : locale === "en" ? "Incomplete documents" : "مستندات قيد التجهيز"}
+                        ? locale === "en"
+                          ? "Ready to apply!"
+                          : "جاهز للتقديم 100%!"
+                        : locale === "en"
+                          ? "Incomplete documents"
+                          : "مستندات قيد التجهيز"}
                     </span>
                   </div>
                 </div>
@@ -777,13 +1077,17 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
-                        checklist.absher ? "bg-[#207281] text-white" : "border border-slate-300"
+                        checklist.absher
+                          ? "bg-[#207281] text-white"
+                          : "border border-slate-300"
                       }`}
                     >
                       {checklist.absher && <Check className="w-3.5 h-3.5" />}
                     </div>
                     <span className="font-bold">
-                      {locale === "en" ? "Active Absher & Nafath account" : "حساب نشط في أبشر والنفاذ الوطني"}
+                      {locale === "en"
+                        ? "Active Absher & Nafath account"
+                        : "حساب نشط في أبشر والنفاذ الوطني"}
                     </span>
                   </label>
 
@@ -797,13 +1101,17 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
-                        checklist.idValid ? "bg-[#207281] text-white" : "border border-slate-300"
+                        checklist.idValid
+                          ? "bg-[#207281] text-white"
+                          : "border border-slate-300"
                       }`}
                     >
                       {checklist.idValid && <Check className="w-3.5 h-3.5" />}
                     </div>
                     <span className="font-bold">
-                      {locale === "en" ? "Valid National ID or Iqama" : "هوية وطنية أو إقامة سارية المفعول"}
+                      {locale === "en"
+                        ? "Valid National ID or Iqama"
+                        : "هوية وطنية أو إقامة سارية المفعول"}
                     </span>
                   </label>
 
@@ -817,13 +1125,19 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
-                        checklist.salaryCert ? "bg-[#207281] text-white" : "border border-slate-300"
+                        checklist.salaryCert
+                          ? "bg-[#207281] text-white"
+                          : "border border-slate-300"
                       }`}
                     >
-                      {checklist.salaryCert && <Check className="w-3.5 h-3.5" />}
+                      {checklist.salaryCert && (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
                     </div>
                     <span className="font-bold">
-                      {locale === "en" ? "Salary certificate or bank statement" : "تعريف بالراتب أو كشف حساب بنكي حديث"}
+                      {locale === "en"
+                        ? "Salary certificate or bank statement"
+                        : "تعريف بالراتب أو كشف حساب بنكي حديث"}
                     </span>
                   </label>
 
@@ -837,13 +1151,17 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
-                        checklist.sadadFee ? "bg-[#207281] text-white" : "border border-slate-300"
+                        checklist.sadadFee
+                          ? "bg-[#207281] text-white"
+                          : "border border-slate-300"
                       }`}
                     >
                       {checklist.sadadFee && <Check className="w-3.5 h-3.5" />}
                     </div>
                     <span className="font-bold">
-                      {locale === "en" ? "SADAD Visa Fee (SAR 2,000) paid" : "سداد رسوم التأشيرة (2,000 ريال) بسداد"}
+                      {locale === "en"
+                        ? "SADAD Visa Fee (SAR 2,000) paid"
+                        : "سداد رسوم التأشيرة (2,000 ريال) بسداد"}
                     </span>
                   </label>
 
@@ -857,13 +1175,19 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
-                        checklist.musanedAcc ? "bg-[#207281] text-white" : "border border-slate-300"
+                        checklist.musanedAcc
+                          ? "bg-[#207281] text-white"
+                          : "border border-slate-300"
                       }`}
                     >
-                      {checklist.musanedAcc && <Check className="w-3.5 h-3.5" />}
+                      {checklist.musanedAcc && (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
                     </div>
                     <span className="font-bold">
-                      {locale === "en" ? "Musaned account ready for contracting" : "جاهزية حساب مساند واختيار مكتب كفاءة (ترخيص 4027836)"}
+                      {locale === "en"
+                        ? "Musaned account ready for contracting"
+                        : "جاهزية حساب مساند واختيار مكتب كفاءة (ترخيص 4027836)"}
                     </span>
                   </label>
                 </div>
@@ -872,7 +1196,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   <div className="mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                      <span>{locale === "en" ? "Congratulations! All documents are ready. You can choose your worker now." : "ممتاز! أوراقك ومستنداتك جاهزة 100%. يمكنك الآن تصفح السير الذاتية وحجز العاملة."}</span>
+                      <span>
+                        {locale === "en"
+                          ? "Congratulations! All documents are ready. You can choose your worker now."
+                          : "ممتاز! أوراقك ومستنداتك جاهزة 100%. يمكنك الآن تصفح السير الذاتية وحجز العاملة."}
+                      </span>
                     </div>
                     <Link
                       href="/workers"
@@ -884,7 +1212,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 ) : (
                   <div className="mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-bold flex items-center gap-2">
                     <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-                    <span>{locale === "en" ? "Need help preparing any document? Our consultants are ready to assist you free of charge." : "تحتاج مساعدة في استخراج أو تجهيز أي مستند؟ فريق كفاءة متاح لمساعدتك مجاناً عبر الواتساب."}</span>
+                    <span>
+                      {locale === "en"
+                        ? "Need help preparing any document? Our consultants are ready to assist you free of charge."
+                        : "تحتاج مساعدة في استخراج أو تجهيز أي مستند؟ فريق كفاءة متاح لمساعدتك مجاناً عبر الواتساب."}
+                    </span>
                   </div>
                 )}
               </div>
@@ -899,7 +1231,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="text-center max-w-3xl mx-auto">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
                   <Calculator className="w-3.5 h-3.5 text-[#207281]" />
-                  <span>{locale === "en" ? "Ministry Solvency Regulations" : "ضوابط وزارة الموارد البشرية والقدرة المالية"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Ministry Solvency Regulations"
+                      : "ضوابط وزارة الموارد البشرية والقدرة المالية"}
+                  </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
                   {locale === "en"
@@ -917,16 +1253,37 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#e8edf0] shadow-xs max-w-4xl mx-auto overflow-x-auto">
                 <h3 className="text-lg font-black text-[#0a2c3d] mb-4 flex items-center gap-2">
                   <Scale className="w-5 h-5 text-[#207281]" />
-                  <span>{locale === "en" ? "Official Ministry Solvency Matrix" : "جدول ضوابط القدرة المالية المعتمدة في مساند"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Official Ministry Solvency Matrix"
+                      : "جدول ضوابط القدرة المالية المعتمدة في مساند"}
+                  </span>
                 </h3>
 
-                <table className="w-full text-xs sm:text-sm text-start" dir={direction}>
+                <table
+                  className="w-full text-xs sm:text-sm text-start"
+                  dir={direction}
+                >
                   <thead>
                     <tr className="bg-[#f0f8f9] text-[#0a2c3d] font-black border-b border-slate-200">
-                      <th className="py-3 px-4 text-start rounded-r-xl">{locale === "en" ? "Visa Count" : "ترتيب التأشيرة"}</th>
-                      <th className="py-3 px-4 text-start">{locale === "en" ? "Minimum Salary (Saudi)" : "الحد الأدنى للراتب (سعودي)"}</th>
-                      <th className="py-3 px-4 text-start">{locale === "en" ? "Minimum Bank Balance" : "الحد الأدنى للرصيد البنكي"}</th>
-                      <th className="py-3 px-4 text-start rounded-l-xl">{locale === "en" ? "Permitted Professions" : "المهن المتاحة"}</th>
+                      <th className="py-3 px-4 text-start rounded-r-xl">
+                        {locale === "en" ? "Visa Count" : "ترتيب التأشيرة"}
+                      </th>
+                      <th className="py-3 px-4 text-start">
+                        {locale === "en"
+                          ? "Minimum Salary (Saudi)"
+                          : "الحد الأدنى للراتب (سعودي)"}
+                      </th>
+                      <th className="py-3 px-4 text-start">
+                        {locale === "en"
+                          ? "Minimum Bank Balance"
+                          : "الحد الأدنى للرصيد البنكي"}
+                      </th>
+                      <th className="py-3 px-4 text-start rounded-l-xl">
+                        {locale === "en"
+                          ? "Permitted Professions"
+                          : "المهن المتاحة"}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -937,7 +1294,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                       <td className="py-3.5 px-4">5,000 ر.س</td>
                       <td className="py-3.5 px-4">35,000 ر.س</td>
                       <td className="py-3.5 px-4 font-bold text-[#0a2c3d]">
-                        {locale === "en" ? "Domestic Worker / Driver" : "عاملة منزلية أو سائق خاص"}
+                        {locale === "en"
+                          ? "Domestic Worker / Driver"
+                          : "عاملة منزلية أو سائق خاص"}
                       </td>
                     </tr>
                     <tr className="hover:bg-slate-50 transition-colors">
@@ -947,7 +1306,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                       <td className="py-3.5 px-4">10,000 ر.س</td>
                       <td className="py-3.5 px-4">60,000 ر.س</td>
                       <td className="py-3.5 px-4 font-bold text-[#0a2c3d]">
-                        {locale === "en" ? "2nd Worker or Driver" : "عاملة ثانية أو سائق خاص"}
+                        {locale === "en"
+                          ? "2nd Worker or Driver"
+                          : "عاملة ثانية أو سائق خاص"}
                       </td>
                     </tr>
                     <tr className="hover:bg-slate-50 transition-colors">
@@ -957,17 +1318,23 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                       <td className="py-3.5 px-4">15,000 ر.س</td>
                       <td className="py-3.5 px-4">90,000 ر.س</td>
                       <td className="py-3.5 px-4 font-bold text-[#0a2c3d]">
-                        {locale === "en" ? "Cook / Governess / Driver" : "طباخة / مربية / سائق ثانٍ"}
+                        {locale === "en"
+                          ? "Cook / Governess / Driver"
+                          : "طباخة / مربية / سائق ثانٍ"}
                       </td>
                     </tr>
                     <tr className="hover:bg-slate-50 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-[#cca04c]">
-                        {locale === "en" ? "4th Visa & Above" : "التأشيرة الرابعة فأكثر"}
+                        {locale === "en"
+                          ? "4th Visa & Above"
+                          : "التأشيرة الرابعة فأكثر"}
                       </td>
                       <td className="py-3.5 px-4">20,000+ ر.س</td>
                       <td className="py-3.5 px-4">120,000+ ر.س</td>
                       <td className="py-3.5 px-4 text-slate-500">
-                        {locale === "en" ? "Subject to Committee Approval" : "دراسة استثنائية من لجنة مساند"}
+                        {locale === "en"
+                          ? "Subject to Committee Approval"
+                          : "دراسة استثنائية من لجنة مساند"}
                       </td>
                     </tr>
                   </tbody>
@@ -982,7 +1349,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   </div>
                   <div>
                     <h3 className="text-xl font-black text-[#0a2c3d]">
-                      {locale === "en" ? "Instant Financial Eligibility Calculator" : "حاسبة القدرة المالية وعدد التأشيرات المتاحة"}
+                      {locale === "en"
+                        ? "Instant Financial Eligibility Calculator"
+                        : "حاسبة القدرة المالية وعدد التأشيرات المتاحة"}
                     </h3>
                     <p className="text-xs text-slate-500">
                       {locale === "en"
@@ -998,7 +1367,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     {/* Applicant Type */}
                     <div>
                       <label className="text-xs font-bold text-slate-600 block mb-1.5">
-                        {locale === "en" ? "Applicant Category" : "صفة مقدم الطلب:"}
+                        {locale === "en"
+                          ? "Applicant Category"
+                          : "صفة مقدم الطلب:"}
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -1029,7 +1400,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     {/* Method: Income vs Balance */}
                     <div>
                       <label className="text-xs font-bold text-slate-600 block mb-1.5">
-                        {locale === "en" ? "Proof of Solvency Method" : "طريقة إثبات القدرة المالية:"}
+                        {locale === "en"
+                          ? "Proof of Solvency Method"
+                          : "طريقة إثبات القدرة المالية:"}
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -1041,7 +1414,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                               : "bg-white border border-slate-200 text-slate-700"
                           }`}
                         >
-                          {locale === "en" ? "Monthly Salary" : "الراتب الشهري (تعريف)"}
+                          {locale === "en"
+                            ? "Monthly Salary"
+                            : "الراتب الشهري (تعريف)"}
                         </button>
                         <button
                           type="button"
@@ -1061,8 +1436,14 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     {calcMethod === "income" ? (
                       <div>
                         <div className="flex items-center justify-between text-xs font-bold mb-1">
-                          <span className="text-slate-600">{locale === "en" ? "Monthly Salary:" : "الراتب الشهري:"}</span>
-                          <span className="text-[#207281] font-black text-sm">{monthlyIncome.toLocaleString()} ر.س</span>
+                          <span className="text-slate-600">
+                            {locale === "en"
+                              ? "Monthly Salary:"
+                              : "الراتب الشهري:"}
+                          </span>
+                          <span className="text-[#207281] font-black text-sm">
+                            {monthlyIncome.toLocaleString()} ر.س
+                          </span>
                         </div>
                         <input
                           type="range"
@@ -1070,7 +1451,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                           max={30000}
                           step={500}
                           value={monthlyIncome}
-                          onChange={(e) => setMonthlyIncome(Number(e.target.value))}
+                          onChange={(e) =>
+                            setMonthlyIncome(Number(e.target.value))
+                          }
                           className="w-full accent-[#207281] cursor-pointer"
                         />
                         <div className="flex justify-between text-[10px] text-slate-400 font-bold mt-1">
@@ -1082,8 +1465,14 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     ) : (
                       <div>
                         <div className="flex items-center justify-between text-xs font-bold mb-1">
-                          <span className="text-slate-600">{locale === "en" ? "Bank Balance:" : "الرصيد البنكي المتوفر:"}</span>
-                          <span className="text-[#207281] font-black text-sm">{bankBalance.toLocaleString()} ر.س</span>
+                          <span className="text-slate-600">
+                            {locale === "en"
+                              ? "Bank Balance:"
+                              : "الرصيد البنكي المتوفر:"}
+                          </span>
+                          <span className="text-[#207281] font-black text-sm">
+                            {bankBalance.toLocaleString()} ر.س
+                          </span>
                         </div>
                         <input
                           type="range"
@@ -1091,7 +1480,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                           max={200000}
                           step={5000}
                           value={bankBalance}
-                          onChange={(e) => setBankBalance(Number(e.target.value))}
+                          onChange={(e) =>
+                            setBankBalance(Number(e.target.value))
+                          }
                           className="w-full accent-[#207281] cursor-pointer"
                         />
                         <div className="flex justify-between text-[10px] text-slate-400 font-bold mt-1">
@@ -1109,10 +1500,14 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                       {eligibleVisas.count}
                     </div>
                     <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-                      {locale === "en" ? "Eligible Visas Quota" : "عدد التأشيرات المتاحة لك"}
+                      {locale === "en"
+                        ? "Eligible Visas Quota"
+                        : "عدد التأشيرات المتاحة لك"}
                     </span>
                     <h4 className="text-base sm:text-lg font-black text-[#0a2c3d] mt-2 mb-3">
-                      {locale === "en" ? eligibleVisas.labelEn : eligibleVisas.labelAr}
+                      {locale === "en"
+                        ? eligibleVisas.labelEn
+                        : eligibleVisas.labelAr}
                     </h4>
 
                     {eligibleVisas.count > 0 ? (
@@ -1120,7 +1515,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                         href="/workers"
                         className="py-2.5 px-5 rounded-xl bg-[#207281] hover:bg-[#185864] text-white font-black text-xs transition-all flex items-center gap-1.5 shadow-sm"
                       >
-                        <span>{locale === "en" ? "Choose Domestic Worker" : "اختر عاملتك المنزلية الآن"}</span>
+                        <span>
+                          {locale === "en"
+                            ? "Choose Domestic Worker"
+                            : "اختر عاملتك المنزلية الآن"}
+                        </span>
                         <ArrowIcon className="w-3.5 h-3.5" />
                       </Link>
                     ) : (
@@ -1144,7 +1543,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="text-center max-w-3xl mx-auto">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#207281]" />
-                  <span>{locale === "en" ? "Musaned Consumer Protection" : "حماية المستقدم وضمان الـ 90 يوماً"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Musaned Consumer Protection"
+                      : "حماية المستقدم وضمان الـ 90 يوماً"}
+                  </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
                   {locale === "en"
@@ -1165,7 +1568,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     90
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-2">
-                    {locale === "en" ? "90-Day Trial Period" : "فترة التجربة الرسمية (90 يوماً)"}
+                    {locale === "en"
+                      ? "90-Day Trial Period"
+                      : "فترة التجربة الرسمية (90 يوماً)"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -1174,7 +1579,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   </p>
                   <div className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/60 inline-flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{locale === "en" ? "Free Replacement or Full Refund" : "استبدال مجاني أو استرجاع كامل"}</span>
+                    <span>
+                      {locale === "en"
+                        ? "Free Replacement or Full Refund"
+                        : "استبدال مجاني أو استرجاع كامل"}
+                    </span>
                   </div>
                 </div>
 
@@ -1183,7 +1592,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <CreditCard className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-2">
-                    {locale === "en" ? "Musaned Escrow Protection" : "الحساب البنكي الضامن في مساند"}
+                    {locale === "en"
+                      ? "Musaned Escrow Protection"
+                      : "الحساب البنكي الضامن في مساند"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -1192,7 +1603,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   </p>
                   <div className="text-xs font-bold text-sky-700 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200/60 inline-flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{locale === "en" ? "100% Financial Safety" : "أمان مالي حكومي 100%"}</span>
+                    <span>
+                      {locale === "en"
+                        ? "100% Financial Safety"
+                        : "أمان مالي حكومي 100%"}
+                    </span>
                   </div>
                 </div>
 
@@ -1201,7 +1616,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                     <FileCheck2 className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-2">
-                    {locale === "en" ? "Unified Electronic Contract" : "عقد إلكتروني موحد وشامل"}
+                    {locale === "en"
+                      ? "Unified Electronic Contract"
+                      : "عقد إلكتروني موحد وشامل"}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                     {locale === "en"
@@ -1210,7 +1627,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   </p>
                   <div className="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200/60 inline-flex items-center gap-1.5">
                     <Award className="w-3.5 h-3.5" />
-                    <span>{locale === "en" ? "Legally Binding" : "ملزم قانونياً لجميع الأطراف"}</span>
+                    <span>
+                      {locale === "en"
+                        ? "Legally Binding"
+                        : "ملزم قانونياً لجميع الأطراف"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1220,7 +1641,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                 <div>
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 text-red-300 text-xs font-bold mb-2">
                     <AlertCircle className="w-3.5 h-3.5 text-red-400" />
-                    <span>{locale === "en" ? "Important Warning" : "تنبيه أمني هام جداً"}</span>
+                    <span>
+                      {locale === "en"
+                        ? "Important Warning"
+                        : "تنبيه أمني هام جداً"}
+                    </span>
                   </div>
                   <h3 className="text-lg sm:text-xl font-black mb-1">
                     {locale === "en"
@@ -1239,7 +1664,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   rel="noopener noreferrer"
                   className="px-5 py-3 rounded-xl bg-[#207281] hover:bg-[#185864] text-white font-bold text-xs sm:text-sm shrink-0 flex items-center gap-2 transition-all shadow-md"
                 >
-                  <span>{locale === "en" ? "Visit Musaned Platform" : "بوابة مساند الرسمية"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Visit Musaned Platform"
+                      : "بوابة مساند الرسمية"}
+                  </span>
                   <ExternalLink className="w-4 h-4" />
                 </a>
               </div>
@@ -1254,7 +1683,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="text-center">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
                   <HelpCircle className="w-3.5 h-3.5 text-[#207281]" />
-                  <span>{locale === "en" ? "Questions & Clarifications" : "إجابات الخبراء عن تساؤلاتكم"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Questions & Clarifications"
+                      : "إجابات الخبراء عن تساؤلاتكم"}
+                  </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
                   {locale === "en"
@@ -1338,7 +1771,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
               <div className="max-w-2xl text-center lg:text-start">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-mono font-bold mb-3 backdrop-blur-xs">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{locale === "en" ? "FREE ADVISORY SUPPORT" : "استشارة مجانية مع مستشار استقدام معتمد"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "FREE ADVISORY SUPPORT"
+                      : "استشارة مجانية مع مستشار استقدام معتمد"}
+                  </span>
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black text-white leading-tight">
                   {locale === "en"
@@ -1360,7 +1797,11 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   className="py-3 px-5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-lg active:scale-95"
                 >
                   <MessageCircle className="w-4 h-4 fill-white" />
-                  <span>{locale === "en" ? "Chat on WhatsApp" : "تواصل عبر الواتساب"}</span>
+                  <span>
+                    {locale === "en"
+                      ? "Chat on WhatsApp"
+                      : "تواصل عبر الواتساب"}
+                  </span>
                 </a>
 
                 <a
@@ -1375,7 +1816,9 @@ export function ProceduresView({ initialTab = "steps" }: { initialTab?: "steps" 
                   href="/workers"
                   className="py-3 px-5 rounded-xl bg-[#ffe082] hover:bg-[#ffd54f] text-[#0a2c3d] font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md"
                 >
-                  <span>{locale === "en" ? "Explore CVs" : "تصفح السير الذاتية"}</span>
+                  <span>
+                    {locale === "en" ? "Explore CVs" : "تصفح السير الذاتية"}
+                  </span>
                   <ArrowIcon className="w-4 h-4" />
                 </Link>
               </div>

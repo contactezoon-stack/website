@@ -28,6 +28,7 @@ import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import { OfficialCvSheet } from "./official-cv-sheet";
 import { BookingModal } from "./booking-modal";
+import { ConsultantsModal } from "./consultants-modal";
 import { showAlert } from "@/components/ui/sweet-alert";
 
 interface WorkerCardProps {
@@ -36,12 +37,17 @@ interface WorkerCardProps {
   onReserve?: (worker: WorkerCV) => void;
 }
 
-export function WorkerCard({ worker, viewMode = "grid", onReserve }: WorkerCardProps) {
+export const WorkerCard = React.memo(function WorkerCard({
+  worker,
+  viewMode = "grid",
+  onReserve,
+}: WorkerCardProps) {
   const { locale, direction } = useTranslation();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showCvModal, setShowCvModal] = useState(false);
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [showConsultantModal, setShowConsultantModal] = useState(false);
 
   // If explicit sheet mode requested, render full official sheet directly
   if (viewMode === "sheet") {
@@ -592,22 +598,12 @@ export function WorkerCard({ worker, viewMode = "grid", onReserve }: WorkerCardP
         {/* ========================================================== */}
         {/* 3. Middle Row: 3 Circular Action Buttons (Kafaa Identity)  */}
         {/* ========================================================== */}
-        <div className="py-2.5 flex items-center justify-center gap-4 border-b border-slate-100">
-          {/* Button 1: Download / Print CV */}
-          <button
-            type="button"
-            onClick={handleDownloadCv}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#207281] hover:bg-[#0a2c3d] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
-            title="تحميل وطباعة السيرة الذاتية الرسمية (PDF)"
-          >
-            <Download className="w-5 h-5 group-hover/btn:-translate-y-0.5 transition-transform" />
-          </button>
-
-          {/* Button 3: Video Interview Player */}
+        <div className="py-2.5 flex items-center justify-center gap-3.5 border-b border-slate-100">
+          {/* Button 1: Video Interview Player */}
           <button
             type="button"
             onClick={handlePlayVideo}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#207281] hover:bg-[#966f33] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
+            className="w-11 h-11 sm:w-11.5 sm:h-11.5 rounded-full bg-[#207281] hover:bg-[#185864] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
             title={
               worker.videoUrl
                 ? "مشاهدة فيديو المقابلة والمهارات"
@@ -615,6 +611,26 @@ export function WorkerCard({ worker, viewMode = "grid", onReserve }: WorkerCardP
             }
           >
             <Play className="w-5 h-5 fill-white ms-0.5 group-hover/btn:scale-110 transition-transform" />
+          </button>
+
+          {/* Button 2: Download / Print CV */}
+          <button
+            type="button"
+            onClick={handleDownloadCv}
+            className="w-11 h-11 sm:w-11.5 sm:h-11.5 rounded-full bg-[#207281] hover:bg-[#0a2c3d] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
+            title="تحميل وطباعة السيرة الذاتية الرسمية (PDF)"
+          >
+            <Download className="w-5 h-5 group-hover/btn:-translate-y-0.5 transition-transform" />
+          </button>
+
+          {/* Button 3: Customer Care & Advisors Chat */}
+          <button
+            type="button"
+            onClick={() => setShowConsultantModal(true)}
+            className="w-11 h-11 sm:w-11.5 sm:h-11.5 rounded-full bg-[#207281] hover:bg-[#25D366] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
+            title="تواصل مع مستشاري كفاءة حول هذه العاملة (واتساب / اتصال مباشر)"
+          >
+            <MessageCircle className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
           </button>
         </div>
 
@@ -648,8 +664,8 @@ export function WorkerCard({ worker, viewMode = "grid", onReserve }: WorkerCardP
       {/* FULL OFFICIAL CV MODAL (Zoom / Print / A4 Download)          */}
       {/* ============================================================ */}
       {showCvModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn">
-          <div className="relative w-full max-w-4xl my-auto">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn print:static print:inset-auto print:bg-white print:p-0 print:m-0 print:overflow-visible print:backdrop-blur-none print:z-auto print:block">
+          <div className="relative w-full max-w-4xl my-auto print:max-w-none print:w-full print:m-0 print:p-0">
             <OfficialCvSheet
               worker={worker}
               isModal={true}
@@ -716,6 +732,17 @@ export function WorkerCard({ worker, viewMode = "grid", onReserve }: WorkerCardP
           onClose={() => setShowBookingModal(false)}
         />
       )}
+
+      {/* ============================================================ */}
+      {/* CONSULTANTS MODAL (نافذة مستشاري خدمة العملاء والمبيعات)      */}
+      {/* ============================================================ */}
+      {showConsultantModal && (
+        <ConsultantsModal
+          worker={worker}
+          isOpen={showConsultantModal}
+          onClose={() => setShowConsultantModal(false)}
+        />
+      )}
     </>
   );
-}
+});

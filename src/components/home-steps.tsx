@@ -133,8 +133,8 @@ export function HomeSteps() {
           >
             <span>
               {locale === "en"
-                ? "Already have an ongoing application? Track your order progress now using National ID"
-                : "لديك طلب استقدام جاري بالفعل؟ تتبع مسار طلبك الآن بالهوية"}
+                ? "Already have an ongoing application? Track your order progress now by Visa or Musaned"
+                : "لديك طلب استقدام جاري بالفعل؟ تتبع مسار طلبك الآن برقم التأشيرة أو مساند"}
             </span>
             <ArrowIcon className="w-4 h-4 text-[#288596]" />
           </Link>

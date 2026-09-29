@@ -61,7 +61,7 @@ export const en: Dictionary = {
       title2: "with High Professional Standards",
       subtitle: "We provide domestic helpers, nannies, and cooks with fast digital procedures, 100% verified contracts via Musaned, continuous support, and an official 90-day replacement warranty.",
       btnRequest: "Choose Worker (Browse CVs)",
-      btnTrack: "Track Order by ID",
+      btnTrack: "Track Order (Visa / Musaned)",
       searchCountry: "Select Country",
       searchProfession: "Select Profession",
       searchReligion: "Religion",
@@ -317,8 +317,8 @@ export const en: Dictionary = {
   },
   tracking: {
     title: "Live Recruitment Order Tracker",
-    subtitle: "Enter your National ID or Order Code to track your worker's arrival progress",
-    searchPlaceholder: "Enter National ID or Contract Code (e.g. KFR-ORD-2026-XXXX)",
+    subtitle: "Enter your Visa Number or Musaned Contract to track your worker's arrival progress",
+    searchPlaceholder: "Enter Visa Number or Musaned Contract (e.g. 1300894211 or MSN-894211)",
     stages: {
       musaned: "Musaned Contract",
       visa: "Visa Issuance",

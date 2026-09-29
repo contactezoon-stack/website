@@ -393,17 +393,16 @@ export async function getTrackOrderByQueryAction(
       .leftJoin(users, eq(recruitmentContracts.assignedEmployeeId, users.id))
       .where(
         or(
-          // National ID match
-          isTenDigits ? eq(clients.nationalId, cleanDigits) : undefined,
-          // Visa Number match
-          isTenDigits ? eq(recruitmentContracts.visaNumber, cleanDigits) : undefined,
-          // Musaned Contract Number match (e.g. MSN-894211 or 894211)
+          // 1. Visa Number match (exact digits or raw string)
+          cleanDigits ? eq(recruitmentContracts.visaNumber, cleanDigits) : undefined,
+          ilike(recruitmentContracts.visaNumber, `%${raw}%`),
+          // 2. Musaned Contract Number match (e.g. MSN-894211 or 894211)
           ilike(recruitmentContracts.musanedContractNumber, `%${raw}%`),
-          // Intermediary match
+          cleanDigits ? ilike(recruitmentContracts.musanedContractNumber, `%${cleanDigits}%`) : undefined,
+          // 3. Fallback: National ID, Intermediary, Worker Reference, Phone
+          isTenDigits ? eq(clients.nationalId, cleanDigits) : undefined,
           ilike(recruitmentContracts.intermediaryNumber, `%${raw}%`),
-          // Worker reference code match (e.g. KFR-ID-5102)
           ilike(workerCvs.referenceCode, `%${raw}%`),
-          // Phone match
           cleanDigits.length >= 9 ? eq(clients.primaryPhone, raw) : undefined
         )
       )
@@ -423,8 +422,11 @@ export async function getTrackOrderByQueryAction(
     // Fallback for demo samples if user tests with predefined demo IDs
     const demoFound = MOCK_TRACK_ORDERS.find(
       (order) =>
-        order.nationalId === raw ||
+        (order.visaNumber && order.visaNumber === raw) ||
+        (order.visaNumber && cleanDigits && order.visaNumber === cleanDigits) ||
         order.musanedContractNumber.toLowerCase() === raw.toLowerCase() ||
+        order.musanedContractNumber.toLowerCase().includes(raw.toLowerCase()) ||
+        order.nationalId === raw ||
         order.orderId.toLowerCase() === raw.toLowerCase() ||
         order.workerReferenceCode.toLowerCase() === raw.toLowerCase() ||
         (cleanDigits.length === 10 && order.nationalId === cleanDigits)
@@ -547,10 +549,10 @@ export async function getQuickSearchSuggestionsAction(): Promise<
       return contracts.map((c) => ({
         labelAr: `${c.worker?.fullNameAr || "عاملة منزلية"} (${c.contract.arrivalCity || "القصيم"})`,
         labelEn: `${c.worker?.fullNameEn || "Worker"} (${c.contract.arrivalCity || "Gassim"})`,
-        query: c.client?.nationalId || c.contract.musanedContractNumber || c.contract.visaNumber,
-        sublabelAr: c.contract.musanedContractNumber
-          ? `عقد: ${c.contract.musanedContractNumber}`
-          : `هوية: ${c.client?.nationalId || ""}`,
+        query: c.contract.visaNumber || c.contract.musanedContractNumber || "",
+        sublabelAr: c.contract.visaNumber
+          ? `تأشيرة: ${c.contract.visaNumber}`
+          : `عقد: ${c.contract.musanedContractNumber}`,
       }));
     }
   } catch (error) {
@@ -559,16 +561,22 @@ export async function getQuickSearchSuggestionsAction(): Promise<
 
   return [
     {
-      labelAr: "مرحلة حجز الطيران (القصيم - ماريا)",
-      labelEn: "Flight Stage (Gassim Airport - Maria)",
-      query: "1084928172",
-      sublabelAr: "عقد: MSN-894211",
+      labelAr: "رقم التأشيرة (1300894211)",
+      labelEn: "Visa No. (1300894211)",
+      query: "1300894211",
+      sublabelAr: "تأشيرة مساند",
     },
     {
-      labelAr: "مرحلة الفحص والتأشيرة (الرياض - سيتي)",
-      labelEn: "Medical & Visa Stage (Riyadh - Siti)",
-      query: "1092837465",
-      sublabelAr: "عقد: MSN-783109",
+      labelAr: "عقد مساند (MSN-894211)",
+      labelEn: "Musaned Contract (MSN-894211)",
+      query: "MSN-894211",
+      sublabelAr: "عقد موثق",
+    },
+    {
+      labelAr: "تأشيرة ثانية (1300783109)",
+      labelEn: "Visa No. (1300783109)",
+      query: "1300783109",
+      sublabelAr: "تأشيرة الرياض",
     },
   ];
 }

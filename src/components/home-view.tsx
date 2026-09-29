@@ -88,14 +88,8 @@ export function HomeView() {
       <Navbar />
 
       <main className="flex-1 overflow-hidden">
-        {/* 2. Grand Hero Section with Smooth Scale & Soft Fade */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.75, ease: "easeOut" }}
-        >
-          <HomeHero />
-        </motion.div>
+        {/* 2. Grand Hero Section */}
+        <HomeHero />
 
         {/* 3. Official Platform Accreditations Strip (Fade Up) */}
         <motion.div
@@ -105,16 +99,6 @@ export function HomeView() {
           variants={fadeUpVariants}
         >
           <HomePartners />
-        </motion.div>
-
-        {/* 4. Comprehensive Recruitment Services (Modern Blur & Glass Reveal) */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-60px" }}
-          variants={blurRevealVariants}
-        >
-          <HomeServices />
         </motion.div>
 
         {/* 5. Domestic Labor Packages & Authorized Countries (Mobile Touch Carousel Slider) */}
@@ -137,7 +121,7 @@ export function HomeView() {
           <HomeCustomerService />
         </motion.div>
 
-        {/* 7. Unified Recruitment Knowledge & Journey Hub (Tabs: Steps, Requirements, FAQs) */}
+        {/* 6. Frequently Asked Questions (FAQ Accordion & Instant Search) */}
         <motion.div
           initial="hidden"
           whileInView="visible"
@@ -145,16 +129,6 @@ export function HomeView() {
           variants={fadeUpVariants}
         >
           <HomeJourneyHub />
-        </motion.div>
-
-        {/* 8. Google 4.9 Reviews & Testimonials (Perspective Zoom Reveal) */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-60px" }}
-          variants={zoomRevealVariants}
-        >
-          <HomeReviews />
         </motion.div>
 
         {/* 9. Direct Contact Form & Office HQ (Classic Smooth Fade Up) */}

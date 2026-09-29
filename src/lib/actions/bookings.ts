@@ -613,11 +613,12 @@ export async function submitPublicBookingAction(rawInput: CreateBookingPublicInp
 
     const input = parseResult.data;
     const cleanPhone = input.clientPhone;
-    const cleanId = input.clientIdNumber;
+    const cleanId = input.clientIdNumber?.trim() || null;
     const cleanName = input.clientName;
-    const visaNumber = input.visaNumber;
-    const hijriBirthDate = input.hijriBirthDate;
-    const secondaryPhone = input.secondaryPhone || null;
+    const visaNumber = input.visaNumber?.trim() || null;
+    const hijriBirthDate = input.hijriBirthDate?.trim() || null;
+    const secondaryPhone = input.secondaryPhone?.trim() || null;
+    const clientCity = input.clientCity?.trim() || null;
 
     // 1. Find or create client in DB
     let clientId: string;
@@ -625,10 +626,12 @@ export async function submitPublicBookingAction(rawInput: CreateBookingPublicInp
       .select({ id: clients.id })
       .from(clients)
       .where(
-        or(
-          eq(clients.nationalId, cleanId),
-          eq(clients.primaryPhone, cleanPhone)
-        )
+        cleanId
+          ? or(
+              eq(clients.nationalId, cleanId),
+              eq(clients.primaryPhone, cleanPhone)
+            )
+          : eq(clients.primaryPhone, cleanPhone)
       )
       .limit(1);
 
@@ -638,17 +641,19 @@ export async function submitPublicBookingAction(rawInput: CreateBookingPublicInp
         .update(clients)
         .set({
           fullName: cleanName,
+          ...(cleanId ? { nationalId: cleanId } : {}),
           ...(hijriBirthDate ? { hijriBirthDate } : {}),
           ...(secondaryPhone ? { secondaryPhone } : {}),
           updatedAt: new Date(),
         })
         .where(eq(clients.id, clientId));
     } else {
+      const generatedId = cleanId || `9${Math.floor(100000000 + Math.random() * 900000000)}`;
       const [newClient] = await db
         .insert(clients)
         .values({
           fullName: cleanName,
-          nationalId: cleanId,
+          nationalId: generatedId,
           primaryPhone: cleanPhone,
           secondaryPhone,
           hijriBirthDate,
@@ -688,8 +693,10 @@ export async function submitPublicBookingAction(rawInput: CreateBookingPublicInp
         status: "unassigned_new",
         visaNumber,
         notes: input.notes
-          ? `${input.notes.trim()}${input.clientCity ? ` (المدينة: ${input.clientCity})` : ""}`
-          : `طلب حجز إلكتروني مباشر - مدينة العميل: ${input.clientCity || "عنيزة"}`,
+          ? `${input.notes.trim()}${clientCity ? ` (المدينة: ${clientCity})` : ""}`
+          : clientCity
+            ? `طلب حجز إلكتروني مباشر - مدينة العميل: ${clientCity}`
+            : `طلب حجز إلكتروني مباشر`,
       })
       .returning({ id: bookingRequests.id, trackingCode: bookingRequests.trackingCode });
 

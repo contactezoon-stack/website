@@ -8,11 +8,7 @@ import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { TrackOrder } from "@/types/track";
 import { useTranslation } from "@/i18n/context";
-import {
-  getTrackOrderByQueryAction,
-  getInitialTrackOrderAction,
-  getQuickSearchSuggestionsAction,
-} from "@/lib/actions/track";
+import { getTrackOrderByQueryAction } from "@/lib/actions/track";
 import {
   Search,
   CheckCircle2,
@@ -51,46 +47,9 @@ export function TrackView() {
   const [selectedOrder, setSelectedOrder] = useState<TrackOrder | null>(null);
   const [searchError, setSearchError] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [suggestions, setSuggestions] = useState<
-    Array<{ labelAr: string; labelEn: string; query: string; sublabelAr: string }>
-  >([]);
   const [arrivalPhotoModalOpen, setArrivalPhotoModalOpen] = useState(false);
 
-  // 1. Load initial active contract and suggestions on mount
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadInitial() {
-      try {
-        const [initialRes, suggestionsRes] = await Promise.all([
-          getInitialTrackOrderAction(),
-          getQuickSearchSuggestionsAction(),
-        ]);
-
-        if (isMounted) {
-          if (initialRes?.data) {
-            setSelectedOrder(initialRes.data);
-            setQuery(initialRes.data.nationalId || initialRes.data.musanedContractNumber);
-          }
-          if (suggestionsRes && suggestionsRes.length > 0) {
-            setSuggestions(suggestionsRes);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to load initial track order:", err);
-      } finally {
-        if (isMounted) setInitialLoading(false);
-      }
-    }
-
-    loadInitial();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // 2. Search handler via Server Action
+  // 1. Search handler via Server Action
   const handleSearch = (searchVal?: string) => {
     const term = (searchVal !== undefined ? searchVal : query).trim();
     if (!term) return;
@@ -107,10 +66,19 @@ export function TrackView() {
     });
   };
 
-  const loadDemoOrder = (term: string) => {
-    setQuery(term);
-    handleSearch(term);
-  };
+  // 2. Check for URL search param on mount (e.g. /track?q=1300894211)
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlQuery =
+        params.get("q") || params.get("visa") || params.get("contract");
+      if (urlQuery && urlQuery.trim()) {
+        const clean = urlQuery.trim();
+        setQuery(clean);
+        handleSearch(clean);
+      }
+    }
+  }, []);
 
   return (
     <div
@@ -132,30 +100,34 @@ export function TrackView() {
               </Link>
               <span>/</span>
               <span className="text-white font-bold">
-                {locale === "en" ? "Order Tracking" : "تتبع الطلبات بالهوية ومساند"}
+                {locale === "en"
+                  ? "Order Tracking (Visa / Musaned)"
+                  : "تتبع الطلبات (رقم التأشيرة / عقد مساند)"}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-full">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {locale === "en" ? "Live Database Sync" : "مربوط بقاعدة البيانات الحية"}
+                {locale === "en"
+                  ? "Live Database Sync"
+                  : "مربوط بقاعدة البيانات الحية"}
               </span>
             </nav>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
               {locale === "en"
-                ? "Track Your Recruitment Application Status"
-                : "تتبع حالة طلب الاستقدام بالهوية الوطنية أو مساند"}
+                ? "Track Recruitment Status by Visa or Musaned Contract"
+                : "تتبع حالة طلب الاستقدام برقم التأشيرة أو عقد مساند"}
             </h1>
 
             <p className="mt-4 text-xs sm:text-base text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
               {locale === "en"
-                ? "Live digital tracking for all 5 official recruitment stages from Musaned contract, medical fitness, visa stamping until airport reception."
-                : "نظام رقمي فوري يتيح لك متابعة مراحل طلبك الـ 5 المعتمدة لحظة بلحظة: الفحص الطبي، إصدار الوكالة، ختم التأشيرة، وجدولة الاستقبال في المطار."}
+                ? "Live digital tracking for all 5 official recruitment stages using your Visa Number or Musaned Contract Number."
+                : "نظام رقمي فوري يتيح لك متابعة مراحل طلبك الـ 5 المعتمدة برقم التأشيرة أو رقم عقد مساند: الفحص الطبي، إصدار الوكالة، ختم التأشيرة، وجدولة الاستقبال في المطار."}
             </p>
 
             {/* Search Input Box */}
-            <div className="mt-8 max-w-2xl mx-auto bg-white rounded-3xl p-2.5 sm:p-3 shadow-2xl border border-white/20 flex flex-col sm:flex-row items-center gap-2">
+            <div className="mt-8 max-w-2xl mx-auto bg-white rounded-3xl p-2.5 sm:p-3 shadow-2xl flex flex-col sm:flex-row items-center gap-2">
               <div className="relative flex-1 w-full">
-                <Search className="w-5 h-5 text-slate-400 absolute top-1/2 -translate-y-1/2 rtl:right-4 rtl:left-auto ltr:left-4 ltr:right-auto" />
+                <Search className="w-5 h-5 text-slate-400 absolute top-1/2 -translate-y-1/2 rtl:right-4 rtl:left-auto ltr:left-4 ltr:right-auto pointer-events-none" />
                 <input
                   type="text"
                   value={query}
@@ -163,10 +135,11 @@ export function TrackView() {
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   placeholder={
                     locale === "en"
-                      ? "Enter 10-digit National ID or Musaned Contract (e.g. MSN-894211)..."
-                      : "أدخل رقم الهوية الوطنية (10 أرقام) أو رقم عقد مساند (مثال: MSN-894211)..."
+                      ? "Enter Visa Number or Musaned Contract (e.g. 1300894211 or MSN-894211)..."
+                      : "أدخل رقم التأشيرة أو رقم عقد مساند (مثال: 1300894211 أو MSN-894211)..."
                   }
-                  className="w-full rtl:pr-11 rtl:pl-4 ltr:pl-11 ltr:pr-4 py-3 bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-hidden"
+                  style={{ border: "none", outline: "none", boxShadow: "none" }}
+                  className="no-focus-ring w-full rtl:pr-11 rtl:pl-4 ltr:pl-11 ltr:pr-4 py-3 bg-transparent text-xs sm:text-sm font-bold text-slate-800 border-0 border-none outline-none shadow-none focus:outline-none focus:ring-0"
                 />
               </div>
 
@@ -179,67 +152,39 @@ export function TrackView() {
                 {isPending ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>{locale === "en" ? "Searching DB..." : "جاري الاستعلام..."}</span>
+                    <span>
+                      {locale === "en"
+                        ? "Searching DB..."
+                        : "جاري الاستعلام..."}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Search className="w-4 h-4" />
-                    <span>{locale === "en" ? "Query Status" : "استعلام فوري"}</span>
+                    <span>
+                      {locale === "en" ? "Query Status" : "استعلام فوري"}
+                    </span>
                   </>
                 )}
               </button>
-            </div>
-
-            {/* Fast Demo Query Pills */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-white/90">
-              <span className="text-[11px] text-white/70">
-                {locale === "en" ? "Quick Search Samples:" : "نماذج استعلام سريعة من قاعدة البيانات:"}
-              </span>
-
-              {suggestions.length > 0 ? (
-                suggestions.map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => loadDemoOrder(item.query)}
-                    className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer flex items-center gap-1.5"
-                  >
-                    <span>{locale === "en" ? item.labelEn : item.labelAr}</span>
-                    <span className="text-white/60 font-mono text-[10px]">({item.query})</span>
-                  </button>
-                ))
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => loadDemoOrder("1087452190")}
-                    className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer"
-                  >
-                    {locale === "en" ? "Gassim Arrival (1087452190)" : "مطار القصيم (الهوية: 1087452190)"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => loadDemoOrder("MSN-894211")}
-                    className="bg-white/15 hover:bg-white/25 border border-white/20 px-3 py-1 rounded-full text-[11px] font-bold text-white transition-all cursor-pointer"
-                  >
-                    {locale === "en" ? "Musaned (MSN-894211)" : "عقد مساند (MSN-894211)"}
-                  </button>
-                </>
-              )}
             </div>
           </div>
         </section>
 
         {/* 2. Order Tracking Results */}
         <section className="py-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          {initialLoading || isPending ? (
+          {isPending ? (
             <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-16 text-center">
               <Loader2 className="w-10 h-10 text-[#207281] animate-spin mx-auto mb-4" />
               <h3 className="text-lg font-bold text-[#0a2c3d]">
-                {locale === "en" ? "Querying Live Contract Operations..." : "جاري استرجاع بيانات العقد ومراحل التشغيل..."}
+                {locale === "en"
+                  ? "Querying Live Contract Operations..."
+                  : "جاري استرجاع بيانات العقد ومراحل التشغيل..."}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                {locale === "en" ? "Connecting to Neon PostgreSQL" : "مزامنة لحظية مباشرة مع قاعدة البيانات"}
+                {locale === "en"
+                  ? "Connecting to Neon PostgreSQL"
+                  : "مزامنة لحظية مباشرة مع قاعدة البيانات"}
               </p>
             </div>
           ) : selectedOrder ? (
@@ -257,10 +202,14 @@ export function TrackView() {
                       <div>
                         <div className="flex items-center gap-2 mb-1">
                           <span className="bg-slate-900 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                            {locale === "en" ? "Urgent Official Alert" : "تنبيه رسمي مباشر"}
+                            {locale === "en"
+                              ? "Urgent Official Alert"
+                              : "تنبيه رسمي مباشر"}
                           </span>
                           <span className="text-xs font-bold text-slate-900/80 font-mono">
-                            {locale === "en" ? "Scheduled Reception" : "تمت جدولة الاستقبال في المطار"}
+                            {locale === "en"
+                              ? "Scheduled Reception"
+                              : "تمت جدولة الاستقبال في المطار"}
                           </span>
                         </div>
                         <h3 className="text-lg sm:text-xl font-black text-slate-950">
@@ -286,7 +235,11 @@ export function TrackView() {
                         className="flex-1 md:flex-initial px-4 py-2.5 bg-slate-950 hover:bg-slate-900 text-amber-300 rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-transform hover:scale-105"
                       >
                         <MessageCircle className="w-4 h-4 fill-amber-300 text-amber-300" />
-                        <span>{locale === "en" ? "Coordinate Reception" : "تنسيق الاستقبال (واتساب)"}</span>
+                        <span>
+                          {locale === "en"
+                            ? "Coordinate Reception"
+                            : "تنسيق الاستقبال (واتساب)"}
+                        </span>
                       </a>
                     </div>
                   </div>
@@ -301,14 +254,28 @@ export function TrackView() {
                   {/* Client & Contract Info */}
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                      {selectedOrder.visaNumber && (
+                        <span className="text-xs font-mono font-bold text-amber-900 bg-amber-50 px-3 py-1 rounded-xl border border-amber-300 flex items-center gap-1.5">
+                          <span>
+                            {locale === "en" ? "Visa No:" : "رقم التأشيرة:"}
+                          </span>
+                          <span className="font-extrabold">
+                            {selectedOrder.visaNumber}
+                          </span>
+                        </span>
+                      )}
                       <span className="text-xs font-mono font-bold text-[#207281] bg-[#f0f8f9] px-3 py-1 rounded-xl border border-[#207281]/20">
-                        {locale === "en" ? "Contract:" : "عقد مساند:"}{" "}
+                        {locale === "en" ? "Musaned Contract:" : "عقد مساند:"}{" "}
                         {selectedOrder.musanedContractNumber}
                       </span>
                       {selectedOrder.isLiveDatabase && (
                         <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200 flex items-center gap-1.5">
                           <Database className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>{locale === "en" ? "Neon DB Live" : "سجل موثق في قاعدة البيانات"}</span>
+                          <span>
+                            {locale === "en"
+                              ? "Neon DB Live"
+                              : "سجل موثق في قاعدة البيانات"}
+                          </span>
                         </span>
                       )}
                       <span className="text-xs font-bold text-teal-800 bg-teal-50 px-3 py-1 rounded-xl border border-teal-200">
@@ -321,14 +288,31 @@ export function TrackView() {
                         ? selectedOrder.clientNameEn
                         : selectedOrder.clientNameAr}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-1">
-                      {locale === "en" ? "National ID:" : "الهوية الوطنية:"}{" "}
-                      <span className="font-mono font-bold text-slate-700">
-                        {selectedOrder.nationalId.slice(0, 3)}****
-                        {selectedOrder.nationalId.slice(-3)}
-                      </span>{" "}
-                      • {locale === "en" ? "Contract Date:" : "تاريخ التعاقد:"}{" "}
-                      <span className="font-bold">{selectedOrder.contractDate}</span>
+                    <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-2">
+                      {selectedOrder.visaNumber && (
+                        <>
+                          <span>
+                            {locale === "en" ? "Visa:" : "رقم التأشيرة:"}{" "}
+                            <span className="font-mono font-bold text-slate-700">
+                              {selectedOrder.visaNumber}
+                            </span>
+                          </span>
+                          <span>•</span>
+                        </>
+                      )}
+                      <span>
+                        {locale === "en" ? "Musaned Contract:" : "عقد مساند:"}{" "}
+                        <span className="font-mono font-bold text-slate-700">
+                          {selectedOrder.musanedContractNumber}
+                        </span>
+                      </span>
+                      <span>•</span>
+                      <span>
+                        {locale === "en" ? "Contract Date:" : "تاريخ التعاقد:"}{" "}
+                        <span className="font-bold">
+                          {selectedOrder.contractDate}
+                        </span>
+                      </span>
                     </p>
                   </div>
 
@@ -349,8 +333,8 @@ export function TrackView() {
                             ? "Arrived / Today"
                             : "وصلت / اليوم"
                           : locale === "en"
-                          ? `~${selectedOrder.daysRemaining} Days`
-                          : `حوالي ${selectedOrder.daysRemaining} أيام`}
+                            ? `~${selectedOrder.daysRemaining} Days`
+                            : `حوالي ${selectedOrder.daysRemaining} أيام`}
                       </div>
                       <span className="text-[11px] text-slate-500 block font-medium">
                         {locale === "en"
@@ -371,7 +355,9 @@ export function TrackView() {
                         : "لوحة الاستعلام الفوري عن الأسئلة الجوهرية للطلب"}
                     </span>
                     <span className="text-[11px] text-slate-400">
-                      {locale === "en" ? "Updated directly from Operations" : "محدثة لحظياً وفق سجلات العمليات"}
+                      {locale === "en"
+                        ? "Updated directly from Operations"
+                        : "محدثة لحظياً وفق سجلات العمليات"}
                     </span>
                   </div>
 
@@ -381,7 +367,9 @@ export function TrackView() {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
                           <Stethoscope className="w-4 h-4 text-[#207281]" />
-                          {locale === "en" ? "1. Medical Check?" : "1. الفحص الطبي"}
+                          {locale === "en"
+                            ? "1. Medical Check?"
+                            : "1. الفحص الطبي"}
                         </span>
                         {selectedOrder.isMedicalFit ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
@@ -405,10 +393,13 @@ export function TrackView() {
                           ? selectedOrder.isMedicalFit
                             ? "Passed Wafid Medical Examination"
                             : "Medical Examination In Progress"
-                          : selectedOrder.medicalStatusAr || "لائق طبياً 100% معتمد عبر Wafid"}
+                          : selectedOrder.medicalStatusAr ||
+                            "لائق طبياً 100% معتمد عبر Wafid"}
                       </p>
                       <span className="text-[10px] text-slate-400 mt-1 block">
-                        {locale === "en" ? "Wafid Ministry Clearance" : "معتمد من منصة وافد الصحية"}
+                        {locale === "en"
+                          ? "Wafid Ministry Clearance"
+                          : "معتمد من منصة وافد الصحية"}
                       </span>
                     </div>
 
@@ -417,7 +408,9 @@ export function TrackView() {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
                           <ShieldCheck className="w-4 h-4 text-[#207281]" />
-                          {locale === "en" ? "2. Agency Wekala?" : "2. الوكالة والتفويض"}
+                          {locale === "en"
+                            ? "2. Agency Wekala?"
+                            : "2. الوكالة والتفويض"}
                         </span>
                         {selectedOrder.isWekalaIssued ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
@@ -436,10 +429,13 @@ export function TrackView() {
                           ? selectedOrder.isWekalaIssued
                             ? `Electronic Wekala Done ${selectedOrder.wekalaNumber ? `(#${selectedOrder.wekalaNumber})` : ""}`
                             : "Awaiting Agency Wekala Issuance"
-                          : selectedOrder.wekalaStatusAr || "تم إصدار الوكالة الخارجية وتفويض المكتب"}
+                          : selectedOrder.wekalaStatusAr ||
+                            "تم إصدار الوكالة الخارجية وتفويض المكتب"}
                       </p>
                       <span className="text-[10px] text-slate-400 mt-1 block">
-                        {locale === "en" ? "Authorized Sender Agency" : "مكتب الإرسال المعتمد في بلد الاستقدام"}
+                        {locale === "en"
+                          ? "Authorized Sender Agency"
+                          : "مكتب الإرسال المعتمد في بلد الاستقدام"}
                       </span>
                     </div>
 
@@ -448,7 +444,9 @@ export function TrackView() {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
                           <FileBadge className="w-4 h-4 text-[#207281]" />
-                          {locale === "en" ? "3. Visa Stamping?" : "3. ختم التأشيرة"}
+                          {locale === "en"
+                            ? "3. Visa Stamping?"
+                            : "3. ختم التأشيرة"}
                         </span>
                         {selectedOrder.isVisaStamped ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
@@ -467,10 +465,13 @@ export function TrackView() {
                           ? selectedOrder.isVisaStamped
                             ? "Visa Successfully Stamped at Saudi Embassy"
                             : "Passport Submitted for Visa Stamping"
-                          : selectedOrder.visaStampingStatusAr || "تم ختم التأشيرة بالسفارة السعودية بنجاح"}
+                          : selectedOrder.visaStampingStatusAr ||
+                            "تم ختم التأشيرة بالسفارة السعودية بنجاح"}
                       </p>
                       <span className="text-[10px] text-slate-400 mt-1 block">
-                        {locale === "en" ? "Official Consulate Endorsement" : "قنصلية المملكة في بلد الاستقدام"}
+                        {locale === "en"
+                          ? "Official Consulate Endorsement"
+                          : "قنصلية المملكة في بلد الاستقدام"}
                       </span>
                     </div>
 
@@ -479,7 +480,9 @@ export function TrackView() {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
                           <Plane className="w-4 h-4 text-[#207281]" />
-                          {locale === "en" ? "4. Flight & Airport" : "4. رحلة الطيران ومطار الوصول"}
+                          {locale === "en"
+                            ? "4. Flight & Airport"
+                            : "4. رحلة الطيران ومطار الوصول"}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-full">
                           {selectedOrder.arrivalTime || "مجدولة"}
@@ -496,8 +499,8 @@ export function TrackView() {
                             ? `Flight: ${selectedOrder.travelDate}`
                             : `تاريخ الرحلة: ${selectedOrder.travelDate}`
                           : locale === "en"
-                          ? "Itinerary Confirmed"
-                          : "خط السير والتذكرة مؤكدة"}
+                            ? "Itinerary Confirmed"
+                            : "خط السير والتذكرة مؤكدة"}
                       </span>
                     </div>
                   </div>
@@ -549,7 +552,9 @@ export function TrackView() {
                       className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-[#207281] hover:text-[#207281] text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span>{locale === "en" ? "Arrival Photo" : "صورة الوصول"}</span>
+                      <span>
+                        {locale === "en" ? "Arrival Photo" : "صورة الوصول"}
+                      </span>
                     </button>
                   </div>
 
@@ -566,7 +571,10 @@ export function TrackView() {
                           ? selectedOrder.advisorNameEn
                           : selectedOrder.advisorNameAr}
                       </h4>
-                      <div className="font-mono text-xs text-slate-500 font-bold mt-0.5" dir="ltr">
+                      <div
+                        className="font-mono text-xs text-slate-500 font-bold mt-0.5"
+                        dir="ltr"
+                      >
                         {selectedOrder.advisorPhone}
                       </div>
                     </div>
@@ -579,7 +587,9 @@ export function TrackView() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-10 h-10 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white flex items-center justify-center transition-transform hover:scale-105"
-                        title={locale === "en" ? "Chat on WhatsApp" : "محادثة واتساب"}
+                        title={
+                          locale === "en" ? "Chat on WhatsApp" : "محادثة واتساب"
+                        }
                       >
                         <MessageCircle className="w-5 h-5 fill-white" />
                       </a>
@@ -599,13 +609,16 @@ export function TrackView() {
                   <div className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-[#207281] shrink-0" />
                     <span>
-                      {locale === "en" ? "Destination Airport:" : "مطار الوصول المحدد:"}{" "}
+                      {locale === "en"
+                        ? "Destination Airport:"
+                        : "مطار الوصول المحدد:"}{" "}
                       <strong className="text-[#0a2c3d]">
                         {locale === "en"
                           ? selectedOrder.arrivalAirportEn
                           : selectedOrder.arrivalAirportAr}
                       </strong>
-                      {selectedOrder.flightNumber && ` (${selectedOrder.flightNumber})`}
+                      {selectedOrder.flightNumber &&
+                        ` (${selectedOrder.flightNumber})`}
                     </span>
                   </div>
 
@@ -646,8 +659,8 @@ export function TrackView() {
                             isCompleted
                               ? "bg-emerald-500 text-white shadow-xs"
                               : isCurrent
-                              ? "bg-[#207281] text-white ring-4 ring-[#207281]/20 shadow-md"
-                              : "bg-slate-100 text-slate-400 border border-slate-300"
+                                ? "bg-[#207281] text-white ring-4 ring-[#207281]/20 shadow-md"
+                                : "bg-slate-100 text-slate-400 border border-slate-300"
                           }`}
                         >
                           {isCompleted ? (
@@ -663,8 +676,8 @@ export function TrackView() {
                             isCurrent
                               ? "bg-[#f0f8f9] border-[#207281]/40 shadow-xs"
                               : isCompleted
-                              ? "bg-white border-slate-200/90"
-                              : "bg-slate-50/60 border-slate-200/60 opacity-80"
+                                ? "bg-white border-slate-200/90"
+                                : "bg-slate-50/60 border-slate-200/60 opacity-80"
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -673,8 +686,8 @@ export function TrackView() {
                                 isCurrent
                                   ? "text-[#207281]"
                                   : isCompleted
-                                  ? "text-[#0a2c3d]"
-                                  : "text-slate-500"
+                                    ? "text-[#0a2c3d]"
+                                    : "text-slate-500"
                               }`}
                             >
                               {locale === "en" ? step.titleEn : step.titleAr}
@@ -691,8 +704,8 @@ export function TrackView() {
                                   isCompleted
                                     ? "bg-emerald-100 text-emerald-800"
                                     : isCurrent
-                                    ? "bg-[#207281] text-white"
-                                    : "bg-slate-200 text-slate-600"
+                                      ? "bg-[#207281] text-white"
+                                      : "bg-slate-200 text-slate-600"
                                 }`}
                               >
                                 {isCompleted
@@ -700,12 +713,12 @@ export function TrackView() {
                                     ? "Completed"
                                     : "مكتملة بنجاح"
                                   : isCurrent
-                                  ? locale === "en"
-                                    ? "In Progress Now"
-                                    : "المرحلة الحالية"
-                                  : locale === "en"
-                                  ? "Upcoming"
-                                  : "مرحلة قادمة"}
+                                    ? locale === "en"
+                                      ? "In Progress Now"
+                                      : "المرحلة الحالية"
+                                    : locale === "en"
+                                      ? "Upcoming"
+                                      : "مرحلة قادمة"}
                               </span>
                             </div>
                           </div>
@@ -742,21 +755,74 @@ export function TrackView() {
                   ? "No Active Order Found in Database"
                   : "لم يتم العثور على عقد بهذا الرقم في قاعدة البيانات"}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-500 mt-2 mb-6 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
                 {locale === "en"
-                  ? "Please verify the 10-digit National ID or Musaned Contract Number and try again, or test with our quick demo buttons above."
-                  : "يرجى التأكد من كتابة رقم الهوية الوطنية (10 أرقام) أو رقم عقد مساند بشكل صحيح، أو تجربة أحد النماذج السريعة بالأعلى."}
+                  ? "Please verify the Visa Number or Musaned Contract Number and try again."
+                  : "يرجى التأكد من كتابة رقم التأشيرة أو رقم عقد مساند بشكل صحيح والمحاولة مرة أخرى."}
               </p>
-              <button
-                type="button"
-                onClick={() => loadDemoOrder("1087452190")}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#207281] hover:bg-[#185864] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>{locale === "en" ? "Load Sample Active Order" : "عرض نموذج طلب نشط بقاعدة البيانات"}</span>
-              </button>
             </div>
-          ) : null}
+          ) : (
+            /* Pre-search Guidance State */
+            <div className="bg-white rounded-3xl border border-[#e8edf0] shadow-sm p-8 sm:p-12 text-center max-w-3xl mx-auto">
+              <div className="w-16 h-16 rounded-2xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center mx-auto mb-5 border border-[#207281]/20">
+                <ShieldCheck className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-[#0a2c3d]">
+                {locale === "en"
+                  ? "Track Your Recruitment Journey in Real Time"
+                  : "تتبع مسار طلبك ومراحل الاستقدام خطوة بخطوة"}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 mt-2 max-w-xl mx-auto leading-relaxed">
+                {locale === "en"
+                  ? "Enter your Visa Number or Musaned Contract Number above to view live progress from medical fitness to airport arrival."
+                  : "يرجى إدخال رقم التأشيرة أو رقم عقد مساند في مربع البحث أعلاه لمتابعة التحديثات المباشرة لمراحل استقدام العاملة حتى موعد الوصول والاستلام."}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-8 border-t border-slate-100 text-start">
+                <div className="bg-[#f8fafb] p-4 rounded-2xl border border-slate-200/70">
+                  <div className="w-8 h-8 rounded-xl bg-teal-100 text-[#207281] flex items-center justify-center font-bold text-xs mb-3">
+                    1
+                  </div>
+                  <h4 className="text-xs font-black text-[#0a2c3d]">
+                    {locale === "en" ? "Enter Number" : "أدخل الرقم"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-1 leading-normal">
+                    {locale === "en"
+                      ? "Visa number or Musaned contract code"
+                      : "رقم التأشيرة الصادرة أو رقم عقد مساند"}
+                  </p>
+                </div>
+
+                <div className="bg-[#f8fafb] p-4 rounded-2xl border border-slate-200/70">
+                  <div className="w-8 h-8 rounded-xl bg-teal-100 text-[#207281] flex items-center justify-center font-bold text-xs mb-3">
+                    2
+                  </div>
+                  <h4 className="text-xs font-black text-[#0a2c3d]">
+                    {locale === "en" ? "Live Query" : "استعلام فوري"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-1 leading-normal">
+                    {locale === "en"
+                      ? "Instant live sync with recruitment database"
+                      : "مزامنة مباشرة مع سجلات ومراحل التشغيل"}
+                  </p>
+                </div>
+
+                <div className="bg-[#f8fafb] p-4 rounded-2xl border border-slate-200/70">
+                  <div className="w-8 h-8 rounded-xl bg-teal-100 text-[#207281] flex items-center justify-center font-bold text-xs mb-3">
+                    3
+                  </div>
+                  <h4 className="text-xs font-black text-[#0a2c3d]">
+                    {locale === "en" ? "Full Tracking" : "تتبع المراحل الخمس"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-1 leading-normal">
+                    {locale === "en"
+                      ? "From medical check to airport reception"
+                      : "الفحص، الوكالة، التأشيرة، وجدولة المطار"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* 3. Assistance & Inquiry Highway */}
@@ -781,7 +847,11 @@ export function TrackView() {
                 className="px-6 py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-black shadow-md flex items-center gap-2 transition-transform hover:scale-105"
               >
                 <MessageCircle className="w-4 h-4 fill-white" />
-                <span>{locale === "en" ? "Chat via WhatsApp" : "تواصل مع المتابعة عبر واتساب"}</span>
+                <span>
+                  {locale === "en"
+                    ? "Chat via WhatsApp"
+                    : "تواصل مع المتابعة عبر واتساب"}
+                </span>
               </a>
 
               <a
@@ -789,7 +859,11 @@ export function TrackView() {
                 className="px-6 py-3.5 rounded-2xl bg-[#0a2c3d] hover:bg-[#207281] text-white text-xs font-black shadow-md flex items-center gap-2 transition-transform hover:scale-105"
               >
                 <Phone className="w-4 h-4" />
-                <span>{locale === "en" ? "Call Unified Line: 0163637171" : "اتصال بالهاتف الموحد: 0163637171"}</span>
+                <span>
+                  {locale === "en"
+                    ? "Call Unified Line: 0163637171"
+                    : "اتصال بالهاتف الموحد: 0163637171"}
+                </span>
               </a>
             </div>
           </div>
@@ -811,7 +885,9 @@ export function TrackView() {
                 <span className="text-lg">{selectedOrder.workerFlag}</span>
                 <div>
                   <h4 className="font-extrabold text-sm">
-                    {locale === "en" ? selectedOrder.workerNameEn : selectedOrder.workerNameAr}
+                    {locale === "en"
+                      ? selectedOrder.workerNameEn
+                      : selectedOrder.workerNameAr}
                   </h4>
                   <span className="text-[11px] text-white/80 font-mono">
                     {selectedOrder.workerReferenceCode}
@@ -829,7 +905,9 @@ export function TrackView() {
 
             <div className="relative w-full h-96 bg-slate-900">
               <Image
-                src={selectedOrder.standingPhotoUrl || selectedOrder.workerPhotoUrl}
+                src={
+                  selectedOrder.standingPhotoUrl || selectedOrder.workerPhotoUrl
+                }
                 alt={selectedOrder.workerNameAr}
                 fill
                 className="object-contain"
@@ -839,7 +917,9 @@ export function TrackView() {
             <div className="p-4 bg-[#f8fafb] border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
               <div>
                 <span className="font-bold text-[#0a2c3d]">
-                  {locale === "en" ? selectedOrder.professionEn : selectedOrder.professionAr}
+                  {locale === "en"
+                    ? selectedOrder.professionEn
+                    : selectedOrder.professionAr}
                 </span>
                 <span className="block text-[11px] text-slate-400">
                   {selectedOrder.arrivalAirportAr}

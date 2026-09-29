@@ -25,6 +25,7 @@ import {
   ArrowLeft,
   ArrowRight,
 } from "lucide-react";
+import { HomeReviews } from "./home-reviews";
 
 export function ContactView() {
   const { t, locale, direction } = useTranslation();
@@ -46,8 +47,6 @@ export function ContactView() {
     e.preventDefault();
     setSubmitted(true);
   };
-
-
 
   const FAQS = [
     {
@@ -273,7 +272,10 @@ export function ContactView() {
             </div>
           </div>
         </section>
-
+        {/* 8. Google 4.9 Reviews & Testimonials (Perspective Zoom Reveal) */}
+        <div>
+          <HomeReviews />
+        </div>
         {/* 4. Split Section: Smart Inquiry Form + HQ Details & Google Maps */}
         <section className="py-16 sm:py-24 bg-white border-b border-[#e8edf0]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

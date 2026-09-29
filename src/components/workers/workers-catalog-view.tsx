@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/navbar";
@@ -49,6 +49,10 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(9);
   const [bookingWorker, setBookingWorker] = useState<WorkerCV | null>(null);
+
+  const handleReserve = useCallback((worker: WorkerCV) => {
+    setBookingWorker(worker);
+  }, []);
 
   const initialFilters: WorkerFilterState = {
     searchQuery: "",
@@ -554,7 +558,7 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
                         key={worker.id}
                         worker={worker}
                         viewMode={filters.viewMode}
-                        onReserve={(w) => setBookingWorker(w)}
+                        onReserve={handleReserve}
                       />
                     ))}
                   </div>

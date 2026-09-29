@@ -205,12 +205,21 @@ html[lang="en"] span {
 }
 
 /* Input focus matching kfr.sa style.css (border: 1px solid rgb(56, 157, 168) !important) */
-input:focus,
-select:focus,
-textarea:focus {
+input:not(.no-focus-ring):focus,
+select:not(.no-focus-ring):focus,
+textarea:not(.no-focus-ring):focus {
   border-color: var(--primary) !important;
   outline: none !important;
   box-shadow: 0 0 0 1px var(--primary) !important;
+}
+
+input.no-focus-ring,
+input.no-focus-ring:focus,
+input.no-focus-ring:focus-visible {
+  border: none !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 /* Strict overlay shadows only */
@@ -251,4 +260,57 @@ button, a, input, select, textarea {
   display: flex;
   width: max-content;
   animation: partnersMarquee 28s linear infinite;
+}
+
+/* ============================================================== */
+/* PERFECT SINGLE-PAGE A4 OFFICIAL CV PRINT RULES                 */
+/* ============================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm 5mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* When printing the CV sheet, hide all site chrome */
+  body:has(#official-cv-sheet-print) header,
+  body:has(#official-cv-sheet-print) nav,
+  body:has(#official-cv-sheet-print) footer,
+  body:has(#official-cv-sheet-print) .floating-contact,
+  .no-print,
+  .print\:hidden,
+  [data-no-print="true"] {
+    display: none !important;
+  }
+
+  /* Force side-by-side flex layout on CV sheet container */
+  #official-cv-sheet-print {
+    display: flex !important;
+    flex-direction: row !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 285mm !important;
+    min-height: 0 !important;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
 }
