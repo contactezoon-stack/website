@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import {
   Calendar,
@@ -13,10 +13,17 @@ import {
   MessageSquare,
   Edit3,
   Trash2,
+  UserCheck,
+  UserCog,
+  RefreshCw,
+  Building2,
+  Globe,
+  PlaneLanding,
 } from "lucide-react";
 import { RecruitmentContractItem, updateContractStatusAction } from "@/lib/actions/operations";
 import {
   StatusSelectDropdown,
+  StatusItemConfig,
   WAFID_STATUS_CONFIG,
   TRAINING_STATUS_CONFIG,
   WEKALA_STATUS_CONFIG,
@@ -24,6 +31,7 @@ import {
   AIRPORT_OPTIONS,
 } from "./custom-dropdowns";
 import { getContractDuration, generateContractWhatsAppUrl } from "./operations-utils";
+import { InlineClientEditor } from "./inline-client-editor";
 
 interface OperationsTableViewProps {
   contracts: RecruitmentContractItem[];
@@ -32,19 +40,53 @@ interface OperationsTableViewProps {
     contractId: string,
     partial: Parameters<typeof updateContractStatusAction>[1]
   ) => void;
+  onUpdateClientDetails?: (
+    contractId: string,
+    clientId: string,
+    data: {
+      fullName: string;
+      nationalId: string;
+      primaryPhone: string;
+      secondaryPhone?: string | null;
+      hijriBirthDate?: string | null;
+      visaNumber: string;
+      arrivalCity?: string | null;
+    }
+  ) => Promise<{ success: boolean; error?: string }>;
   onOpenEdit: (c: RecruitmentContractItem) => void;
   onDeleteContract: (c: RecruitmentContractItem) => void;
   currentUserRole: string;
+  airportOptions?: StatusItemConfig[];
+  onEditWorker?: (worker: {
+    id: string;
+    fullNameEn: string;
+    fullNameAr?: string | null;
+    passportNumber: string;
+    personalPhotoUrl: string;
+  }) => void;
+  onReassignWorker?: (c: RecruitmentContractItem) => void;
+  unreadContractIds?: Set<string>;
+  onMarkAsRead?: (contractId: string) => void;
+  onConfirmArrival?: (c: RecruitmentContractItem) => void;
 }
 
 export function OperationsTableView({
   contracts,
   inlineSavingId,
   onInlineUpdate,
+  onUpdateClientDetails,
   onOpenEdit,
   onDeleteContract,
   currentUserRole,
+  airportOptions,
+  onEditWorker,
+  onReassignWorker,
+  unreadContractIds,
+  onMarkAsRead,
+  onConfirmArrival,
 }: OperationsTableViewProps) {
+  const [editingClientContractId, setEditingClientContractId] = useState<string | null>(null);
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-right text-xs border-collapse">
@@ -63,12 +105,34 @@ export function OperationsTableView({
           {contracts.map((c) => {
             const dur = getContractDuration(c.contractDate);
             const whatsappUrl = generateContractWhatsAppUrl(c);
+            const isUnread = Boolean(unreadContractIds?.has(c.id));
 
             return (
-              <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+              <tr
+                key={c.id}
+                onClick={() => onMarkAsRead?.(c.id)}
+                className={`transition-colors ${
+                  isUnread
+                    ? "bg-rose-50/20 hover:bg-rose-50/30"
+                    : "hover:bg-slate-50/70"
+                }`}
+              >
                 {/* 1. Contract Serial & 90-Day Duration */}
                 <td className="py-4 px-4 text-center align-top whitespace-nowrap">
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono font-bold text-xs">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono font-bold text-xs relative">
+                    <span
+                      title={isUnread ? "إجراء جديد غير مقروء - اضغط للتحويل إلى مقروء (أخضر)" : "تم الاطلاع والمراجعة (مقروء)"}
+                      className="absolute -top-1 -right-1 flex h-2.5 w-2.5 pointer-events-none"
+                    >
+                      {isUnread ? (
+                        <>
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600 shadow-2xs border border-white"></span>
+                        </>
+                      ) : (
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-2xs border border-white"></span>
+                      )}
+                    </span>
                     <span>#{c.serialNumber}</span>
                   </div>
                   <div className="mt-2">
@@ -110,104 +174,153 @@ export function OperationsTableView({
                     <Calendar className="w-3 h-3 text-slate-400" />
                     <span>{c.contractDate}</span>
                   </div>
+
+                  {/* اسم المكتب وجنسيته التابعة لها العاملة */}
+                  <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-col items-center gap-1">
+                    <div
+                      className="text-[11px] font-bold text-slate-800 flex items-center gap-1 max-w-[150px] truncate"
+                      title={c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي معتمد"}
+                    >
+                      <Building2 className="w-3 h-3 text-[#207281] shrink-0" />
+                      <span className="truncate">
+                        {c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي معتمد"}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50/70 text-[#207281] text-[10px] font-bold border border-teal-200/70 shadow-2xs">
+                      <Globe className="w-2.5 h-2.5 text-teal-600" />
+                      <span>{c.agency?.country || c.worker.nationalityAr || c.worker.nationality}</span>
+                    </span>
+                  </div>
                 </td>
 
                 {/* 2. Client & Visa Details */}
                 <td className="py-4 px-4 align-top">
-                  <div className="font-black text-slate-900 text-sm">
-                    {c.client.fullName}
-                  </div>
-                  <div className="text-xs text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="font-bold text-slate-700">
-                      هوية: {c.client.nationalId}
-                    </span>
-                    {c.client.hijriBirthDate && (
-                      <>
-                        <span className="text-slate-300">•</span>
-                        <span className="font-sans text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
-                          هـ: {c.client.hijriBirthDate}
+                  {editingClientContractId === c.id && onUpdateClientDetails ? (
+                    <InlineClientEditor
+                      contract={c}
+                      onSave={onUpdateClientDetails}
+                      onCancel={() => setEditingClientContractId(null)}
+                    />
+                  ) : (
+                    <>
+                      <div className="font-black text-slate-900 text-sm">
+                        {c.client.fullName}
+                      </div>
+                      <div className="text-xs text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="font-bold text-slate-700">
+                          هوية: {c.client.nationalId}
                         </span>
-                      </>
-                    )}
-                  </div>
-                  <div className="text-xs text-slate-700 flex flex-wrap items-center gap-2 mt-1.5">
-                    <span className="font-mono font-bold text-[#207281] bg-[#207281]/10 px-2 py-0.5 rounded-md">
-                      تأشيرة: #{c.visaNumber}
-                    </span>
-                    {c.arrivalCity && (
-                      <span className="text-[11px] text-slate-500 font-medium">
-                        {c.arrivalCity}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-mono mt-1.5 flex items-center gap-1.5">
-                    <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
-                    <span className="font-bold text-slate-800">
-                      {c.client.primaryPhone}
-                    </span>
-                    {c.client.secondaryPhone && (
-                      <span className="text-slate-400">
-                        / {c.client.secondaryPhone}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
-                    <User className="w-3 h-3 text-slate-400" />
-                    <span>
-                      المسؤول: {c.assignedEmployee?.name || "—"}
-                    </span>
-                  </div>
+                        {c.client.hijriBirthDate && (
+                          <>
+                            <span className="text-slate-300">•</span>
+                            <span className="font-sans text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+                              هـ: {c.client.hijriBirthDate}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-700 flex flex-wrap items-center gap-2 mt-1.5">
+                        <span className="font-mono font-bold text-[#207281] bg-[#207281]/10 px-2 py-0.5 rounded-md">
+                          تأشيرة: #{c.visaNumber}
+                        </span>
+                        {c.arrivalCity && (
+                          <span className="text-[11px] text-slate-500 font-medium">
+                            {c.arrivalCity}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-mono mt-1.5 flex items-center gap-1.5">
+                        <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                        <span className="font-bold text-slate-800">
+                          {c.client.primaryPhone}
+                        </span>
+                        {c.client.secondaryPhone && (
+                          <span className="text-slate-400">
+                            / {c.client.secondaryPhone}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
+                        <User className="w-3 h-3 text-slate-400" />
+                        <span>
+                          المسؤول: {c.assignedEmployee?.name || "—"}
+                        </span>
+                      </div>
+
+                      {/* Button to edit all client details inline */}
+                      <div className="mt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditingClientContractId(c.id)}
+                          className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
+                          title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
+                        >
+                          <UserCog className="w-3 h-3 text-teal-700" />
+                          <span>تغيير بيانات العميل</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </td>
 
                 {/* 3. Worker & Foreign Agency */}
                 <td className="py-4 px-4 align-top">
-                  <div className="flex items-start gap-3">
-                    <div className="relative w-11 h-13 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs">
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={
+                        c.worker.generatedCvPdfUrl ||
+                        `/cv/${c.worker.referenceCode}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative w-11 h-13 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs group cursor-pointer block"
+                      title="معاينة السيرة الذاتية (CV)"
+                    >
                       <Image
                         src={c.worker.personalPhotoUrl}
-                        alt={c.worker.fullNameAr || c.worker.fullNameEn}
+                        alt={c.worker.fullNameEn}
                         fill
-                        className="object-cover"
+                        className="object-cover group-hover:scale-105 transition-transform"
                         unoptimized
                       />
-                    </div>
-                    <div>
-                      <div className="font-black text-slate-900 text-xs">
-                        {c.worker.fullNameAr || c.worker.fullNameEn}
-                      </div>
-                      <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                    </a>
+                    <div className="min-w-0">
+                      <div
+                        className="font-black text-slate-900 text-xs truncate max-w-[200px]"
+                        title={c.worker.fullNameEn}
+                      >
                         {c.worker.fullNameEn}
                       </div>
-                      <div className="text-[11px] text-slate-600 font-mono mt-1 flex items-center gap-1.5">
-                        <span className="text-[#207281] font-bold">
-                          [{c.worker.referenceCode}]
-                        </span>
-                        <span className="text-slate-300">•</span>
-                        <span className="font-bold">
-                          {c.worker.passportNumber}
-                        </span>
+                      <div className="text-[11px] text-slate-600 font-mono font-bold mt-1">
+                        {c.worker.passportNumber}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                        <a
-                          href={
-                            c.worker.generatedCvPdfUrl ||
-                            `/cv/${c.worker.referenceCode}`
+                      <div className="mt-1.5 flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onReassignWorker?.(c)}
+                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold transition-colors cursor-pointer"
+                          title="تغيير العاملة واختيار بديلة للعقد"
+                        >
+                          <UserCheck className="w-2.5 h-2.5 text-amber-700" />
+                          <span>تغيير</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onEditWorker?.({
+                              id: c.worker.id,
+                              fullNameEn: c.worker.fullNameEn,
+                              fullNameAr: c.worker.fullNameAr,
+                              passportNumber: c.worker.passportNumber,
+                              personalPhotoUrl: c.worker.personalPhotoUrl,
+                            })
                           }
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#207281]/10 text-[#207281] hover:bg-[#207281]/20 font-bold text-[10px] transition-colors"
-                          title="معاينة الـ CV"
+                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold transition-colors cursor-pointer"
+                          title="تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)"
                         >
-                          <FileText className="w-3 h-3" />
-                          <span>معاينة الـ CV</span>
-                          <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                        </a>
-                        <span
-                          className="text-[10px] text-slate-500 font-medium truncate max-w-[130px]"
-                          title={c.agency ? `${c.agency.nameAr} (${c.agency.country})` : (c.worker.nationalityAr || "غير محدد")}
-                        >
-                          {c.agency ? `${c.agency.nameAr} (${c.agency.country})` : (c.worker.nationalityAr || "غير محدد")}
-                        </span>
+                          <Edit3 className="w-2.5 h-2.5 text-slate-600" />
+                          <span>تعديل</span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -306,21 +419,61 @@ export function OperationsTableView({
                       />
                     </div>
 
-                    {/* Wekala */}
+                    {/* Wekala (Admin Side: Wekala Done button when agency requests) */}
                     <div className="flex items-center gap-1.5">
                       <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
                         وكالة:
                       </span>
-                      <StatusSelectDropdown
-                        value={c.wekalaStatus}
-                        options={WEKALA_STATUS_CONFIG}
-                        onChange={(val) =>
-                          onInlineUpdate(c.id, {
-                            wekalaStatus: val as any,
-                          })
-                        }
-                        size="sm"
-                      />
+                      {c.wekalaStatus === "need_wekala" ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onInlineUpdate(c.id, {
+                              wekalaStatus: "wekala_done",
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-emerald-600 text-white font-bold text-[10px] shadow-sm transition-all active:scale-95 animate-pulse hover:animate-none cursor-pointer"
+                          title="المكتب الخارجي يطلب وكالة - انقر هنا للاعتماد (Wekala Done)"
+                        >
+                          <Check className="w-3 h-3" />
+                          <span>Wekala Done ✓</span>
+                        </button>
+                      ) : c.wekalaStatus === "wekala_done" ? (
+                        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shadow-2xs">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                          <span>تمت الوكالة ✓</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onInlineUpdate(c.id, {
+                                wekalaStatus: "unspecified",
+                              })
+                            }
+                            className="text-slate-400 hover:text-rose-500 mr-0.5 text-[9px] cursor-pointer"
+                            title="إلغاء التحديد / تراجع"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] text-slate-400 font-medium px-1.5 py-0.5 bg-slate-50 border border-slate-200 rounded-lg">
+                            لم تُطلب
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onInlineUpdate(c.id, {
+                                wekalaStatus: "wekala_done",
+                              })
+                            }
+                            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-[10px] font-bold border border-slate-200 transition-colors cursor-pointer"
+                            title="إصدار الوكالة وتحديدها كـ Done مباشرة"
+                          >
+                            + Wekala Done
+                          </button>
+                        </div>
+                      )}
                       <input
                         key={`wekala-table-${c.id}-${c.wekalaNumber || ""}`}
                         type="text"
@@ -334,7 +487,7 @@ export function OperationsTableView({
                             });
                           }
                         }}
-                        className="w-20 px-1 py-0.5 text-[10px] font-mono font-bold bg-white border border-slate-200 rounded text-center"
+                        className="w-20 px-1 py-0.5 text-[10px] font-mono font-bold bg-white border border-slate-200 rounded text-center focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
                         title="رقم التفويض - عدل مباشرة"
                       />
                     </div>
@@ -413,7 +566,7 @@ export function OperationsTableView({
                       <Plane className="w-3 h-3 text-[#207281] shrink-0" />
                       <StatusSelectDropdown
                         value={c.arrivalAirport || ""}
-                        options={AIRPORT_OPTIONS}
+                        options={airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
                             arrivalAirport: val,
@@ -435,6 +588,19 @@ export function OperationsTableView({
                       </span>
                     ) : (
                       <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onConfirmArrival?.(c);
+                          }}
+                          className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs hover:shadow-md cursor-pointer"
+                          title="تم وصول العاملة وأرشفة المعاملة"
+                        >
+                          <PlaneLanding className="w-3 h-3" />
+                          <span>وصلت</span>
+                        </button>
+
                         <a
                           href={whatsappUrl}
                           target="_blank"

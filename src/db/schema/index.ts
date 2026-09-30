@@ -14,3 +14,4 @@ export * from "./pricing";
 export * from "./audit";
 export * from "./notifications";
 export * from "./relations";
+export * from "./airports";

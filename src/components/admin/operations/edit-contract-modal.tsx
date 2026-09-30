@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Plane, RefreshCw, Check } from "lucide-react";
 import { RecruitmentContractItem, updateContractStatusAction } from "@/lib/actions/operations";
+import { StatusItemConfig, AIRPORT_OPTIONS } from "./custom-dropdowns";
 
 interface EditContractModalProps {
   contract: RecruitmentContractItem | null;
@@ -13,6 +14,7 @@ interface EditContractModalProps {
     data: Parameters<typeof updateContractStatusAction>[1]
   ) => void;
   isPending: boolean;
+  airportOptions?: StatusItemConfig[];
 }
 
 export function EditContractModal({
@@ -21,6 +23,7 @@ export function EditContractModal({
   onClose,
   onSave,
   isPending,
+  airportOptions,
 }: EditContractModalProps) {
   const [medicalStatus, setMedicalStatus] = useState<any>("unspecified");
   const [wekalaStatus, setWekalaStatus] = useState<any>("unspecified");
@@ -67,7 +70,7 @@ export function EditContractModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[9999] bg-slate-950/75 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100">
           <div>
@@ -119,19 +122,36 @@ export function EditContractModal({
 
             <div>
               <label className="font-bold text-slate-700 block mb-1.5">
-                حالة الوكالة والتفويض:
+                حالة الوكالة والتفويض (Wekala):
               </label>
+              {wekalaStatus === "need_wekala" && (
+                <div className="mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-800">
+                  <span className="font-bold flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                    المكتب الخارجي أرسل طلب وكالة!
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setWekalaStatus("wekala_done")}
+                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    ✓ إنجاز الوكالة (Wekala Done)
+                  </button>
+                </div>
+              )}
               <select
                 value={wekalaStatus}
                 onChange={(e) => setWekalaStatus(e.target.value as any)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-hidden focus:border-[#207281] text-xs cursor-pointer"
               >
-                <option value="unspecified">— غير محدد —</option>
-                <option value="need_wekala">
-                  المكتب الخارجي يطلب وكالة / تفويض
-                </option>
+                {wekalaStatus === "need_wekala" && (
+                  <option value="need_wekala" disabled>
+                    ⏳ طلب وارد من المكتب الخارجي (Need Wekala)
+                  </option>
+                )}
+                <option value="unspecified">لم تُطلب بعد / غير محدد (Unspecified)</option>
                 <option value="wekala_done">
-                  تم إنجاز الوكالة والتفويض بنجاح
+                  ✓ تم إنجاز الوكالة والتفويض (Wekala Done)
                 </option>
               </select>
             </div>
@@ -254,19 +274,20 @@ export function EditContractModal({
                 onChange={(e) => setArrivalAirport(e.target.value)}
                 className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold"
               >
-                <option value="">— غير محدد —</option>
-                <option value="ELQ (مطار الأمير نايف بن عبدالعزيز الدولي بالقصيم)">
-                  ELQ (مطار الأمير نايف بن عبدالعزيز الدولي بالقصيم)
-                </option>
-                <option value="RUH (مطار الملك خالد الدولي بالرياض)">
-                  RUH (مطار الملك خالد الدولي بالرياض)
-                </option>
-                <option value="JED (مطار الملك عبدالعزيز الدولي بجدة)">
-                  JED (مطار الملك عبدالعزيز الدولي بجدة)
-                </option>
-                <option value="DMM (مطار الملك فهد الدولي بالدمام)">
-                  DMM (مطار الملك فهد الدولي بالدمام)
-                </option>
+                {(airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS).map(
+                  (opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.value ? opt.value : opt.label}
+                    </option>
+                  )
+                )}
+                {arrivalAirport &&
+                  !(airportOptions && airportOptions.length > 0
+                    ? airportOptions
+                    : AIRPORT_OPTIONS
+                  ).some((opt) => opt.value === arrivalAirport) && (
+                    <option value={arrivalAirport}>{arrivalAirport}</option>
+                  )}
               </select>
             </div>
           </div>

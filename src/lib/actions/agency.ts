@@ -14,6 +14,7 @@ import { eq, desc, and, or, sql, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
 import { ensureDefaultAgencies } from "./workers";
+import { getDynamicAirportOptionsAction } from "./airports";
 
 export interface AgencyCandidateItem {
   id: string; // workerCvId
@@ -26,15 +27,23 @@ export interface AgencyCandidateItem {
   cvPdfUrl?: string | null;
   workerStatus: string;
 
-  // Linked contract info
+  // Linked contract info (Columns A -> M - READ ONLY for Agency)
   contractId: string | null;
   contractSerial: number | null;
   contractDate: string | null;
   arrivalCity: string | null;
+  clientName?: string | null;
+  nationalId?: string | null;
+  hijriBirthDate?: string | null;
+  visaNumber?: string | null;
+  musanedContractNumber?: string | null;
+  intermediaryNumber?: string | null;
+  assignedEmployeeName?: string | null;
 
-  // Operational pipeline fields (Columns O -> V)
+  // Operational pipeline fields (Columns N -> V - EDITABLE for Agency)
   medicalStatus: "unspecified" | "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit";
   trainingStatus: string;
+  trainingStatusName?: string | null;
   wekalaStatus: "unspecified" | "need_wekala" | "wekala_done";
   wekalaNumber: string;
   visaStatus: "unspecified" | "pending" | "visa_stamped" | "visa_rejected";
@@ -69,6 +78,7 @@ export interface AgencyPortalData {
   stats: AgencyPortalStats;
   candidates: AgencyCandidateItem[];
   availableAgencies: { id: string; nameAr: string; nameEn: string; countryCode: string }[];
+  airportOptions?: any[];
   currentUserId: string;
   currentUserRole: string;
 }
@@ -109,13 +119,14 @@ export async function getAgencyPortalDataAction(
       throw new Error("No agency found in system");
     }
 
-    // Query all workers belonging to this agency, joined with recruitment contract (if any)
+    // Query all workers belonging to this agency, joined with recruitment contract, client, training & employee
     const rows = await db
       .select({
         worker: workerCvs,
         contract: recruitmentContracts,
         client: clients,
         training: dynamicTrainingStatuses,
+        employee: users,
       })
       .from(workerCvs)
       .leftJoin(recruitmentContracts, eq(workerCvs.id, recruitmentContracts.workerCvId))
@@ -124,11 +135,12 @@ export async function getAgencyPortalDataAction(
         dynamicTrainingStatuses,
         eq(recruitmentContracts.trainingStatusId, dynamicTrainingStatuses.id)
       )
+      .leftJoin(users, eq(recruitmentContracts.assignedEmployeeId, users.id))
       .where(eq(workerCvs.agencyId, targetAgency.id))
       .orderBy(desc(workerCvs.createdAt));
 
     // Map candidate items
-    const candidates: AgencyCandidateItem[] = rows.map(({ worker, contract, client, training }) => {
+    const candidates: AgencyCandidateItem[] = rows.map(({ worker, contract, client, training, employee }) => {
       const medical = (contract?.medicalStatus || "unspecified") as any;
       const wekala = (contract?.wekalaStatus || "unspecified") as any;
       const visa = (contract?.visaStampingStatus || "unspecified") as any;
@@ -144,13 +156,23 @@ export async function getAgencyPortalDataAction(
         cvPdfUrl: worker.generatedCvPdfUrl,
         workerStatus: worker.status,
 
+        // Linked contract info (Columns A -> M)
         contractId: contract?.id || null,
         contractSerial: contract?.serialNumber || null,
         contractDate: contract?.contractDate || null,
         arrivalCity: contract?.arrivalCity || "—",
+        clientName: client?.fullName || null,
+        nationalId: client?.nationalId || null,
+        hijriBirthDate: client?.hijriBirthDate || null,
+        visaNumber: contract?.visaNumber || null,
+        musanedContractNumber: contract?.musanedContractNumber || null,
+        intermediaryNumber: contract?.intermediaryNumber || null,
+        assignedEmployeeName: employee?.name || null,
 
+        // Operational pipeline fields (Columns N -> V)
         medicalStatus: medical,
         trainingStatus: training?.nameEn || training?.nameAr || "—",
+        trainingStatusName: training?.nameAr || training?.nameEn || null,
         wekalaStatus: wekala,
         wekalaNumber: contract?.wekalaNumber || "",
         visaStatus: visa,
@@ -188,6 +210,9 @@ export async function getAgencyPortalDataAction(
       (c) => Boolean(c.travelDate || c.arrivalDate)
     ).length;
 
+    // Fetch dynamic airports
+    const airportOptions = await getDynamicAirportOptionsAction();
+
     return {
       agency: {
         id: targetAgency.id,
@@ -215,6 +240,7 @@ export async function getAgencyPortalDataAction(
         nameEn: a.nameEn,
         countryCode: a.countryCode,
       })),
+      airportOptions,
       currentUserId: session.id,
       currentUserRole: session.role,
     };
@@ -232,6 +258,7 @@ export async function updateAgencyCandidateOperationAction(
   contractId: string,
   partial: {
     medicalStatus?: "unspecified" | "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit";
+    trainingStatusName?: string;
     wekalaStatus?: "unspecified" | "need_wekala" | "wekala_done";
     wekalaNumber?: string;
     visaStampingStatus?: "unspecified" | "pending" | "visa_stamped" | "visa_rejected";
@@ -253,6 +280,31 @@ export async function updateAgencyCandidateOperationAction(
 
     if (partial.medicalStatus !== undefined) {
       updatePayload.medicalStatus = partial.medicalStatus;
+    }
+    if (partial.trainingStatusName !== undefined) {
+      if (!partial.trainingStatusName || partial.trainingStatusName.trim() === "" || partial.trainingStatusName === "unspecified") {
+        updatePayload.trainingStatusId = null;
+      } else {
+        let [dStatus] = await db
+          .select({ id: dynamicTrainingStatuses.id })
+          .from(dynamicTrainingStatuses)
+          .where(eq(dynamicTrainingStatuses.nameAr, partial.trainingStatusName.trim()))
+          .limit(1);
+
+        if (!dStatus) {
+          const [created] = await db
+            .insert(dynamicTrainingStatuses)
+            .values({
+              nameAr: partial.trainingStatusName.trim(),
+              nameEn: partial.trainingStatusName.trim(),
+            })
+            .returning({ id: dynamicTrainingStatuses.id });
+          dStatus = created;
+        }
+        if (dStatus) {
+          updatePayload.trainingStatusId = dStatus.id;
+        }
+      }
     }
     if (partial.wekalaStatus !== undefined) {
       updatePayload.wekalaStatus = partial.wekalaStatus;

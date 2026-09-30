@@ -93,7 +93,13 @@ export const recruitmentContracts = pgTable("recruitment_contracts", {
   bookingRequestId: uuid("booking_request_id").references(() => bookingRequests.id, { onDelete: "set null" }).unique(),
   
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+
+  // حالة الأرشفة والوصول النهائي للعاملة
+  isArchived: boolean("is_archived").default(false).notNull(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  archiveReason: varchar("archive_reason", { length: 255 }).default("worker_arrived"),
+  arrivalConfirmedAt: timestamp("arrival_confirmed_at", { withTimezone: true })
 }, (table) => [
   index("contracts_serial_idx").on(table.serialNumber),
   index("contracts_client_idx").on(table.clientId),
@@ -101,6 +107,7 @@ export const recruitmentContracts = pgTable("recruitment_contracts", {
   index("contracts_visa_idx").on(table.visaNumber),
   index("contracts_medical_idx").on(table.medicalStatus),
   index("contracts_employee_idx").on(table.assignedEmployeeId),
+  index("contracts_is_archived_idx").on(table.isArchived),
   // شرط صارم: رقم التأشيرة 10 أرقام بالضبط
   check("visa_number_digits_check", sql`${table.visaNumber} ~ '^[0-9]{10}$'`)
 ]);

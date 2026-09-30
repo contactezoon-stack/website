@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Settings,
   PlaneTakeoff,
+  Plane,
   PlusCircle,
   Crown,
   UserCheck,
@@ -24,6 +25,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  Archive,
 } from "lucide-react";
 import { UserRole, SessionUser } from "@/lib/auth/roles";
 import { logoutAction } from "@/lib/auth/actions";
@@ -110,10 +112,24 @@ const NAV_GROUPS: NavGroup[] = [
         roles: ["admin", "employee"],
       },
       {
+        titleAr: "أرشيف المعاملات والوصول",
+        titleEn: "Archived & Arrived",
+        href: "/admin/operations/archive",
+        icon: Archive,
+        roles: ["admin", "employee"],
+      },
+      {
         titleAr: "المكاتب والوكالات الخارجية",
         titleEn: "Overseas Agencies",
         href: "/admin/agencies",
         icon: PlaneTakeoff,
+        roles: ["admin", "employee"],
+      },
+      {
+        titleAr: "المطارات ومحطات الوصول",
+        titleEn: "Airports Directory",
+        href: "/admin/airports",
+        icon: Plane,
         roles: ["admin", "employee"],
       },
     ],

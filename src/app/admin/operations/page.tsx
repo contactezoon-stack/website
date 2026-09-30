@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { getContractsAction } from "@/lib/actions/operations";
+import { getContractsAction, getAvailableWorkersForContractAction } from "@/lib/actions/operations";
+import { getDynamicAirportOptionsAction } from "@/lib/actions/airports";
 import { OperationsView } from "@/components/admin/operations/operations-view";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,15 @@ export default async function OperationsPage() {
     redirect("/admin/unauthorized");
   }
 
-  const { contracts, stats, currentUserId, currentUserRole, currentUserName } = 
-    await getContractsAction();
+  const [
+    { contracts, stats, currentUserId, currentUserRole, currentUserName, archivedCount },
+    airportOptions,
+    availableWorkersRes,
+  ] = await Promise.all([
+    getContractsAction(),
+    getDynamicAirportOptionsAction(),
+    getAvailableWorkersForContractAction(),
+  ]);
 
   return (
     <OperationsView
@@ -33,6 +41,9 @@ export default async function OperationsPage() {
       currentUserId={currentUserId}
       currentUserRole={currentUserRole}
       currentUserName={currentUserName}
+      airportOptions={airportOptions}
+      initialAvailableWorkers={availableWorkersRes.workers || []}
+      initialArchivedCount={archivedCount}
     />
   );
 }

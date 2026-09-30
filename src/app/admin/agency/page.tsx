@@ -35,6 +35,7 @@ export default async function AgencyDashboardPage({
       initialStats={portalData.stats}
       availableAgencies={portalData.availableAgencies}
       currentUserRole={portalData.currentUserRole}
+      airportOptions={portalData.airportOptions}
     />
   );
 }

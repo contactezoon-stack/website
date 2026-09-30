@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition, useMemo } from "react";
+import React, { useState, useTransition, useMemo, useEffect } from "react";
 import {
   FileText,
   CheckCircle2,
@@ -14,10 +14,11 @@ import {
   RecruitmentContractItem,
   OperationsStats,
   updateContractStatusAction,
+  updateContractClientAction,
   deleteContractAction,
   getContractsAction,
 } from "@/lib/actions/operations";
-import { FilterOption } from "./custom-dropdowns";
+import { FilterOption, StatusItemConfig } from "./custom-dropdowns";
 import {
   getContractDuration,
   exportOperationsToCsv,
@@ -30,6 +31,12 @@ import { OperationsCardsView } from "./cards-view";
 import { OperationsSplitView } from "./split-view";
 import { EditContractModal } from "./edit-contract-modal";
 import { DeleteContractModal } from "./delete-contract-modal";
+import { EditWorkerModal } from "./edit-worker-modal";
+import { ReassignWorkerModal } from "./reassign-worker-modal";
+import { ConfirmArrivalModal } from "./confirm-arrival-modal";
+import { archiveContractAction } from "@/lib/actions/operations";
+
+import { AvailableWorkerItem, getAvailableWorkersForContractAction } from "@/lib/actions/operations";
 
 interface OperationsViewProps {
   initialContracts: RecruitmentContractItem[];
@@ -37,16 +44,27 @@ interface OperationsViewProps {
   currentUserId: string;
   currentUserRole: string;
   currentUserName: string;
+  airportOptions?: StatusItemConfig[];
+  initialAvailableWorkers?: AvailableWorkerItem[];
+  initialArchivedCount?: number;
 }
 
 export function OperationsView({
   initialContracts,
   initialStats,
+  currentUserId,
   currentUserRole,
+  currentUserName,
+  airportOptions,
+  initialAvailableWorkers = [],
+  initialArchivedCount = 0,
 }: OperationsViewProps) {
   const [contracts, setContracts] =
     useState<RecruitmentContractItem[]>(initialContracts);
   const [stats, setStats] = useState<OperationsStats>(initialStats);
+  const [availableWorkers, setAvailableWorkers] = useState<AvailableWorkerItem[]>(
+    initialAvailableWorkers
+  );
   const [activeTab, setActiveTab] = useState<OperationsTabType>("all");
   const [viewMode, setViewMode] = useState<"table" | "cards" | "split">("cards");
   const [selectedDetailId, setSelectedDetailId] = useState<string | null>(
@@ -58,15 +76,59 @@ export function OperationsView({
   // Filters & Sorting state
   const [selectedAgency, setSelectedAgency] = useState<string>("all");
   const [selectedNationality, setSelectedNationality] = useState<string>("all");
+  const [selectedEmployee, setSelectedEmployee] = useState<string>("all");
   const [sortBy, setSortBy] = useState<
-    "date_desc" | "date_asc" | "agency" | "nationality" | "musaned_urgency" | "client_name"
+    "date_desc" | "date_asc" | "agency" | "nationality" | "musaned_urgency" | "client_name" | "employee"
   >("date_desc");
+
+  // Unread / Real-time activity indicator state (Chat-like system)
+  // Initially, the most recently updated contract is marked unread (Red 🔴) so the user can immediately see it and click it to turn Green 🟢
+  const [unreadContractIds, setUnreadContractIds] = useState<Set<string>>(() => {
+    const unread = new Set<string>();
+    if (initialContracts && initialContracts.length > 0) {
+      const latest = [...initialContracts].sort((a, b) => {
+        const timeA = new Date(a.updatedAt || a.contractDate).getTime();
+        const timeB = new Date(b.updatedAt || b.contractDate).getTime();
+        return timeB - timeA;
+      })[0];
+      if (latest) {
+        unread.add(latest.id);
+      }
+    }
+    return unread;
+  });
+
+  const handleMarkAsRead = (contractId: string) => {
+    setUnreadContractIds((prev) => {
+      if (!prev.has(contractId)) return prev;
+      const next = new Set(prev);
+      next.delete(contractId);
+      return next;
+    });
+  };
 
   // Modal selection states
   const [selectedContract, setSelectedContract] =
     useState<RecruitmentContractItem | null>(null);
   const [contractToDelete, setContractToDelete] =
     useState<RecruitmentContractItem | null>(null);
+
+  // Worker edit & reassign modal states
+  const [workerToEdit, setWorkerToEdit] = useState<{
+    id: string;
+    fullNameEn: string;
+    fullNameAr?: string | null;
+    passportNumber: string;
+    personalPhotoUrl: string;
+  } | null>(null);
+
+  const [contractToReassign, setContractToReassign] =
+    useState<RecruitmentContractItem | null>(null);
+
+  // Archive & Arrival Confirmation State
+  const [contractToArchive, setContractToArchive] =
+    useState<RecruitmentContractItem | null>(null);
+  const [archivedCount, setArchivedCount] = useState<number>(initialArchivedCount);
 
   // Feedback notifications & inline saving state
   const [feedback, setFeedback] = useState<{
@@ -148,10 +210,69 @@ export function OperationsView({
     [availableNationalities, contracts.length]
   );
 
+  // Count of requests assigned to the current employee
+  const myRequestsCount = useMemo(() => {
+    return contracts.filter(
+      (c) =>
+        (currentUserId && c.assignedEmployee?.id === currentUserId) ||
+        (currentUserName && c.assignedEmployee?.name?.includes(currentUserName))
+    ).length;
+  }, [contracts, currentUserId, currentUserName]);
+
+  // Formatted employee filter options
+  const employeeFilterOptions: FilterOption[] = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number }>();
+
+    contracts.forEach((c) => {
+      if (c.assignedEmployee && c.assignedEmployee.name) {
+        const key = c.assignedEmployee.id || c.assignedEmployee.name;
+        const existing = map.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          map.set(key, {
+            id: key,
+            name: c.assignedEmployee.name,
+            count: 1,
+          });
+        }
+      }
+    });
+
+    const opts: FilterOption[] = [
+      {
+        value: "all",
+        label: "كافة الموظفين (طلبات الجميع)",
+        count: contracts.length,
+      },
+      {
+        value: "mine",
+        label: `طلباتي فقط (${currentUserName || "حسابي"})`,
+        count: myRequestsCount,
+      },
+    ];
+
+    map.forEach((emp) => {
+      const isMe =
+        (currentUserId && emp.id === currentUserId) ||
+        (currentUserName && emp.name.includes(currentUserName));
+      if (!isMe) {
+        opts.push({
+          value: emp.id,
+          label: emp.name,
+          count: emp.count,
+        });
+      }
+    });
+
+    return opts;
+  }, [contracts, currentUserId, currentUserName, myRequestsCount]);
+
   const sortFilterOptions: FilterOption[] = useMemo(
     () => [
-      { value: "date_desc", label: "⏱️ الأحدث تعاقداً (افتراضي)" },
+      { value: "date_desc", label: "💬 الأحدث نشاطاً وتحديثاً (نظام الشات)" },
       { value: "date_asc", label: "⏱️ الأقدم تعاقداً" },
+      { value: "employee", label: "👨‍💼 فرز باسم الموظف المسؤول" },
       { value: "agency", label: "🏢 فرز باسم المكتب الخارجي (أ - ي)" },
       { value: "nationality", label: "🌍 فرز حسب الجنسية (أ - ي)" },
       { value: "musaned_urgency", label: "⚠️ مهلة مساند 90 يوم (الأكثر إلحاحاً)" },
@@ -160,9 +281,24 @@ export function OperationsView({
     []
   );
 
-  // Filtered & Sorted contracts based on Agency, Nationality, and Sort order
+  // Filtered & Sorted contracts based on Employee, Agency, Nationality, and Sort order
   const displayedContracts = useMemo(() => {
     let list = [...contracts];
+
+    // Filter by Employee (Everyone vs My Requests vs Specific Employee)
+    if (selectedEmployee === "mine") {
+      list = list.filter(
+        (c) =>
+          (currentUserId && c.assignedEmployee?.id === currentUserId) ||
+          (currentUserName && c.assignedEmployee?.name?.includes(currentUserName))
+      );
+    } else if (selectedEmployee !== "all") {
+      list = list.filter(
+        (c) =>
+          c.assignedEmployee?.id === selectedEmployee ||
+          c.assignedEmployee?.name === selectedEmployee
+      );
+    }
 
     // Filter by Agency
     if (selectedAgency !== "all") {
@@ -180,6 +316,11 @@ export function OperationsView({
 
     // Sorting
     list.sort((a, b) => {
+      if (sortBy === "employee") {
+        const empA = a.assignedEmployee?.name || "";
+        const empB = b.assignedEmployee?.name || "";
+        return empA.localeCompare(empB, "ar");
+      }
       if (sortBy === "agency") {
         const nameA = a.agency?.nameAr || a.agency?.nameEn || "";
         const nameB = b.agency?.nameAr || b.agency?.nameEn || "";
@@ -199,13 +340,18 @@ export function OperationsView({
         return (a.client.fullName || "").localeCompare(b.client.fullName || "", "ar");
       }
       if (sortBy === "date_asc") {
-        return new Date(a.contractDate).getTime() - new Date(b.contractDate).getTime();
+        const timeA = new Date(a.contractDate).getTime();
+        const timeB = new Date(b.contractDate).getTime();
+        return timeA - timeB;
       }
-      return new Date(b.contractDate).getTime() - new Date(a.contractDate).getTime();
+      // Default: date_desc (Most recently updated/active first, like a WhatsApp chat conversation list)
+      const timeA = new Date(a.updatedAt || a.contractDate).getTime();
+      const timeB = new Date(b.updatedAt || b.contractDate).getTime();
+      return timeB - timeA;
     });
 
     return list;
-  }, [contracts, selectedAgency, selectedNationality, sortBy]);
+  }, [contracts, selectedEmployee, selectedAgency, selectedNationality, sortBy, currentUserId, currentUserName]);
 
   // Refresh data from server
   const refreshData = () => {
@@ -213,8 +359,64 @@ export function OperationsView({
       const res = await getContractsAction({ tab: activeTab, searchQuery });
       setContracts(res.contracts);
       setStats(res.stats);
+      if (typeof res.archivedCount === "number") {
+        setArchivedCount(res.archivedCount);
+      }
     });
   };
+
+  // Real-time polling to sync updates made by other users/agents (Chat-like live feed)
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      // Skip background sync if user is actively submitting an inline update
+      if (inlineSavingId) return;
+
+      try {
+        const res = await getContractsAction({ tab: activeTab, searchQuery });
+        if (res && res.contracts) {
+          setContracts((prev) => {
+            const prevMap = new Map(prev.map((c) => [c.id, c]));
+            const newlyUpdatedIds: string[] = [];
+
+            res.contracts.forEach((remoteC) => {
+              const localC = prevMap.get(remoteC.id);
+              if (localC) {
+                const localTime = new Date(localC.updatedAt || localC.contractDate).getTime();
+                const remoteTime = new Date(remoteC.updatedAt || remoteC.contractDate).getTime();
+                if (remoteTime > localTime) {
+                  newlyUpdatedIds.push(remoteC.id);
+                }
+              }
+            });
+
+            if (newlyUpdatedIds.length > 0) {
+              setUnreadContractIds((prevUnread) => {
+                const updated = new Set(prevUnread);
+                newlyUpdatedIds.forEach((id) => updated.add(id));
+                return updated;
+              });
+            }
+
+            const hasAnyChange =
+              res.contracts.some((rc) => {
+                const lc = prevMap.get(rc.id);
+                return !lc || lc.updatedAt !== rc.updatedAt;
+              }) || res.contracts.length !== prev.length;
+
+            if (hasAnyChange) {
+              return res.contracts;
+            }
+            return prev;
+          });
+          setStats(res.stats);
+        }
+      } catch (err) {
+        // Silently ignore background polling network errors
+      }
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [activeTab, searchQuery, inlineSavingId]);
 
   const handleTabChange = (tab: OperationsTabType) => {
     setActiveTab(tab);
@@ -222,6 +424,9 @@ export function OperationsView({
       const res = await getContractsAction({ tab, searchQuery });
       setContracts(res.contracts);
       setStats(res.stats);
+      if (typeof res.archivedCount === "number") {
+        setArchivedCount(res.archivedCount);
+      }
     });
   };
 
@@ -235,12 +440,14 @@ export function OperationsView({
     contractId: string,
     partial: Parameters<typeof updateContractStatusAction>[1]
   ) => {
-    // Optimistic UI state update
+    const nowIso = new Date().toISOString();
+    // Optimistic UI state update: touch updatedAt and set unread dot
     setContracts((prev) =>
       prev.map((item) =>
-        item.id === contractId ? { ...item, ...partial } : item
+        item.id === contractId ? { ...item, ...partial, updatedAt: nowIso } : item
       )
     );
+    setUnreadContractIds((prev) => new Set(prev).add(contractId));
     setInlineSavingId(contractId);
 
     try {
@@ -274,6 +481,13 @@ export function OperationsView({
     contractId: string,
     data: Parameters<typeof updateContractStatusAction>[1]
   ) => {
+    const nowIso = new Date().toISOString();
+    setContracts((prev) =>
+      prev.map((item) =>
+        item.id === contractId ? { ...item, ...data, updatedAt: nowIso } : item
+      )
+    );
+    setUnreadContractIds((prev) => new Set(prev).add(contractId));
     startTransition(async () => {
       const res = await updateContractStatusAction(contractId, data);
       if (res.success) {
@@ -287,6 +501,96 @@ export function OperationsView({
         setFeedback({ type: "error", text: res.error || "فشل التحديث" });
       }
       setTimeout(() => setFeedback(null), 5000);
+    });
+  };
+
+  // Submit Inline Update for all Client Details
+  const handleUpdateClientDetails = async (
+    contractId: string,
+    clientId: string,
+    data: {
+      fullName: string;
+      nationalId: string;
+      primaryPhone: string;
+      secondaryPhone?: string | null;
+      hijriBirthDate?: string | null;
+      visaNumber: string;
+      arrivalCity?: string | null;
+    }
+  ) => {
+    const nowIso = new Date().toISOString();
+    // Optimistic UI state update
+    setContracts((prev) =>
+      prev.map((item) => {
+        if (item.id !== contractId) return item;
+        return {
+          ...item,
+          visaNumber: data.visaNumber,
+          arrivalCity: data.arrivalCity || item.arrivalCity,
+          updatedAt: nowIso,
+          client: {
+            ...item.client,
+            fullName: data.fullName,
+            nationalId: data.nationalId,
+            primaryPhone: data.primaryPhone,
+            secondaryPhone: data.secondaryPhone,
+            hijriBirthDate: data.hijriBirthDate,
+          },
+        };
+      })
+    );
+    setUnreadContractIds((prev) => new Set(prev).add(contractId));
+
+    try {
+      const res = await updateContractClientAction(contractId, clientId, data);
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text: "تم حفظ وتحديث بيانات العميل والتأشيرة بنجاح ✓",
+        });
+        refreshData();
+        setTimeout(() => setFeedback(null), 3500);
+        return { success: true };
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "فشل تحديث بيانات العميل",
+        });
+        refreshData();
+        setTimeout(() => setFeedback(null), 4000);
+        return { success: false, error: res.error };
+      }
+    } catch (err: any) {
+      setFeedback({
+        type: "error",
+        text: err?.message || "حدث خطأ أثناء تحديث بيانات العميل",
+      });
+      refreshData();
+      setTimeout(() => setFeedback(null), 4000);
+      return { success: false, error: err?.message };
+    }
+  };
+
+  // Confirm Worker Arrival and Archive Contract
+  const handleArchiveContract = async (contractId: string) => {
+    startTransition(async () => {
+      const res = await archiveContractAction(contractId);
+      if (res.success) {
+        setContracts((prev) => prev.filter((c) => c.id !== contractId));
+        setArchivedCount((prev) => prev + 1);
+        setFeedback({
+          type: "success",
+          text: "تم تأكيد وصول العاملة وأرشفة المعاملة بنجاح ✓ تم نقلها إلى صفحة المؤرشفين",
+        });
+        setContractToArchive(null);
+        refreshData();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "فشلت عملية أرشفة المعاملة",
+        });
+      }
+      setTimeout(() => setFeedback(null), 4500);
     });
   };
 
@@ -343,6 +647,7 @@ export function OperationsView({
         onRefresh={refreshData}
         onExportCsv={() => exportOperationsToCsv(contracts)}
         isPending={isPending}
+        archivedCount={archivedCount}
       />
 
       {/* 2. Interactive KPI Stats */}
@@ -362,12 +667,17 @@ export function OperationsView({
         selectedNationality={selectedNationality}
         onNationalityChange={setSelectedNationality}
         nationalityOptions={nationalityFilterOptions}
+        selectedEmployee={selectedEmployee}
+        onEmployeeChange={setSelectedEmployee}
+        employeeOptions={employeeFilterOptions}
+        myRequestsCount={myRequestsCount}
         sortBy={sortBy}
         onSortByChange={(val) => setSortBy(val as any)}
         sortOptions={sortFilterOptions}
         onResetFilters={() => {
           setSelectedAgency("all");
           setSelectedNationality("all");
+          setSelectedEmployee("all");
           setSortBy("date_desc");
         }}
         displayedCount={displayedContracts.length}
@@ -477,18 +787,32 @@ export function OperationsView({
             contracts={displayedContracts}
             inlineSavingId={inlineSavingId}
             onInlineUpdate={handleInlineUpdate}
+            onUpdateClientDetails={handleUpdateClientDetails}
             onOpenEdit={setSelectedContract}
             onDeleteContract={setContractToDelete}
             currentUserRole={currentUserRole}
+            airportOptions={airportOptions}
+            onEditWorker={setWorkerToEdit}
+            onReassignWorker={setContractToReassign}
+            unreadContractIds={unreadContractIds}
+            onMarkAsRead={handleMarkAsRead}
+            onConfirmArrival={setContractToArchive}
           />
         ) : viewMode === "cards" ? (
           <OperationsCardsView
             contracts={displayedContracts}
             inlineSavingId={inlineSavingId}
             onInlineUpdate={handleInlineUpdate}
+            onUpdateClientDetails={handleUpdateClientDetails}
             onOpenEdit={setSelectedContract}
             onDeleteContract={setContractToDelete}
             currentUserRole={currentUserRole}
+            airportOptions={airportOptions}
+            onEditWorker={setWorkerToEdit}
+            onReassignWorker={setContractToReassign}
+            unreadContractIds={unreadContractIds}
+            onMarkAsRead={handleMarkAsRead}
+            onConfirmArrival={setContractToArchive}
           />
         ) : (
           <OperationsSplitView
@@ -497,9 +821,16 @@ export function OperationsView({
             onSelectDetailId={setSelectedDetailId}
             inlineSavingId={inlineSavingId}
             onInlineUpdate={handleInlineUpdate}
+            onUpdateClientDetails={handleUpdateClientDetails}
             onOpenEdit={setSelectedContract}
             onDeleteContract={setContractToDelete}
             currentUserRole={currentUserRole}
+            airportOptions={airportOptions}
+            onEditWorker={setWorkerToEdit}
+            onReassignWorker={setContractToReassign}
+            unreadContractIds={unreadContractIds}
+            onMarkAsRead={handleMarkAsRead}
+            onConfirmArrival={setContractToArchive}
           />
         )}
       </div>
@@ -511,6 +842,7 @@ export function OperationsView({
         onClose={() => setSelectedContract(null)}
         onSave={handleSaveModalUpdate}
         isPending={isPending}
+        airportOptions={airportOptions}
       />
 
       {/* 6. Delete Contract Confirmation Modal */}
@@ -519,6 +851,76 @@ export function OperationsView({
         isOpen={Boolean(contractToDelete)}
         onClose={() => setContractToDelete(null)}
         onConfirmDelete={handleDeleteContract}
+        isPending={isPending}
+      />
+
+      {/* 7. Edit Worker Details Modal (Name & Passport in worker_cvs) */}
+      <EditWorkerModal
+        isOpen={Boolean(workerToEdit)}
+        worker={workerToEdit}
+        onClose={() => setWorkerToEdit(null)}
+        onSuccess={(updated) => {
+          const nowIso = new Date().toISOString();
+          let modifiedContractId: string | null = null;
+          setContracts((prev) =>
+            prev.map((c) => {
+              if (c.worker.id === updated.id) {
+                modifiedContractId = c.id;
+                return {
+                  ...c,
+                  updatedAt: nowIso,
+                  worker: {
+                    ...c.worker,
+                    fullNameEn: updated.fullNameEn,
+                    passportNumber: updated.passportNumber,
+                  },
+                };
+              }
+              return c;
+            })
+          );
+          if (modifiedContractId) {
+            setUnreadContractIds((prev) => new Set(prev).add(modifiedContractId!));
+          }
+          setFeedback({
+            type: "success",
+            text: "تم تحديث بيانات العاملة في السيرة الذاتية وقاعدة البيانات بنجاح ✓",
+          });
+          refreshData();
+          setTimeout(() => setFeedback(null), 4000);
+        }}
+      />
+
+      {/* 8. Reassign Worker Modal (Change Worker on Contract) */}
+      <ReassignWorkerModal
+        isOpen={Boolean(contractToReassign)}
+        contract={contractToReassign}
+        preloadedWorkers={availableWorkers}
+        onClose={() => setContractToReassign(null)}
+        onSuccess={() => {
+          if (contractToReassign) {
+            setUnreadContractIds((prev) => new Set(prev).add(contractToReassign.id));
+          }
+          setFeedback({
+            type: "success",
+            text: "تم استبدال وتعيين العاملة الجديدة للعقد بنجاح ✓",
+          });
+          refreshData();
+          getAvailableWorkersForContractAction().then((res) => {
+            if (res.success && res.workers) {
+              setAvailableWorkers(res.workers);
+            }
+          });
+          setTimeout(() => setFeedback(null), 4000);
+        }}
+      />
+
+      {/* 9. Confirm Arrival & Archive Modal */}
+      <ConfirmArrivalModal
+        isOpen={Boolean(contractToArchive)}
+        contract={contractToArchive}
+        onClose={() => setContractToArchive(null)}
+        onConfirm={handleArchiveContract}
         isPending={isPending}
       />
     </div>

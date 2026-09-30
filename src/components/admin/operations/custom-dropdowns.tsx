@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { 
   ChevronDown, 
@@ -201,9 +201,12 @@ export function StatusSelectDropdown({
 }: StatusSelectDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
+
+  const hasSearch = options.length > 7;
 
   useEffect(() => {
     setMounted(true);
@@ -214,15 +217,25 @@ export function StatusSelectDropdown({
     options.find((opt) => value && (opt.value.includes(value) || value.includes(opt.value))) ||
     options[0];
 
+  const filteredOptions = useMemo(() => {
+    if (!hasSearch || !searchTerm.trim()) return options;
+    const q = searchTerm.toLowerCase().trim();
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.value.toLowerCase().includes(q)
+    );
+  }, [options, searchTerm, hasSearch]);
+
   const updatePosition = () => {
     if (!buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
-    const dropdownHeight = Math.min(320, options.length * 36 + 24);
+    const dropdownHeight = Math.min(360, Math.min(options.length, 8) * 36 + 60);
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const openUp = spaceBelow < dropdownHeight && spaceAbove > dropdownHeight;
 
-    const width = 230;
+    const width = hasSearch ? 270 : 230;
     let rightOffset = window.innerWidth - rect.right;
     if (rightOffset < 10) rightOffset = 10;
     if (rightOffset + width > window.innerWidth) {
@@ -242,6 +255,7 @@ export function StatusSelectDropdown({
   const toggleDropdown = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!isOpen) {
+      setSearchTerm("");
       updatePosition();
       setIsOpen(true);
     } else {
@@ -249,21 +263,29 @@ export function StatusSelectDropdown({
     }
   };
 
-  // Close when clicking outside or when scrolling/resizing
+  // Close when clicking outside or when parent window scrolls/resizes
   useEffect(() => {
     if (!isOpen) return;
 
     function handleMouseDown(e: MouseEvent) {
       const target = e.target as Node;
       if (
-        buttonRef.current && !buttonRef.current.contains(target) &&
-        menuRef.current && !menuRef.current.contains(target)
+        (buttonRef.current && buttonRef.current.contains(target)) ||
+        (menuRef.current && menuRef.current.contains(target))
       ) {
-        setIsOpen(false);
+        return;
       }
+      setIsOpen(false);
     }
 
-    function handleScrollOrResize() {
+    function handleScrollOrResize(e: Event) {
+      // CRITICAL FIX: Do NOT close if the scroll happens inside the dropdown menu itself!
+      if (
+        menuRef.current &&
+        (e.target === menuRef.current || menuRef.current.contains(e.target as Node))
+      ) {
+        return;
+      }
       setIsOpen(false);
     }
 
@@ -309,33 +331,67 @@ export function StatusSelectDropdown({
         <div
           ref={menuRef}
           style={menuStyle}
-          className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 p-1.5 animate-in fade-in-0 zoom-in-95 duration-150 select-none"
+          className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 p-1.5 animate-in fade-in-0 zoom-in-95 duration-150 select-none z-[999999]"
         >
-          <div className="space-y-0.5 max-h-64 overflow-y-auto custom-scrollbar">
-            {options.map((opt) => {
-              const isSelected = opt.value === value;
-              return (
+          {hasSearch && (
+            <div className="p-1 mb-1 border-b border-slate-100 flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="بحث سريع بكود المطار أو الاسم..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden focus:border-[#207281] text-slate-800"
+              />
+              {searchTerm && (
                 <button
-                  key={opt.value}
                   type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSearchTerm("");
                   }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all text-right cursor-pointer ${
-                    isSelected
-                      ? `${opt.badgeBg} ${opt.badgeText} border ${opt.badgeBorder}`
-                      : "text-slate-700 hover:bg-slate-50"
-                  }`}
+                  className="text-[11px] text-slate-400 hover:text-slate-600 px-1"
                 >
-                  <div className="flex items-center gap-2 truncate">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dotColor}`} />
-                    <span className="truncate">{opt.label}</span>
-                  </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 mr-2" />}
+                  ✕
                 </button>
-              );
-            })}
+              )}
+            </div>
+          )}
+
+          <div className="space-y-0.5 max-h-64 overflow-y-auto custom-scrollbar">
+            {filteredOptions.length === 0 ? (
+              <div className="py-4 text-center text-xs text-slate-400">
+                لا توجد مطارات مطابقة للبحث
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.value);
+                      setIsOpen(false);
+                      setSearchTerm("");
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all text-right cursor-pointer ${
+                      isSelected
+                        ? `${opt.badgeBg} ${opt.badgeText} border ${opt.badgeBorder}`
+                        : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dotColor}`} />
+                      <span className="truncate">{opt.label}</span>
+                    </div>
+                    {isSelected && <Check className="w-3.5 h-3.5 shrink-0 mr-2" />}
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>,
         document.body

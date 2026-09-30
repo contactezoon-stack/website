@@ -1,18 +1,21 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, RefreshCw, Download } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, RefreshCw, Download, Archive } from "lucide-react";
 
 interface OperationsBannerProps {
   onRefresh: () => void;
   onExportCsv: () => void;
   isPending: boolean;
+  archivedCount?: number;
 }
 
 export function OperationsBanner({
   onRefresh,
   onExportCsv,
   isPending,
+  archivedCount,
 }: OperationsBannerProps) {
   return (
     <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] text-white p-6 sm:p-8 shadow-xl border border-[#207281]/30">
@@ -42,6 +45,15 @@ export function OperationsBanner({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-center">
+          <Link
+            href="/admin/operations/archive"
+            className="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 hover:text-white text-xs font-bold flex items-center gap-2 border border-emerald-400/30 cursor-pointer transition-colors shadow-xs"
+            title="الانتقال إلى سجل المعاملات المؤرشفة والعمالة الواصلة"
+          >
+            <Archive className="w-3.5 h-3.5 text-emerald-400" />
+            <span>سجل المؤرشفين والواصلين {typeof archivedCount === "number" && `(${archivedCount})`}</span>
+          </Link>
+
           <button
             type="button"
             onClick={onRefresh}
