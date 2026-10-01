@@ -16,32 +16,44 @@ import {
   KeyRound,
 } from "lucide-react";
 import { createAgencyAction } from "@/lib/actions/agencies-admin";
+import type { CountryDropdownOption } from "@/types/country";
+import { getActiveCountriesDropdownAction } from "@/lib/actions/countries";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 
 interface AddAgencyModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (newAgencyId: string) => void;
+  availableCountries?: CountryDropdownOption[];
 }
 
-const APPROVED_COUNTRIES = [
-  { nameAr: "الفلبين", nameEn: "Philippines", code: "PH", flag: "🇵🇭", defaultPrefix: "+63" },
-  { nameAr: "إثيوبيا", nameEn: "Ethiopia", code: "ET", flag: "🇪🇹", defaultPrefix: "+251" },
-  { nameAr: "كينيا", nameEn: "Kenya", code: "KE", flag: "🇰🇪", defaultPrefix: "+254" },
-  { nameAr: "أوغندا", nameEn: "Uganda", code: "UG", flag: "🇺🇬", defaultPrefix: "+256" },
-  { nameAr: "إندونيسيا", nameEn: "Indonesia", code: "ID", flag: "🇮🇩", defaultPrefix: "+62" },
-  { nameAr: "سيرلانكا", nameEn: "Sri Lanka", code: "LK", flag: "🇱🇰", defaultPrefix: "+94" },
+const FALLBACK_COUNTRIES: CountryDropdownOption[] = [
+  { value: "PH", code: "PH", nameAr: "الفلبين", nameEn: "Philippines", nationalityAr: "فلبينية", nationalityEn: "Filipino", flagEmoji: "🇵🇭", flagUrl: "https://flagcdn.com/w80/ph.png", phonePrefix: "+63", defaultSalary: 1500, defaultPrice: 14500 },
+  { value: "ET", code: "ET", nameAr: "إثيوبيا", nameEn: "Ethiopia", nationalityAr: "إثيوبية", nationalityEn: "Ethiopian", flagEmoji: "🇪🇹", flagUrl: "https://flagcdn.com/w80/et.png", phonePrefix: "+251", defaultSalary: 1000, defaultPrice: 6900 },
+  { value: "KE", code: "KE", nameAr: "كينيا", nameEn: "Kenya", nationalityAr: "كينية", nationalityEn: "Kenyan", flagEmoji: "🇰🇪", flagUrl: "https://flagcdn.com/w80/ke.png", phonePrefix: "+254", defaultSalary: 1100, defaultPrice: 8500 },
+  { value: "UG", code: "UG", nameAr: "أوغندا", nameEn: "Uganda", nationalityAr: "أوغندية", nationalityEn: "Ugandan", flagEmoji: "🇺🇬", flagUrl: "https://flagcdn.com/w80/ug.png", phonePrefix: "+256", defaultSalary: 1000, defaultPrice: 7500 },
+  { value: "ID", code: "ID", nameAr: "إندونيسيا", nameEn: "Indonesia", nationalityAr: "إندونيسية", nationalityEn: "Indonesian", flagEmoji: "🇮🇩", flagUrl: "https://flagcdn.com/w80/id.png", phonePrefix: "+62", defaultSalary: 1750, defaultPrice: 17500 },
+  { value: "LK", code: "LK", nameAr: "سيرلانكا", nameEn: "Sri Lanka", nationalityAr: "سيرلانكية", nationalityEn: "Sri Lankan", flagEmoji: "🇱🇰", flagUrl: "https://flagcdn.com/w80/lk.png", phonePrefix: "+94", defaultSalary: 1300, defaultPrice: 12500 },
 ];
 
 export function AddAgencyModal({
   isOpen,
   onClose,
   onSuccess,
+  availableCountries,
 }: AddAgencyModalProps) {
+  const [countries, setCountries] = useState<CountryDropdownOption[]>(
+    availableCountries && availableCountries.length > 0 ? availableCountries : FALLBACK_COUNTRIES
+  );
+
   const [nameAr, setNameAr] = useState("");
   const [nameEn, setNameEn] = useState("");
-  const [selectedCountry, setSelectedCountry] = useState(APPROVED_COUNTRIES[0]);
+  const [selectedCountry, setSelectedCountry] = useState<CountryDropdownOption>(
+    countries[0] || FALLBACK_COUNTRIES[0]
+  );
   const [contactPerson, setContactPerson] = useState("");
-  const [phone, setPhone] = useState(APPROVED_COUNTRIES[0].defaultPrefix);
+  const [phone, setPhone] = useState(countries[0]?.phonePrefix || "+63");
   const [email, setEmail] = useState("");
   const [licenseNumber, setLicenseNumber] = useState("");
   const [isVerified, setIsVerified] = useState(true);
@@ -51,13 +63,28 @@ export function AddAgencyModal({
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Load countries dynamically if not passed via props
+  React.useEffect(() => {
+    if (!availableCountries || availableCountries.length === 0) {
+      getActiveCountriesDropdownAction().then((list) => {
+        if (list && list.length > 0) {
+          setCountries(list);
+          setSelectedCountry((curr) => list.find((c) => c.code === curr.code) || list[0]);
+        }
+      });
+    } else {
+      setCountries(availableCountries);
+      setSelectedCountry((curr) => availableCountries.find((c) => c.code === curr.code) || availableCountries[0]);
+    }
+  }, [availableCountries, isOpen]);
+
   if (!isOpen) return null;
 
   const handleCountryChange = (code: string) => {
-    const found = APPROVED_COUNTRIES.find((c) => c.code === code) || APPROVED_COUNTRIES[0];
+    const found = countries.find((c) => c.code === code) || countries[0];
     setSelectedCountry(found);
     if (!phone || phone.startsWith("+")) {
-      setPhone(found.defaultPrefix);
+      setPhone(found.phonePrefix);
     }
   };
 
@@ -143,27 +170,46 @@ export function AddAgencyModal({
 
           {/* Country Selection */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              دولة المكتب الخارجي <span className="text-rose-500">*</span>
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {APPROVED_COUNTRIES.map((country) => {
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                دولة المكتب الخارجي (من جدول دول الاستقدام) <span className="text-rose-500">*</span>
+              </label>
+              <Link
+                href="/admin/countries"
+                target="_blank"
+                className="text-[11px] text-[#207281] hover:underline font-bold flex items-center gap-1"
+              >
+                <span>+ إدارة وتوسيع دول الاستقدام</span>
+                <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-1 border border-slate-100 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-900/50">
+              {countries.map((country) => {
                 const isSelected = selectedCountry.code === country.code;
                 return (
                   <button
                     key={country.code}
                     type="button"
                     onClick={() => handleCountryChange(country.code)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs font-semibold transition-all text-right cursor-pointer ${
                       isSelected
-                        ? "border-teal-500 bg-teal-50 text-teal-900 dark:bg-teal-950/50 dark:text-teal-200 ring-2 ring-teal-500/20"
-                        : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+                        ? "border-teal-500 bg-teal-50 text-teal-900 dark:bg-teal-950/50 dark:text-teal-200 ring-2 ring-teal-500/20 shadow-2xs"
+                        : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
-                    <span className="text-base">{country.flag}</span>
-                    <div className="text-right">
-                      <div>{country.nameAr}</div>
-                      <div className="text-[10px] text-slate-400 font-normal">{country.nameEn}</div>
+                    {country.flagUrl ? (
+                      <img
+                        src={country.flagUrl}
+                        alt={country.nameAr}
+                        className="w-6 h-4.5 rounded object-cover border border-slate-200 shrink-0"
+                      />
+                    ) : (
+                      <span className="text-base">{country.flagEmoji || "🌐"}</span>
+                    )}
+                    <div className="truncate">
+                      <div className="truncate font-bold">{country.nameAr}</div>
+                      <div className="text-[10px] text-slate-400 font-normal truncate">{country.nameEn} ({country.code})</div>
                     </div>
                   </button>
                 );

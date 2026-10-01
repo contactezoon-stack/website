@@ -7,6 +7,7 @@ import { AutoTranslateButton } from "@/components/ui/auto-translate-button";
 import { MediaUploaderCard } from "./media-uploader-card";
 import { createWorkerCvAction, CreateWorkerInput } from "@/lib/actions/workers";
 import { showAlert } from "@/components/ui/sweet-alert";
+import { AgencySelectDropdown } from "./agency-select-dropdown";
 import { 
   User, 
   Briefcase, 
@@ -39,9 +40,19 @@ import {
   ChevronRight
 } from "lucide-react";
 
+export interface AgencyItem {
+  id: string;
+  nameAr: string;
+  countryCode: string;
+  nameEn?: string;
+  country?: string;
+}
+
 interface AddWorkerWizardProps {
-  agencies: { id: string; nameAr: string; countryCode: string }[];
+  agencies: AgencyItem[];
   userRole?: string;
+  currentUserAgencyId?: string | null;
+  currentUserAgencyName?: string | null;
 }
 
 const NATIONALITIES = [
@@ -53,23 +64,90 @@ const NATIONALITIES = [
   { id: "ethiopia", nameAr: "إثيوبيا", nameEn: "Ethiopia", flagUrl: "/flags/et.svg", code: "ET", defaultSalary: 1000, defaultPrice: 6800 },
 ];
 
-export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizardProps) {
+export function getNationalityForAgency(agency?: { countryCode?: string; country?: string }) {
+  if (!agency) return NATIONALITIES[0];
+  const code = (agency.countryCode || "").toUpperCase();
+  const byCode = NATIONALITIES.find((n) => n.code.toUpperCase() === code);
+  if (byCode) return byCode;
+  const country = (agency.country || "").toLowerCase();
+  const byCountry = NATIONALITIES.find(
+    (n) => country.includes(n.id) || (agency.country || "").includes(n.nameAr) || country.includes(n.nameEn.toLowerCase())
+  );
+  if (byCountry) return byCountry;
+
+  // Dynamic fallback for any recruitment country in the world
+  if (agency.countryCode) {
+    const cleanCode = agency.countryCode.toUpperCase();
+    return {
+      id: cleanCode.toLowerCase(),
+      nameAr: agency.country || cleanCode,
+      nameEn: agency.country || cleanCode,
+      flagUrl: `https://flagcdn.com/w80/${cleanCode.toLowerCase()}.png`,
+      code: cleanCode,
+      defaultSalary: 1200,
+      defaultPrice: 11500,
+    };
+  }
+
+  return NATIONALITIES[0];
+}
+
+export function calculateAgeFromDob(dobString: string): number {
+  if (!dobString) return 0;
+  const birthDate = new Date(dobString);
+  if (isNaN(birthDate.getTime())) return 0;
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return Math.max(0, age);
+}
+
+export function AddWorkerWizard({ 
+  agencies, 
+  userRole = "admin",
+  currentUserAgencyId,
+  currentUserAgencyName
+}: AddWorkerWizardProps) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [heightUnit, setHeightUnit] = useState<"cm" | "in">("cm");
+
+  // Default initial date of birth (28 years old)
+  const defaultDob = React.useMemo(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 28);
+    return d.toISOString().split("T")[0];
+  }, []);
+
+  // Match initial agency based on user role and agencyId
+  const initialAgency = React.useMemo(() => {
+    if (userRole === "external_agency") {
+      const match = agencies.find(
+        (a) => a.id === currentUserAgencyId || a.countryCode.toUpperCase() === "PH"
+      );
+      return match || agencies[0];
+    }
+    return agencies[0];
+  }, [agencies, userRole, currentUserAgencyId]);
+
+  const initialNat = getNationalityForAgency(initialAgency);
 
   // Form State
-  const [formData, setFormData] = useState<CreateWorkerInput>({
-    agencyId: agencies[0]?.id || "",
+  const [formData, setFormData] = useState<CreateWorkerInput>(() => ({
+    agencyId: initialAgency?.id || "",
     fullNameAr: "",
     fullNameEn: "",
     passportNumber: "",
     workerNationalId: "",
-    dateOfBirth: "",
+    dateOfBirth: defaultDob,
     age: 28,
     cityOfOrigin: "",
-    nationality: "philippines",
+    nationality: initialNat.id,
     gender: "female",
     religion: "non_muslim",
     maritalStatus: "single",
@@ -103,14 +181,14 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
 
     // Admin / Pricing
     profession: "عاملة منزلية ورعاية أطفال",
-    recruitmentPrice: 13996,
-    monthlySalary: 1500,
+    recruitmentPrice: initialNat.defaultPrice,
+    monthlySalary: initialNat.defaultSalary,
     status: userRole === "admin" ? "published" : "pending_admin_review",
     adminNotes: "",
-  });
+  }));
 
   // Step 2: Experience entries
-  const [hasGccExp, setHasGccExp] = useState<boolean>(false);
+  const [hasExperience, setHasExperience] = useState<boolean>(false);
   const [experiences, setExperiences] = useState<Array<{
     country: string;
     position: string;
@@ -121,7 +199,7 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
   const addExperienceItem = () => {
     setExperiences((prev) => [
       ...prev,
-      { country: "المملكة العربية السعودية", position: "عاملة منزلية", durationYears: 2, notes: "" },
+      { country: "", position: "عاملة منزلية ورعاية أطفال", durationYears: 2, notes: "" },
     ]);
   };
 
@@ -135,6 +213,19 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
     );
   };
 
+  const handleSelectAgency = (agencyId: string) => {
+    const selected = agencies.find((a) => a.id === agencyId);
+    if (!selected) return;
+    const nat = getNationalityForAgency(selected);
+    setFormData((prev) => ({
+      ...prev,
+      agencyId: selected.id,
+      nationality: nat.id,
+      monthlySalary: nat.defaultSalary,
+      recruitmentPrice: nat.defaultPrice,
+    }));
+  };
+
   const handleSelectNationality = (nat: typeof NATIONALITIES[0]) => {
     setFormData((prev) => ({
       ...prev,
@@ -144,10 +235,62 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
     }));
   };
 
+  const handleDateOfBirthChange = (dob: string) => {
+    const calculatedAge = calculateAgeFromDob(dob);
+    setFormData((prev) => ({
+      ...prev,
+      dateOfBirth: dob,
+      age: calculatedAge > 0 ? calculatedAge : prev.age,
+    }));
+  };
+
+  const handleAgeChange = (newAge: number) => {
+    const validAge = Math.max(18, Math.min(65, newAge || 21));
+    setFormData((prev) => {
+      const today = new Date();
+      const birthYear = today.getFullYear() - validAge;
+      const monthDay = prev.dateOfBirth && prev.dateOfBirth.length >= 10 ? prev.dateOfBirth.slice(5) : "01-01";
+      return {
+        ...prev,
+        age: validAge,
+        dateOfBirth: `${birthYear}-${monthDay}`,
+      };
+    });
+  };
+
+  const displayedHeight = heightUnit === "cm" 
+    ? (formData.heightCm || "") 
+    : (formData.heightCm ? Math.round(formData.heightCm / 2.54) : "");
+
+  const handleHeightChange = (valStr: string) => {
+    const val = parseFloat(valStr);
+    if (isNaN(val) || val <= 0) {
+      setFormData((prev) => ({ ...prev, heightCm: 0 }));
+      return;
+    }
+    if (heightUnit === "cm") {
+      if (val < 10) {
+        setFormData((prev) => ({ ...prev, heightCm: Math.round(val * 30.48) }));
+      } else {
+        setFormData((prev) => ({ ...prev, heightCm: Math.round(val) }));
+      }
+    } else {
+      if (val < 10) {
+        setFormData((prev) => ({ ...prev, heightCm: Math.round(val * 30.48) }));
+      } else {
+        setFormData((prev) => ({ ...prev, heightCm: Math.round(val * 2.54) }));
+      }
+    }
+  };
+
   // Step Validation
   const validateStep = (step: number): boolean => {
     setErrorMessage(null);
     if (step === 1) {
+      if (!formData.agencyId) {
+        setErrorMessage("يرجى تحديد المكتب الخارجي التابعة له العاملة.");
+        return false;
+      }
       if (!formData.fullNameEn.trim()) {
         setErrorMessage("يرجى إدخال اسم العاملة باللغة الإنجليزية أو استخدام زر الترجمة الفورية.");
         return false;
@@ -201,7 +344,7 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
 
       const payload: CreateWorkerInput = {
         ...formData,
-        workExperience: hasGccExp ? experiences : [],
+        workExperience: hasExperience ? experiences : [],
       };
 
       const result = await createWorkerCvAction(payload);
@@ -239,7 +382,8 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
     }
   };
 
-  const currentNat = NATIONALITIES.find((n) => n.id === formData.nationality) || NATIONALITIES[0];
+  const selectedAgency = agencies.find((a) => a.id === formData.agencyId) || initialAgency || agencies[0];
+  const currentNat = getNationalityForAgency(selectedAgency) || NATIONALITIES.find((n) => n.id === formData.nationality) || NATIONALITIES[0];
   const progressPercent = currentStep * 20;
 
   return (
@@ -425,40 +569,101 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
         {currentStep === 1 && (
           <div className="space-y-6">
             
-            {/* Nationality Country Selector (Visual Grid) */}
-            <div className="space-y-3">
-              <label className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                <Globe2 className="w-4 h-4 text-[#207281]" />
-                <span>دولة وجنسية الاستقدام</span>
-                <span className="text-rose-500">*</span>
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {NATIONALITIES.map((nat) => {
-                  const isSelected = formData.nationality === nat.id;
-                  return (
-                    <div
-                      key={nat.id}
-                      onClick={() => handleSelectNationality(nat)}
-                      className={`p-3 rounded-2xl border-2 cursor-pointer transition flex flex-col items-center text-center gap-2 ${
-                        isSelected
-                          ? "bg-[#207281]/10 border-[#207281] shadow-xs ring-2 ring-[#207281]/15"
-                          : "bg-slate-50/70 border-slate-200 hover:border-slate-300 hover:bg-white"
-                      }`}
-                    >
-                      <img
-                        src={nat.flagUrl}
-                        alt={nat.nameAr}
-                        className="w-10 h-7 rounded-md object-cover border border-slate-200 shadow-2xs shrink-0"
-                      />
-                      <div>
-                        <div className="font-black text-slate-900 text-xs sm:text-sm">{nat.nameAr}</div>
-                        <div className="text-[10px] text-slate-500 font-sans font-medium">{nat.nameEn} ({nat.code})</div>
+            {/* External Agency & Associated Nationality Selector */}
+            {userRole === "external_agency" ? (
+              // READ-ONLY LOCKED CARD FOR EXTERNAL AGENCY
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-teal-50/90 via-emerald-50/50 to-slate-50 border-2 border-teal-500/30 shadow-xs space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-white border border-teal-200 flex items-center justify-center shadow-xs shrink-0 text-[#207281]">
+                      <Building2 className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100/90 text-teal-800 border border-teal-200">
+                          المكتب الخارجي المعتمد
+                        </span>
+                        <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          حساب موثق
+                        </span>
+                      </div>
+                      <h3 className="text-base font-black text-slate-900 mt-1">
+                        {selectedAgency?.nameAr || currentUserAgencyName || "مكتب مانيلا الدولي للتوظيف"}
+                      </h3>
+                      {selectedAgency?.nameEn && (
+                        <p className="text-xs text-slate-500 font-sans font-medium">{selectedAgency.nameEn}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Nationality & Country Badge */}
+                  <div className="flex items-center gap-3 bg-white/95 border border-teal-100 px-4 py-2.5 rounded-xl shadow-2xs self-start sm:self-center">
+                    <img
+                      src={currentNat.flagUrl}
+                      alt={currentNat.nameAr}
+                      className="w-8 h-6 rounded-md object-cover border border-slate-200 shadow-2xs shrink-0"
+                    />
+                    <div className="text-right">
+                      <div className="text-[10px] text-slate-500 font-medium">دولة وجنسية الاستقدام</div>
+                      <div className="text-xs font-black text-slate-900">
+                        {currentNat.nameAr} ({currentNat.nameEn})
                       </div>
                     </div>
-                  );
-                })}
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-slate-600 bg-white/70 rounded-xl px-3.5 py-2 border border-slate-200/70 flex items-center gap-2">
+                  <Info className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span>
+                    يتم تسجيل بيانات وسيرة العاملة وربطها تلقائياً تحت مظلة هذا المكتب وجنسيته المعتمدة وفق معايير مساند.
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              // ADMIN & EMPLOYEE: INTERACTIVE AGENCY SELECTOR DROPDOWN
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/90 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                      <Building2 className="w-4 h-4 text-[#207281]" />
+                      <span>المكتب الخارجي التابعة له العاملة</span>
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      اختر المكتب الخارجي المعتمد، وستُحدد جنسية العاملة والراتب وسعر الاستقدام تلقائياً بناءً على دولة المكتب.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#207281]/10 text-[#207281] self-start sm:self-center">
+                    {agencies.length} مكاتب معتمدة
+                  </span>
+                </div>
+
+                <div className="space-y-3">
+                  <AgencySelectDropdown
+                    agencies={agencies}
+                    selectedAgencyId={formData.agencyId}
+                    onSelectAgency={handleSelectAgency}
+                  />
+
+                  {/* Quick helpful indicator bar below the dropdown */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+                    <div className="flex items-center gap-1.5 text-teal-800 font-bold bg-teal-50/80 border border-teal-200/70 px-3 py-1.5 rounded-xl shadow-2xs">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                      <span>الجنسية المعتمدة تلقائياً: {currentNat.nameAr} ({currentNat.nameEn})</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
+                      <span className="text-[11px] text-slate-400 font-medium">الراتب الافتراضي:</span>
+                      <span className="font-mono font-bold text-teal-700">{currentNat.defaultSalary.toLocaleString()} ر.س</span>
+                      <span className="text-slate-300">|</span>
+                      <span className="text-[11px] text-slate-400 font-medium">الاستقدام:</span>
+                      <span className="font-mono font-bold text-slate-900">{currentNat.defaultPrice.toLocaleString()} ر.س</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Names & Auto-Translate */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
@@ -586,43 +791,74 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
                 </div>
               </div>
 
-              {/* Age & Date of Birth */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Date of Birth & Age (Auto-calculated) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                
+                {/* 1. Date of Birth (Primary in RTL) */}
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-700">
-                    العمر (21-55) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min={21}
-                    max={55}
-                    value={formData.age}
-                    onChange={(e) => setFormData({ ...formData, age: Number(e.target.value) })}
-                    className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white font-bold"
-                  />
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#207281]" />
+                      <span>تاريخ الميلاد</span>
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] text-slate-400 font-medium">يحدد العمر تلقائياً</span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      required
+                      value={formData.dateOfBirth || ""}
+                      onChange={(e) => handleDateOfBirthChange(e.target.value)}
+                      className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white focus:ring-2 focus:ring-[#207281]/15 font-mono font-medium transition cursor-pointer"
+                    />
+                  </div>
                 </div>
 
+                {/* 2. Age (Auto-calculated) */}
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-700">
-                    تاريخ الميلاد
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.dateOfBirth || ""}
-                    onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
-                    className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white font-medium"
-                  />
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                      <span>العمر (بالسنوات)</span>
+                      <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/90 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-emerald-600" />
+                      محسوب تلقائياً
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={21}
+                      max={55}
+                      value={formData.age || ""}
+                      onChange={(e) => handleAgeChange(Number(e.target.value))}
+                      className="w-full bg-emerald-50/30 border border-emerald-200/90 rounded-xl px-4 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white focus:ring-2 focus:ring-[#207281]/15 font-mono font-black transition"
+                    />
+                    <span className="absolute end-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                      سنة
+                    </span>
+                  </div>
+                  {(formData.age < 21 || formData.age > 55) && (
+                    <span className="text-[10px] text-rose-500 font-bold block">
+                      ⚠️ تنبيه: اشتراطات مساند تتطلب أن يكون العمر بين 21 و 55 سنة
+                    </span>
+                  )}
                 </div>
+
               </div>
 
             </div>
 
-            {/* Religion & Marital Status Pill Buttons */}
+            {/* Religion & Marital Status */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-slate-100">
               
               {/* Religion Selector */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 block">الديانة</label>
+                <label className="text-xs font-bold text-slate-700 block">
+                  الديانة <span className="text-rose-500">*</span>
+                </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
@@ -654,7 +890,17 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
 
               {/* Marital Status Selector */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 block">الحالة الاجتماعية</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 block">
+                    الحالة الاجتماعية <span className="text-rose-500">*</span>
+                  </label>
+                  {formData.maritalStatus !== "single" && (
+                    <span className="text-[11px] font-bold text-teal-700">
+                      عدد الأطفال: {formData.numberOfKids}
+                    </span>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-4 gap-2">
                   {[
                     { val: "single", label: "عزباء" },
@@ -665,7 +911,11 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
                     <button
                       key={item.val}
                       type="button"
-                      onClick={() => setFormData({ ...formData, maritalStatus: item.val as any })}
+                      onClick={() => setFormData((prev) => ({ 
+                        ...prev, 
+                        maritalStatus: item.val as any,
+                        numberOfKids: item.val === "single" ? 0 : (prev.numberOfKids || 1) 
+                      }))}
                       className={`py-2.5 px-2 rounded-xl border-2 text-xs font-bold transition cursor-pointer text-center ${
                         formData.maritalStatus === item.val
                           ? "bg-[#207281]/10 border-[#207281] text-[#207281] shadow-2xs"
@@ -676,68 +926,127 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
                     </button>
                   ))}
                 </div>
+
+                {/* If Married / Divorced / Widowed: Show integrated number of children counter */}
+                {formData.maritalStatus !== "single" && (
+                  <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 animate-in fade-in duration-200">
+                    <span className="text-xs font-bold text-teal-900">
+                      كم عدد الأطفال لدى العاملة؟
+                    </span>
+                    <div className="flex items-stretch rounded-lg border border-teal-200 bg-white overflow-hidden shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, numberOfKids: Math.max(0, (prev.numberOfKids || 0) - 1) }))}
+                        className="px-3 py-1 text-slate-600 hover:bg-teal-50 font-bold transition cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        max={15}
+                        value={formData.numberOfKids || 0}
+                        onChange={(e) => setFormData({ ...formData, numberOfKids: Math.max(0, Number(e.target.value)) })}
+                        className="w-12 px-2 py-1 text-xs font-mono font-bold text-slate-900 text-center focus:outline-none border-x border-teal-200"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, numberOfKids: (prev.numberOfKids || 0) + 1 }))}
+                        className="px-3 py-1 text-slate-600 hover:bg-teal-50 font-bold transition cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
             </div>
 
             {/* Measurements & Languages */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-slate-100">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-3 border-t border-slate-100">
               
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">عدد الأطفال</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={formData.numberOfKids}
-                  onChange={(e) => setFormData({ ...formData, numberOfKids: Number(e.target.value) })}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white font-bold"
-                />
+              {/* 1. Height with clean Addon & Unit Switcher */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700">الطول</label>
+                  <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setHeightUnit("cm")}
+                      className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
+                        heightUnit === "cm"
+                          ? "bg-[#207281] text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      سم (cm)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHeightUnit("in")}
+                      className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
+                        heightUnit === "in"
+                          ? "bg-[#207281] text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      إنش (in)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-stretch rounded-xl border border-slate-200 bg-slate-50/70 focus-within:border-[#207281] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#207281]/15 overflow-hidden transition shadow-2xs">
+                  <input
+                    type="number"
+                    step={heightUnit === "cm" ? "1" : "0.5"}
+                    value={displayedHeight}
+                    onChange={(e) => handleHeightChange(e.target.value)}
+                    placeholder={heightUnit === "cm" ? "160" : "63"}
+                    className="w-full bg-transparent px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none text-right font-mono"
+                  />
+                  <span className="inline-flex items-center px-3 bg-slate-100/90 border-s border-slate-200 text-xs font-bold text-slate-600 select-none shrink-0">
+                    {heightUnit === "cm" ? "سم" : "إنش"}
+                  </span>
+                </div>
+
+                {Boolean(formData.heightCm && formData.heightCm > 0) && (
+                  <span className="text-[10px] text-slate-400 font-sans block mt-1">
+                    {heightUnit === "cm"
+                      ? `يعادل: ${Math.round((formData.heightCm || 0) / 2.54)} إنش`
+                      : `يعادل: ${formData.heightCm || 0} سم`}
+                  </span>
+                )}
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">الطول (سم)</label>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={formData.heightCm || ""}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const num = parseFloat(val);
-                    setFormData({ ...formData, heightCm: isNaN(num) ? 0 : num });
-                  }}
-                  onBlur={() => {
-                    const current = formData.heightCm;
-                    if (current && current > 0 && current < 10) {
-                      // Automatically convert feet to cm (e.g. 5.2 feet -> 159 cm)
-                      setFormData((prev) => ({ ...prev, heightCm: Math.round(current * 30.48) }));
-                    } else if (current && current > 0) {
-                      setFormData((prev) => ({ ...prev, heightCm: Math.round(current) }));
-                    }
-                  }}
-                  placeholder="مثال: 160 أو 5.2"
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white font-medium"
-                />
+              {/* 2. Weight with clean Addon */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block mb-1">الوزن</label>
+                <div className="flex items-stretch rounded-xl border border-slate-200 bg-slate-50/70 focus-within:border-[#207281] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#207281]/15 overflow-hidden transition shadow-2xs">
+                  <input
+                    type="number"
+                    min={35}
+                    max={150}
+                    value={formData.weightKg || ""}
+                    onChange={(e) => setFormData({ ...formData, weightKg: Math.round(Number(e.target.value)) })}
+                    placeholder="55"
+                    className="w-full bg-transparent px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none text-right font-mono"
+                  />
+                  <span className="inline-flex items-center px-3 bg-slate-100/90 border-s border-slate-200 text-xs font-bold text-slate-600 select-none shrink-0">
+                    كجم
+                  </span>
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">الوزن (كجم)</label>
-                <input
-                  type="number"
-                  value={formData.weightKg || ""}
-                  onChange={(e) => setFormData({ ...formData, weightKg: Math.round(Number(e.target.value)) })}
-                  placeholder="55"
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1.5">اللغة العربية</label>
+              {/* 3. Arabic Language Level */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block mb-1">اللغة العربية</label>
                 <select
                   value={formData.arabicLevel}
                   onChange={(e) => setFormData({ ...formData, arabicLevel: e.target.value as any })}
-                  className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white font-bold cursor-pointer"
+                  className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white cursor-pointer shadow-2xs h-[38px]"
                 >
-                  <option value="none">لا تجيد</option>
+                  <option value="none">لا تجيد العربية</option>
                   <option value="basic">مبادئ بسيطة</option>
                   <option value="good">جيد جداً</option>
                   <option value="fluent">طلاقة ممتازة</option>
@@ -757,19 +1066,19 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
             
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-black text-slate-900">هل سبق للعاملة العمل بدول الخليج (GCC Experience)؟</h3>
-                <p className="text-xs text-slate-500 mt-0.5">حدد إذا كانت العاملة تملك خبرات سابقة أو مستقدمة لأول مرة (First Timer)</p>
+                <h3 className="text-sm font-black text-slate-900">هل تملك العاملة خبرات عمل سابقة (Work Experience)؟</h3>
+                <p className="text-xs text-slate-500 mt-0.5">حدد ما إذا كانت العاملة مستقدمة لأول مرة (First Timer) أو تملك خبرات مهنية سابقة (Experienced)</p>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setHasGccExp(false);
+                    setHasExperience(false);
                     setExperiences([]);
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
-                    !hasGccExp
+                    !hasExperience
                       ? "bg-[#207281] border-[#207281] text-white shadow-2xs"
                       : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
@@ -780,21 +1089,21 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
                 <button
                   type="button"
                   onClick={() => {
-                    setHasGccExp(true);
+                    setHasExperience(true);
                     if (experiences.length === 0) addExperienceItem();
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
-                    hasGccExp
+                    hasExperience
                       ? "bg-emerald-600 border-emerald-600 text-white shadow-2xs"
                       : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  تملك خبرة خليجية
+                  تملك خبرات سابقة (Experienced)
                 </button>
               </div>
             </div>
 
-            {hasGccExp && (
+            {hasExperience && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-black text-slate-800">قائمة الخبرات المسجلة</h4>
@@ -824,12 +1133,12 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="text-[11px] text-slate-600 block mb-1 font-bold">الدولة والمدينة</label>
+                        <label className="text-[11px] text-slate-600 block mb-1 font-bold">الدولة أو جهة العمل</label>
                         <input
                           type="text"
                           value={exp.country}
                           onChange={(e) => updateExperienceItem(idx, "country", e.target.value)}
-                          placeholder="مثال: السعودية - الرياض"
+                          placeholder="مثال: السعودية، الأردن، الإمارات، سنغافورة..."
                           className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 font-medium"
                         />
                       </div>
@@ -1158,19 +1467,22 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 
-                <div>
+                <div className="sm:col-span-1">
                   <label className="text-xs text-slate-700 block mb-1 font-bold">مكتب التعاقد الخارجي</label>
-                  <select
-                    value={formData.agencyId}
-                    onChange={(e) => setFormData({ ...formData, agencyId: e.target.value })}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 font-bold cursor-pointer shadow-2xs"
-                  >
-                    {agencies.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.nameAr} ({a.countryCode})
-                      </option>
-                    ))}
-                  </select>
+                  {userRole === "external_agency" ? (
+                    <div className="w-full bg-slate-100/90 border border-slate-200 rounded-2xl px-4 py-3.5 text-xs text-slate-900 font-bold flex items-center justify-between">
+                      <span className="truncate">{selectedAgency?.nameAr || currentUserAgencyName || "مكتب مانيلا الدولي للتوظيف"}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 font-sans font-bold shrink-0">
+                        {currentNat.nameAr}
+                      </span>
+                    </div>
+                  ) : (
+                    <AgencySelectDropdown
+                      agencies={agencies}
+                      selectedAgencyId={formData.agencyId}
+                      onSelectAgency={handleSelectAgency}
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -1216,12 +1528,20 @@ export function AddWorkerWizard({ agencies, userRole = "admin" }: AddWorkerWizar
                       />
                     </div>
                     <p className="text-xs text-slate-500 font-sans font-medium">{formData.fullNameEn}</p>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-slate-700 font-medium">
+                    <div className="mt-1 flex items-center gap-2 text-xs text-slate-700 font-medium flex-wrap">
                       <span>رقم الجواز: <strong className="font-mono text-[#207281] font-bold">{formData.passportNumber}</strong></span>
                       <span>•</span>
                       <span>{formData.age} سنة</span>
                       <span>•</span>
                       <span>{formData.religion === "muslim" ? "مسلمة" : "غير مسلمة"}</span>
+                      <span>•</span>
+                      <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                        hasExperience
+                          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          : "bg-slate-100 text-slate-600 border border-slate-200"
+                      }`}>
+                        {hasExperience ? `تملك خبرات سابقة (${experiences.length})` : "استقدام لأول مرة"}
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -317,7 +317,7 @@ export function WorkersFilters({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              {locale === "en" ? "GCC Exp" : "خليجية"}
+              {locale === "en" ? "Experienced" : "ذات خبرة"}
             </button>
             <button
               type="button"

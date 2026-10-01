@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { PackagesView } from "@/components/packages/packages-view";
+import { getPublicPricingPackagesAction } from "@/lib/actions/countries";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "باقات ودول الاستقدام المعتمدة والأسعار الرسمية | مكتب كفاءة للإستقدام",
@@ -22,6 +25,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PackagesPage() {
-  return <PackagesView />;
+export default async function PackagesPage() {
+  const packages = await getPublicPricingPackagesAction();
+  return <PackagesView initialPackages={packages} />;
 }
+

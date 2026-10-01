@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { HomeView } from "@/components/home-view";
+import { getPublicPricingPackagesAction } from "@/lib/actions/countries";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "مكتب كفاءة للإستقدام | ترخيص مساند 4027836",
@@ -24,6 +27,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
-  return <HomeView />;
+export default async function HomePage() {
+  const packages = await getPublicPricingPackagesAction();
+  return <HomeView initialPackages={packages} />;
 }
+

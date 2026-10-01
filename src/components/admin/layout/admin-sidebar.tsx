@@ -26,6 +26,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Archive,
+  Globe2,
 } from "lucide-react";
 import { UserRole, SessionUser } from "@/lib/auth/roles";
 import { logoutAction } from "@/lib/auth/actions";
@@ -116,6 +117,13 @@ const NAV_GROUPS: NavGroup[] = [
         titleEn: "Archived & Arrived",
         href: "/admin/operations/archive",
         icon: Archive,
+        roles: ["admin", "employee"],
+      },
+      {
+        titleAr: "دول ومسارات الاستقدام",
+        titleEn: "Recruitment Countries",
+        href: "/admin/countries",
+        icon: Globe2,
         roles: ["admin", "employee"],
       },
       {

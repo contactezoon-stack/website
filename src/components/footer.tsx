@@ -23,7 +23,10 @@ export function Footer() {
   const ChevronIcon = direction === "rtl" ? ChevronLeft : ChevronRight;
 
   return (
-    <footer className="w-full mt-auto border-t border-[#e8edf0] bg-[#f8fafb] text-[#212529]" dir={direction}>
+    <footer
+      className="w-full mt-auto border-t border-[#e8edf0] bg-[#f8fafb] text-[#212529]"
+      dir={direction}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16">
         {/* Top Header with Brand and Social */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-10 border-b border-[#e8edf0]">
@@ -100,7 +103,8 @@ export function Footer() {
               <li className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#288596] shrink-0" />
                 <span>
-                  {t.common.musanedLicense}: <strong>{t.common.licenseNumber}</strong>
+                  {t.common.musanedLicense}:{" "}
+                  <strong>{t.common.licenseNumber}</strong>
                 </span>
               </li>
               <li className="flex items-center gap-2">
@@ -130,19 +134,35 @@ export function Footer() {
             <ul className="space-y-2.5 text-[#5c727d]">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
-                <span>{locale === "en" ? "Domestic recruitment under official work visas only" : "استقدام عمالة منزلية بتأشيرة عمل رسمية فقط"}</span>
+                <span>
+                  {locale === "en"
+                    ? "Domestic recruitment under official work visas only"
+                    : "استقدام عمالة منزلية بتأشيرة عمل رسمية فقط"}
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
-                <span>{locale === "en" ? "100% certified Musaned electronic contracts" : "عقود موثقة عبر منصة مساند الحكومية المعتمدة"}</span>
+                <span>
+                  {locale === "en"
+                    ? "100% certified Musaned electronic contracts"
+                    : "عقود موثقة عبر منصة مساند الحكومية المعتمدة"}
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
-                <span>{locale === "en" ? "Comprehensive certified GCC Wafid medical clearances" : "فحص طبي معتمد Wafid وخلو تام من الأمراض"}</span>
+                <span>
+                  {locale === "en"
+                    ? "Comprehensive certified GCC Wafid medical clearances"
+                    : "فحص طبي معتمد Wafid وخلو تام من الأمراض"}
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
-                <span>{locale === "en" ? "Official 90-day warranty according to Ministry regulations" : "ضمان استبدال نظامي لمدة 90 يوماً"}</span>
+                <span>
+                  {locale === "en"
+                    ? "Official 90-day warranty according to Ministry regulations"
+                    : "ضمان استبدال نظامي لمدة 90 يوماً"}
+                </span>
               </li>
             </ul>
           </div>
@@ -285,7 +305,9 @@ export function Footer() {
                   href="/contact"
                   className="inline-flex items-center justify-center w-full py-2 px-3 rounded-xl bg-[#288596]/10 hover:bg-[#288596] text-[#288596] hover:text-white border border-[#288596]/20 font-bold transition-all text-xs"
                 >
-                  {locale === "en" ? "Visit Contact Page & Map" : "صفحة التواصل المباشر والخريطة"}
+                  {locale === "en"
+                    ? "Visit Contact Page & Map"
+                    : "صفحة التواصل المباشر والخريطة"}
                 </Link>
               </div>
             </div>
@@ -304,6 +326,7 @@ export function Footer() {
 
           <div className="flex items-center gap-3">
             <div>{t.common.ministrySupervision}</div>
+
             <span className="text-slate-300">|</span>
             <Link
               href="/admin/login"

@@ -563,7 +563,7 @@ export function WorkersTableView({
             className="w-full md:w-40 bg-white border border-slate-200 text-xs text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#207281] font-semibold cursor-pointer shadow-2xs"
           >
             <option value="all">جميع أنواع الخبرة</option>
-            <option value="has_gcc_exp">خبرة سابقة بالخليج</option>
+            <option value="has_gcc_exp">تملك خبرات سابقة</option>
             <option value="first_timer">جديدة لأول مرة</option>
           </select>
 
@@ -788,7 +788,7 @@ export function WorkersTableView({
                             }`}
                           >
                             {worker.experienceType === "has_gcc_exp"
-                              ? "خبرة سابقة بالخليج"
+                              ? "تملك خبرات سابقة"
                               : "استقدام لأول مرة"}
                           </span>
 

@@ -7,81 +7,159 @@ import { motion } from "framer-motion";
 import { CheckCircle2, FileText, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Users, Sparkles } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 
-interface PackageCard {
-  id: string;
-  countryAr: string;
-  countryEn: string;
-  flag: string;
-  accentColor: string;
-  priceMuslim: string;
-  priceNonMuslim: string;
-  duration: string;
-}
+import { CountryFlag } from "@/components/ui/country-flag";
+import type { PublicPricingPackage } from "@/types/country";
 
-const PACKAGES: PackageCard[] = [
+const FALLBACK_PACKAGES: PublicPricingPackage[] = [
   {
-    id: "philippines",
+    id: "ph",
+    code: "PH",
     countryAr: "الفلبين",
     countryEn: "Philippines",
-    flag: "/flags/ph.svg",
+    nationalityAr: "فلبينية",
+    nationalityEn: "Filipino",
+    flag: "https://flagcdn.com/ph.svg",
+    flagEmoji: "🇵🇭",
     accentColor: "#0038a8",
-    priceMuslim: "13996",
-    priceNonMuslim: "13996",
+    price: 14490,
+    formattedPrice: "14,490",
+    priceMuslim: "14,490",
+    priceNonMuslim: "14,490",
+    salary: 1500,
+    formattedSalary: "1,500",
     duration: "30 - 45 يوم",
+    durationEn: "30 - 45 Days",
+    professionsAr: "عاملة منزلية، مربية أطفال، طباخة",
+    professionsEn: "Domestic Worker, Nanny, Cook",
+    popularSkill: "اللغة الإنجليزية ورعاية الأطفال",
+    popularSkillEn: "English Fluency & Child Care",
   },
   {
-    id: "ethiopia",
+    id: "et",
+    code: "ET",
     countryAr: "إثيوبيا",
     countryEn: "Ethiopia",
-    flag: "/flags/et.svg",
+    nationalityAr: "إثيوبية",
+    nationalityEn: "Ethiopian",
+    flag: "https://flagcdn.com/et.svg",
+    flagEmoji: "🇪🇹",
     accentColor: "#eab308",
-    priceMuslim: "3396",
-    priceNonMuslim: "3396",
-    duration: "20 - 30 يوم",
+    price: 6900,
+    formattedPrice: "6,900",
+    priceMuslim: "6,900",
+    priceNonMuslim: "6,900",
+    salary: 1000,
+    formattedSalary: "1,000",
+    duration: "25 - 35 يوم",
+    durationEn: "25 - 35 Days",
+    professionsAr: "عاملة منزلية، مساعدة عامة",
+    professionsEn: "Domestic Worker, General Helper",
+    popularSkill: "سرعة الوصول وتكلفة اقتصادية",
+    popularSkillEn: "Fast Processing & Low Cost",
   },
   {
-    id: "kenya",
+    id: "ke",
+    code: "KE",
     countryAr: "كينيا",
     countryEn: "Kenya",
-    flag: "/flags/ke.svg",
+    nationalityAr: "كينية",
+    nationalityEn: "Kenyan",
+    flag: "https://flagcdn.com/ke.svg",
+    flagEmoji: "🇰🇪",
     accentColor: "#dc2626",
-    priceMuslim: "4996",
-    priceNonMuslim: "4996",
-    duration: "25 - 35 يوم",
+    price: 8500,
+    formattedPrice: "8,500",
+    priceMuslim: "8,500",
+    priceNonMuslim: "8,500",
+    salary: 1100,
+    formattedSalary: "1,100",
+    duration: "30 - 40 يوم",
+    durationEn: "30 - 40 Days",
+    professionsAr: "عاملة منزلية، مربية أطفال",
+    professionsEn: "Domestic Worker, Nanny",
+    popularSkill: "اللغة الإنجليزية والنشاط العالي",
+    popularSkillEn: "English Skills & High Activity",
   },
   {
-    id: "srilanka",
-    countryAr: "سيرلانكا",
-    countryEn: "Sri Lanka",
-    flag: "/flags/lk.svg",
-    accentColor: "#8d153a",
-    priceMuslim: "12996",
-    priceNonMuslim: "12996",
-    duration: "30 - 45 يوم",
-  },
-  {
-    id: "uganda",
+    id: "ug",
+    code: "UG",
     countryAr: "أوغندا",
     countryEn: "Uganda",
-    flag: "/flags/ug.svg",
+    nationalityAr: "أوغندية",
+    nationalityEn: "Ugandan",
+    flag: "https://flagcdn.com/ug.svg",
+    flagEmoji: "🇺🇬",
     accentColor: "#f59e0b",
-    priceMuslim: "4996",
-    priceNonMuslim: "4996",
-    duration: "25 - 35 يوم",
+    price: 7500,
+    formattedPrice: "7,500",
+    priceMuslim: "7,500",
+    priceNonMuslim: "7,500",
+    salary: 1000,
+    formattedSalary: "1,000",
+    duration: "30 - 40 يوم",
+    durationEn: "30 - 40 Days",
+    professionsAr: "عاملة منزلية، مساعدة غسيل وتنظيف",
+    professionsEn: "Domestic Worker, Laundry & Cleaning",
+    popularSkill: "التكلفة الاقتصادية وسرعة الإنجاز",
+    popularSkillEn: "Economic Cost & Fast Processing",
   },
   {
-    id: "indonesia",
+    id: "id",
+    code: "ID",
     countryAr: "إندونيسيا",
     countryEn: "Indonesia",
-    flag: "/flags/id.svg",
+    nationalityAr: "إندونيسية",
+    nationalityEn: "Indonesian",
+    flag: "https://flagcdn.com/id.svg",
+    flagEmoji: "🇮🇩",
     accentColor: "#ce1126",
-    priceMuslim: "15996",
-    priceNonMuslim: "15996",
-    duration: "30 - 40 يوم",
+    price: 17500,
+    formattedPrice: "17,500",
+    priceMuslim: "17,500",
+    priceNonMuslim: "17,500",
+    salary: 1750,
+    formattedSalary: "1,750",
+    duration: "45 - 60 يوم",
+    durationEn: "45 - 60 Days",
+    professionsAr: "عاملة منزلية، طباخة منزلية",
+    professionsEn: "Domestic Worker, Home Cook",
+    popularSkill: "الطبخ الخليجي والتنظيف الشامل",
+    popularSkillEn: "GCC Cooking & Complete Cleaning",
+  },
+  {
+    id: "lk",
+    code: "LK",
+    countryAr: "سيرلانكا",
+    countryEn: "Sri Lanka",
+    nationalityAr: "سيرلانكية",
+    nationalityEn: "Sri Lankan",
+    flag: "https://flagcdn.com/lk.svg",
+    flagEmoji: "🇱🇰",
+    accentColor: "#8d153a",
+    price: 12500,
+    formattedPrice: "12,500",
+    priceMuslim: "12,500",
+    priceNonMuslim: "12,500",
+    salary: 1300,
+    formattedSalary: "1,300",
+    duration: "35 - 45 يوم",
+    durationEn: "35 - 45 Days",
+    professionsAr: "عاملة منزلية، رعاية كبار سن",
+    professionsEn: "Domestic Worker, Elderly Care",
+    popularSkill: "الخبرة والهدوء ورعاية المسنين",
+    popularSkillEn: "Experience, Calm Demeanor & Senior Care",
   },
 ];
 
-export function HomeCountries() {
+interface HomeCountriesProps {
+  initialPackages?: PublicPricingPackage[];
+}
+
+export function HomeCountries({ initialPackages }: HomeCountriesProps) {
+  const packagesList =
+    initialPackages && initialPackages.length > 0
+      ? initialPackages
+      : FALLBACK_PACKAGES;
   const { t, locale, direction } = useTranslation();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -108,7 +186,7 @@ export function HomeCountries() {
     const cardWidth = container.firstElementChild?.clientWidth || 320;
     const scrollLeft = Math.abs(container.scrollLeft);
     const index = Math.round(scrollLeft / (cardWidth + 20));
-    setActiveSlideIndex(Math.min(Math.max(index, 0), PACKAGES.length - 1));
+    setActiveSlideIndex(Math.min(Math.max(index, 0), packagesList.length - 1));
   };
 
   const scrollToCard = (idx: number) => {
@@ -184,26 +262,26 @@ export function HomeCountries() {
           onScroll={onScroll}
           className="flex lg:grid lg:grid-cols-3 gap-5 lg:gap-7 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-stretch"
         >
-          {PACKAGES.map((pkg) => {
+          {packagesList.map((pkg) => {
             const countryName = locale === "en" ? pkg.countryEn : pkg.countryAr;
 
             return (
               <motion.div
-                key={pkg.id}
+                key={pkg.code || pkg.id}
                 whileHover={{ y: -7, transition: { duration: 0.25, ease: "easeOut" } }}
                 className="snap-center shrink-0 w-[85vw] max-w-[340px] sm:w-[350px] lg:w-auto bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-[#207281]/40 transition-shadow duration-300 flex flex-col justify-between group relative overflow-hidden"
               >
                 <div>
                   {/* Card Top: Country Name & Flag */}
                   <div className="flex items-start justify-between gap-4 pb-4">
-                    {/* Flag Container */}
-                    <div className="relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden shadow-xs border border-slate-100 shrink-0 bg-slate-50">
-                      <Image
-                        src={pkg.flag}
-                        alt={countryName}
-                        fill
-                        unoptimized
-                        className="object-cover"
+                    {/* Official Country Flag */}
+                    <div className="relative w-20 h-16 sm:w-24 sm:h-18 rounded-2xl overflow-hidden shadow-xs border border-slate-100 shrink-0 bg-slate-50 flex items-center justify-center">
+                      <CountryFlag
+                        code={pkg.code}
+                        name={countryName}
+                        emoji={pkg.flagEmoji}
+                        format="svg"
+                        className="w-full h-full object-cover"
                       />
                     </div>
 
@@ -234,7 +312,7 @@ export function HomeCountries() {
                       </span>
                       <div className="font-mono text-xl sm:text-2xl font-black text-[#0a2c3d] flex items-center justify-center gap-0.5">
                         <span className="text-xs font-sans font-bold text-[#288596]">{locale === "en" ? "SAR" : "﷼"}</span>
-                        <span>{pkg.priceNonMuslim}</span>
+                        <span>{pkg.priceNonMuslim || pkg.formattedPrice}</span>
                       </div>
                     </div>
 
@@ -248,7 +326,7 @@ export function HomeCountries() {
                       </span>
                       <div className="font-mono text-xl sm:text-2xl font-black text-[#0a2c3d] flex items-center justify-center gap-0.5">
                         <span className="text-xs font-sans font-bold text-[#288596]">{locale === "en" ? "SAR" : "﷼"}</span>
-                        <span>{pkg.priceMuslim}</span>
+                        <span>{pkg.priceMuslim || pkg.formattedPrice}</span>
                       </div>
                     </div>
                   </div>
@@ -277,7 +355,7 @@ export function HomeCountries() {
 
                 {/* Order Now & Browse CVs CTA Button */}
                 <Link
-                  href={`/workers?nationality=${pkg.id}`}
+                  href={`/workers?nationality=${encodeURIComponent(pkg.nationalityAr || pkg.countryAr)}`}
                   className="w-full py-3.5 px-4 rounded-xl bg-[#0a2c3d] hover:bg-[#207281] text-white text-xs sm:text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-xs hover:shadow-md hover:scale-[1.01]"
                 >
                   <Users className="w-4 h-4 text-[#ffe082]" />
@@ -292,9 +370,9 @@ export function HomeCountries() {
         <div className="flex lg:hidden items-center justify-between pt-4 pb-1 px-2 border-t border-slate-200/80 mt-2">
           {/* Progress Dots */}
           <div className="flex items-center gap-1.5">
-            {PACKAGES.map((pkg, idx) => (
+            {packagesList.map((pkg, idx) => (
               <button
-                key={pkg.id}
+                key={pkg.code || pkg.id}
                 type="button"
                 onClick={() => scrollToCard(idx)}
                 aria-label={`${locale === "en" ? pkg.countryEn : pkg.countryAr} (${idx + 1})`}
@@ -308,7 +386,7 @@ export function HomeCountries() {
           {/* Swipe Hint & Navigation Arrows */}
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold text-slate-400 font-mono">
-              {activeSlideIndex + 1} / {PACKAGES.length}
+              {activeSlideIndex + 1} / {packagesList.length}
             </span>
             <div className="flex items-center gap-1">
               <button

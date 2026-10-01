@@ -22,6 +22,12 @@ import {
   HelpCircle,
   ChevronDown,
 } from "lucide-react";
+import { CountryFlag } from "@/components/ui/country-flag";
+import type { PublicPricingPackage } from "@/types/country";
+
+interface PackagesViewProps {
+  initialPackages?: PublicPricingPackage[];
+}
 
 const PACKAGES_TABLE = [
   {
@@ -110,9 +116,14 @@ const PACKAGES_TABLE = [
   },
 ];
 
-export function PackagesView() {
+export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
   const { locale, direction } = useTranslation();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+
+  const tableData: any[] =
+    initialPackages && initialPackages.length > 0
+      ? initialPackages
+      : PACKAGES_TABLE;
 
   return (
     <div
@@ -157,8 +168,8 @@ export function PackagesView() {
 
               <p className="mt-4 text-sm sm:text-base text-white/85 leading-relaxed font-medium max-w-2xl">
                 {locale === "en"
-                  ? "Explore all approved domestic worker packages across 6 authorized countries with regulated pricing by Musaned, complete transparency, and a certified 90-day warranty."
-                  : "استعرض باقات استقدام العمالة المنزلية من 6 دول معتمدة بأسعار رسمية موثقة عبر منصة مساند وبضمان شامل لمدة 90 يوماً وتوثيق حكومي 100%."}
+                  ? "Explore all approved domestic worker packages across authorized countries with regulated pricing by Musaned, complete transparency, and a certified 90-day warranty."
+                  : "استعرض باقات استقدام العمالة المنزلية من كافة الدول المعتمدة بأسعار رسمية موثقة عبر منصة مساند وبضمان شامل لمدة 90 يوماً وتوثيق حكومي 100%."}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 mt-6 pt-6 border-t border-white/15 text-xs text-white/90">
@@ -180,7 +191,7 @@ export function PackagesView() {
         </section>
 
         {/* 2. Interactive Country Packages Carousel */}
-        <HomeCountries />
+        <HomeCountries initialPackages={initialPackages} />
 
         {/* 3. Comprehensive Packages Comparison Table */}
         <section className="py-16 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -211,24 +222,55 @@ export function PackagesView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {PACKAGES_TABLE.map((pkg, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                {tableData.map((pkg, idx) => (
+                  <tr key={pkg.code || idx} className="hover:bg-slate-50 transition-colors">
                     <td className="py-4 px-5 font-bold text-[#0a2c3d]">
                       <div className="flex items-center gap-2">
-                        <span className="text-xl">{pkg.flag}</span>
+                        {pkg.code ? (
+                          <div className="w-7 h-5 rounded overflow-hidden border border-slate-200 shrink-0 flex items-center justify-center bg-slate-50">
+                            <CountryFlag
+                              code={pkg.code}
+                              format="svg"
+                              emoji={pkg.flagEmoji}
+                              name={locale === "en" ? pkg.countryEn : pkg.countryAr}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-xl">{pkg.flag}</span>
+                        )}
                         <span>{locale === "en" ? pkg.countryEn : pkg.countryAr}</span>
                       </div>
                     </td>
                     <td className="py-4 px-5">
-                      <span className="font-extrabold text-[#207281] text-sm sm:text-base">
-                        {pkg.recruitmentPrice}{" "}
-                        <span className="text-[10px] text-slate-500 font-bold">
-                          {locale === "en" ? "SAR" : "ر.س"}
-                        </span>
-                      </span>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 font-bold">
+                          <span className="text-[10px] text-teal-800 bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded">
+                            {locale === "en" ? "Muslim" : "مسلمة"}
+                          </span>
+                          <span className="font-extrabold text-[#0a2c3d] font-mono text-xs sm:text-sm">
+                            {pkg.priceMuslim || pkg.formattedPrice || pkg.recruitmentPrice}
+                            <span className="text-[10px] text-slate-400 font-sans font-bold mr-1">
+                              {locale === "en" ? "SAR" : "ر.س"}
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 font-medium">
+                          <span className="text-[10px] text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                            {locale === "en" ? "Non-Muslim" : "غير مسلمة"}
+                          </span>
+                          <span className="font-bold text-slate-700 font-mono text-xs sm:text-sm">
+                            {pkg.priceNonMuslim || pkg.formattedPrice || pkg.recruitmentPrice}
+                            <span className="text-[10px] text-slate-400 font-sans font-bold mr-1">
+                              {locale === "en" ? "SAR" : "ر.س"}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-4 px-5 font-bold text-slate-800">
-                      {pkg.salary}{" "}
+                      {pkg.formattedSalary || pkg.salary}{" "}
                       <span className="text-[10px] text-slate-400">
                         {locale === "en" ? "SAR/mo" : "ر.س"}
                       </span>
@@ -236,15 +278,15 @@ export function PackagesView() {
                     <td className="py-4 px-5">
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
                         <Clock className="w-3 h-3 text-[#207281]" />
-                        <span>{locale === "en" ? pkg.durationEn : pkg.duration}</span>
+                        <span>{locale === "en" ? (pkg.durationEn || pkg.duration) : pkg.duration}</span>
                       </span>
                     </td>
                     <td className="py-4 px-5 text-slate-600 text-xs">
-                      {locale === "en" ? pkg.popularSkillEn : pkg.popularSkill}
+                      {locale === "en" ? (pkg.popularSkillEn || pkg.popularSkill) : pkg.popularSkill}
                     </td>
                     <td className="py-4 px-5 text-center">
                       <Link
-                        href={`/workers?nationality=${pkg.nationalityId}`}
+                        href={`/workers?nationality=${encodeURIComponent(pkg.nationalityAr || pkg.nationalityId || pkg.countryAr)}`}
                         className="inline-flex items-center gap-1 py-1.5 px-3 rounded-xl bg-[#207281] hover:bg-[#185864] text-white text-[11px] font-bold transition-all shadow-2xs"
                       >
                         <span>{locale === "en" ? "View CVs" : "عرض السير"}</span>

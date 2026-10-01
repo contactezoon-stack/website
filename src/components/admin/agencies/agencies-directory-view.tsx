@@ -41,11 +41,13 @@ import { AddAgencyModal } from "./add-agency-modal";
 import { EditAgencyModal } from "./edit-agency-modal";
 import { TrainingPipelineModal } from "./training-pipeline-modal";
 import { AgencyCredentialsModal } from "./agency-credentials-modal";
+import type { CountryDropdownOption } from "@/types/country";
 
 interface AgenciesDirectoryViewProps {
   initialAgencies: AdminAgencyItem[];
   initialStats: AdminAgenciesStats;
   currentUserRole: string;
+  countries?: CountryDropdownOption[];
 }
 
 const COUNTRY_FLAGS: Record<string, string> = {
@@ -61,6 +63,7 @@ export function AgenciesDirectoryView({
   initialAgencies,
   initialStats,
   currentUserRole,
+  countries,
 }: AgenciesDirectoryViewProps) {
   const [agenciesList, setAgenciesList] = useState<AdminAgencyItem[]>(initialAgencies);
   const [stats, setStats] = useState<AdminAgenciesStats>(initialStats);
@@ -77,6 +80,40 @@ export function AgenciesDirectoryView({
   const [trainingAgency, setTrainingAgency] = useState<AdminAgencyItem | null>(null);
   const [credentialsAgency, setCredentialsAgency] = useState<AdminAgencyItem | null>(null);
   const [isClearingDemo, setIsClearingDemo] = useState(false);
+
+  // Dynamic filter country buttons
+  const filterCountryOptions = useMemo(() => {
+    const list: { code: string; nameAr: string; flag: string }[] = [];
+    const seen = new Set<string>();
+
+    if (countries && countries.length > 0) {
+      countries.forEach((c) => {
+        const code = c.code.toUpperCase();
+        if (!seen.has(code)) {
+          seen.add(code);
+          list.push({
+            code,
+            nameAr: c.nameAr,
+            flag: c.flagEmoji || "🌐",
+          });
+        }
+      });
+    }
+
+    agenciesList.forEach((a) => {
+      const code = a.countryCode.toUpperCase();
+      if (!seen.has(code)) {
+        seen.add(code);
+        list.push({
+          code,
+          nameAr: a.country || code,
+          flag: COUNTRY_FLAGS[code] || "🌐",
+        });
+      }
+    });
+
+    return list;
+  }, [countries, agenciesList]);
 
   const handleClearDemoAgencies = async () => {
     if (!window.confirm("هل أنت متأكد من رغبتك في مسح كافة المكاتب التجريبية الافتراضية؟ سيتم إتاحة المجال للبدء بإضافة مكاتب حقيقية فقط.")) {
@@ -196,6 +233,15 @@ export function AgenciesDirectoryView({
               <span>{isClearingDemo ? "جارٍ المسح..." : "مسح المكاتب التجريبية"}</span>
             </button>
           )}
+
+          <Link
+            href="/admin/countries"
+            className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl flex items-center gap-2 transition-all border border-slate-200 dark:border-slate-700 shadow-2xs"
+          >
+            <Globe className="w-4 h-4 text-[#207281]" />
+            دول الاستقدام المعتمدة
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+          </Link>
 
           <Link
             href="/admin/agency"
@@ -338,22 +384,23 @@ export function AgenciesDirectoryView({
             جميع الدول ({agenciesList.length})
           </button>
 
-          {Object.entries(COUNTRY_FLAGS).map(([code, flag]) => {
+          {filterCountryOptions.map(({ code, nameAr, flag }) => {
             const count = agenciesList.filter((a) => a.countryCode === code).length;
             const isSelected = selectedCountry === code;
             return (
               <button
                 key={code}
                 onClick={() => setSelectedCountry(code)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                   isSelected
                     ? "bg-teal-600 text-white shadow-sm"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
                 <span>{flag}</span>
-                <span>{code}</span>
-                {count > 0 && <span className="text-[10px] opacity-80 font-normal">({count})</span>}
+                <span>{nameAr}</span>
+                <span className="font-mono text-[10px] opacity-75">({code})</span>
+                {count > 0 && <span className="text-[10px] opacity-90 font-bold bg-black/10 dark:bg-white/20 px-1.5 py-0.2 rounded-full">({count})</span>}
               </button>
             );
           })}
@@ -747,6 +794,7 @@ export function AgenciesDirectoryView({
           isOpen={isAddModalOpen}
           onClose={() => setIsAddModalOpen(false)}
           onSuccess={handleAgencyAdded}
+          availableCountries={countries}
         />
       )}
 

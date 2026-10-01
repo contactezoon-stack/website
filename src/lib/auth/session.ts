@@ -30,8 +30,8 @@ export const DEMO_STAFF_USERS: SessionUser[] = [
     name: "Global Manpower Agency (Manila)",
     email: "manila.partner@globalmanpower.ph",
     role: "external_agency",
-    agencyId: "ag_ph_001",
-    agencyName: "Global Manpower Manila",
+    agencyId: "9e8b667e-adff-4821-962c-6854243ad599",
+    agencyName: "مكتب مانيلا الدولي للتوظيف",
     image: null,
   },
 ];

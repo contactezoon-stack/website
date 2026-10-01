@@ -29,6 +29,8 @@ export default async function NewWorkerPage() {
       <AddWorkerWizard
         agencies={agencies}
         userRole={user.role}
+        currentUserAgencyId={user.agencyId}
+        currentUserAgencyName={user.agencyName}
       />
     </div>
   );

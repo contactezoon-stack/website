@@ -68,7 +68,13 @@ const zoomRevealVariants: Variants = {
   },
 };
 
-export function HomeView() {
+import type { PublicPricingPackage } from "@/types/country";
+
+interface HomeViewProps {
+  initialPackages?: PublicPricingPackage[];
+}
+
+export function HomeView({ initialPackages }: HomeViewProps = {}) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -108,7 +114,7 @@ export function HomeView() {
           viewport={{ once: true, margin: "-60px" }}
           variants={slideInLeftVariants}
         >
-          <HomeCountries />
+          <HomeCountries initialPackages={initialPackages} />
         </motion.div>
 
         {/* 6. Customer Service & Sales Team (Fade Up) */}

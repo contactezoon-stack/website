@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { getAdminAgenciesAction } from "@/lib/actions/agencies-admin";
+import { getActiveCountriesDropdownAction } from "@/lib/actions/countries";
 import { AgenciesDirectoryView } from "@/components/admin/agencies/agencies-directory-view";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +26,14 @@ export default async function AdminAgenciesPage() {
   }
 
   const { agencies, stats, currentUserRole } = await getAdminAgenciesAction();
+  const countries = await getActiveCountriesDropdownAction();
 
   return (
     <AgenciesDirectoryView
       initialAgencies={agencies}
       initialStats={stats}
       currentUserRole={currentUserRole}
+      countries={countries}
     />
   );
 }

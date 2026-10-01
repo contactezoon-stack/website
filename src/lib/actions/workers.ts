@@ -79,10 +79,32 @@ const DEFAULT_AGENCIES = [
   },
 ];
 
-export async function ensureDefaultAgencies(): Promise<{ id: string; countryCode: string; nameAr: string }[]> {
+export async function ensureDefaultAgencies(): Promise<{ 
+  id: string; 
+  countryCode: string; 
+  nameAr: string; 
+  nameEn?: string; 
+  country?: string; 
+}[]> {
   try {
     const existing = await db.select().from(agencies);
-    return existing.map((a) => ({ id: a.id, countryCode: a.countryCode, nameAr: a.nameAr }));
+    if (existing.length === 0) {
+      const inserted = await db.insert(agencies).values(DEFAULT_AGENCIES).returning();
+      return inserted.map((a) => ({ 
+        id: a.id, 
+        countryCode: a.countryCode, 
+        nameAr: a.nameAr,
+        nameEn: a.nameEn,
+        country: a.country
+      }));
+    }
+    return existing.map((a) => ({ 
+      id: a.id, 
+      countryCode: a.countryCode, 
+      nameAr: a.nameAr,
+      nameEn: a.nameEn,
+      country: a.country
+    }));
   } catch (err) {
     console.error("Failed to query agencies:", err);
     return [];
@@ -410,9 +432,14 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
     const user = await getCurrentSession();
     const agenciesList = await ensureDefaultAgencies();
 
-    // Assign agency: if agency user, match their agency, else use provided agencyId or default first agency
+    // Assign agency: if agency user, strictly lock to their agency
     let targetAgencyId = input.agencyId;
-    if (!targetAgencyId || targetAgencyId === "") {
+    if (user?.role === "external_agency") {
+      const myAgency = agenciesList.find((a) => a.id === user.agencyId) || 
+                       agenciesList.find((a) => a.countryCode === "PH") || 
+                       agenciesList[0];
+      targetAgencyId = myAgency?.id;
+    } else if (!targetAgencyId || targetAgencyId === "") {
       const matchAgency = agenciesList.find((a) =>
         input.nationality.toLowerCase().includes(a.countryCode.toLowerCase())
       ) || agenciesList[0];

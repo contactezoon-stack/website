@@ -710,12 +710,12 @@ export function OfficialCvSheet({
                 <div className="bg-[#fafbfc] border border-slate-200 rounded-xl p-3.5 text-center print:p-2">
                   <span className="font-extrabold text-sm text-[#0a2c3d] block mb-1 print:text-xs print:mb-0.5">
                     {worker.experienceType === "has_gcc_exp"
-                      ? "خبرة سابقة بدول الخليج العربي"
-                      : "استقدام لأول مرة (جديدة بدون خبرة سابقة بالخليج)"}
+                      ? "خبرات عمل مهنية سابقة"
+                      : "استقدام لأول مرة (جديدة بدون خبرات سابقة)"}
                   </span>
                   <p className="text-xs text-slate-500 print:text-[10px]">
                     {worker.experienceType === "has_gcc_exp"
-                      ? `خبرة مسجلة لمدة ${worker.experienceYears || 2} سنوات في دول الخليج.`
+                      ? `خبرة مهنية مسجلة لمدة ${worker.experienceYears || 2} سنوات.`
                       : "عاملة جديدة مؤهلة ومدربة وخضعت للفحص الطبي المعتمد قبل الاستقدام."}
                   </p>
                 </div>
