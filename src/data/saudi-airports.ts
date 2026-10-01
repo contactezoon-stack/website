@@ -12,6 +12,7 @@ export interface SaudiAirportPreset {
   isInternational: boolean;
   isActive: boolean;
   displayOrder: number;
+  additionalPrice?: number;
   dotColor: string;
   badgeBg: string;
   badgeText: string;
@@ -35,6 +36,7 @@ export const ALL_SAUDI_AIRPORTS: SaudiAirportPreset[] = [
     isInternational: true,
     isActive: true,
     displayOrder: 1,
+    additionalPrice: 500,
     dotColor: "bg-[#207281]",
     badgeBg: "bg-[#f0f8f9]",
     badgeText: "text-[#207281]",

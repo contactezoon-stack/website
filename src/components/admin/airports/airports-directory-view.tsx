@@ -444,6 +444,23 @@ export function AirportsDirectoryView({
                       {airport.notes}
                     </p>
                   )}
+
+                  {/* Additional Airport Fee / رسوم الاستقبال بالمطار */}
+                  <div className="mt-3 pt-2.5 border-t border-dashed border-[#e2dfda] dark:border-[#283438] flex items-center justify-between">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                      رسوم الاستقبال بالمطار:
+                    </span>
+                    {airport.additionalPrice > 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black font-mono bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
+                        <span>+{airport.additionalPrice.toLocaleString()}</span>
+                        <span className="text-[10px] font-sans font-bold">ر.س إضافية</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-[#202b2f]">
+                        بدون رسوم إضافية (0 ر.س)
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Card Bottom Row: Metrics & Actions */}
@@ -502,6 +519,7 @@ export function AirportsDirectoryView({
                   <th className="py-3 px-4">اسم المطار الرسمي</th>
                   <th className="py-3 px-4">المدينة / المنطقة</th>
                   <th className="py-3 px-4">النوع</th>
+                  <th className="py-3 px-4 text-center">رسوم الاستقبال</th>
                   <th className="py-3 px-4 text-center">الترتيب</th>
                   <th className="py-3 px-4 text-center">العقود المرتبطة</th>
                   <th className="py-3 px-4 text-center">رحلات هذا الأسبوع</th>
@@ -558,6 +576,15 @@ export function AirportsDirectoryView({
                       >
                         {airport.isInternational ? "دولي" : "محلي"}
                       </span>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      {airport.additionalPrice > 0 ? (
+                        <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-black font-mono bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                          +{airport.additionalPrice.toLocaleString()} ر.س
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 font-mono text-[11px]">0 ر.س</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-center font-mono text-slate-600 dark:text-slate-400">
                       {airport.displayOrder}

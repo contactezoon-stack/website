@@ -64,6 +64,8 @@ export async function ensureDefaultTrainingStagesForAgency(
   }
 }
 
+let isAgenciesTableMigrated = false;
+
 // ==========================================
 // 1. Get All Overseas Agencies with Analytics
 // ==========================================
@@ -76,6 +78,14 @@ export async function getAdminAgenciesAction(): Promise<{
     const session = await getCurrentSession();
     if (!session || (session.role !== "admin" && session.role !== "employee")) {
       throw new Error("Unauthorized access to agencies directory");
+    }
+
+    if (!isAgenciesTableMigrated) {
+      try {
+        await db.execute(sql`ALTER TABLE agencies ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN DEFAULT false NOT NULL`);
+        await db.execute(sql`ALTER TABLE agencies ADD COLUMN IF NOT EXISTS block_reason TEXT`);
+        isAgenciesTableMigrated = true;
+      } catch {}
     }
 
     // Fetch all agencies (without forced dummy auto-seeding)
@@ -257,6 +267,8 @@ export async function getAdminAgenciesAction(): Promise<{
         email: agency.email,
         licenseNumber: agency.licenseNumber,
         isVerified: agency.isVerified,
+        isBlocked: Boolean(agency.isBlocked),
+        blockReason: agency.blockReason || null,
         notes: agency.notes,
         createdAt: agency.createdAt ? new Date(agency.createdAt).toISOString() : new Date().toISOString(),
         updatedAt: agency.updatedAt ? new Date(agency.updatedAt).toISOString() : new Date().toISOString(),
@@ -287,18 +299,20 @@ export async function getAdminAgenciesAction(): Promise<{
     }
 
     const verifiedCount = agencyItems.filter((a) => a.isVerified).length;
+    const blockedCount = agencyItems.filter((a) => a.isBlocked).length;
     const overallFitRate = totalMedicalCount > 0
       ? Math.round((totalFitCount / totalMedicalCount) * 100)
-      : 97;
+      : 0;
     const overallAvgArrivalDays = totalArrivalCount > 0
       ? Math.round(totalArrivalDaysAccum / totalArrivalCount)
-      : 37;
+      : 0;
 
     return {
       agencies: agencyItems,
       stats: {
         totalAgencies: agencyItems.length,
         verifiedAgencies: verifiedCount,
+        blockedAgencies: blockedCount,
         totalCandidates: totalCandidatesAll,
         activeContracts: totalContractsAll,
         overallFitRate,
@@ -401,6 +415,8 @@ export async function updateAgencyAction(
     email?: string;
     licenseNumber?: string;
     isVerified?: boolean;
+    isBlocked?: boolean;
+    blockReason?: string;
     notes?: string;
   }
 ): Promise<{ success: boolean; error?: string }> {
@@ -423,6 +439,14 @@ export async function updateAgencyAction(
     if (data.email !== undefined) updatePayload.email = data.email.trim();
     if (data.licenseNumber !== undefined) updatePayload.licenseNumber = data.licenseNumber.trim() || null;
     if (data.isVerified !== undefined) updatePayload.isVerified = data.isVerified;
+    if (data.isBlocked !== undefined) {
+      updatePayload.isBlocked = data.isBlocked;
+      updatePayload.blockReason = data.isBlocked ? (data.blockReason?.trim() || "تم حظر المكتب من قبل الإدارة") : null;
+      // Also sync user portal active status
+      try {
+        await db.update(users).set({ isActive: !data.isBlocked }).where(eq(users.agencyId, agencyId));
+      } catch {}
+    }
     if (data.notes !== undefined) updatePayload.notes = data.notes.trim() || null;
 
     await db.update(agencies).set(updatePayload).where(eq(agencies.id, agencyId));
@@ -726,5 +750,121 @@ export async function clearAllDemoAgenciesAction(): Promise<{ success: boolean; 
   } catch (error: any) {
     console.error("Failed to clear demo agencies:", error);
     return { success: false, error: error?.message || "فشل مسح المكاتب التجريبية" };
+  }
+}
+
+// ==========================================
+// 9. Auto-Translate Agency Name (Arabic -> English)
+// ==========================================
+export async function translateAgencyNameAction(text: string): Promise<{
+  success: boolean;
+  translatedText?: string;
+  error?: string;
+}> {
+  if (!text || !text.trim()) {
+    return { success: false, error: "يرجى إدخال اسم المكتب بالعربية أولاً" };
+  }
+
+  const clean = text.trim();
+
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=${encodeURIComponent(clean)}`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0" },
+      next: { revalidate: 3600 },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.[0])) {
+        const translated = data[0]
+          .map((chunk: any) => chunk?.[0])
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+
+        if (translated) {
+          return { success: true, translatedText: translated };
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("External translation API fallback triggered:", err);
+  }
+
+  // Fallback: Smart dictionary for recruitment agency terms
+  const dict: Record<string, string> = {
+    "وكالة": "Agency",
+    "مكتب": "Office",
+    "شركة": "Company",
+    "مجموعة": "Group",
+    "الدولية": "International",
+    "العالمية": "Global",
+    "المتحدة": "United",
+    "الأولى": "First",
+    "الرائدة": "Leading",
+    "للاستقدام": "Recruitment",
+    "للتوظيف": "Manpower Placement",
+    "للكوادر": "Manpower",
+    "للعمالة": "Labor",
+    "المنزلية": "Domestic",
+    "الخارجية": "Overseas",
+    "مانيلا": "Manila",
+    "جاكرتا": "Jakarta",
+    "كولومبو": "Colombo",
+    "نيروبي": "Nairobi",
+    "أديس أبابا": "Addis Ababa",
+    "كمبالا": "Kampala",
+    "دكا": "Dhaka",
+    "نيودلهي": "New Delhi",
+    "بوجومبورا": "Bujumbura",
+  };
+
+  const words = clean.split(/\s+/);
+  const translatedWords = words.map((w) => dict[w] || w);
+  return { success: true, translatedText: translatedWords.join(" ") };
+}
+
+// ==========================================
+// 10. Block / Unblock Overseas Agency
+// ==========================================
+export async function toggleAgencyBlockAction(
+  agencyId: string,
+  isBlocked: boolean,
+  reason?: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await getCurrentSession();
+    if (!session || session.role !== "admin") {
+      return { success: false, error: "فقط مدير النظام يملك صلاحية حظر أو إلغاء حظر المكاتب" };
+    }
+
+    await db
+      .update(agencies)
+      .set({
+        isBlocked,
+        blockReason: isBlocked ? (reason?.trim() || "تم حظر المكتب من قبل الإدارة") : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(agencies.id, agencyId));
+
+    // Also deactivate or reactivate agency portal users
+    await db
+      .update(users)
+      .set({
+        isActive: !isBlocked,
+      })
+      .where(eq(users.agencyId, agencyId));
+
+    revalidatePath("/admin/agencies");
+    revalidatePath("/admin/agency");
+    revalidatePath("/admin/operations");
+    revalidatePath("/admin/workers/new");
+    revalidatePath("/workers");
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to toggle agency block:", error);
+    return { success: false, error: error?.message || "فشل تغيير حالة حظر المكتب" };
   }
 }

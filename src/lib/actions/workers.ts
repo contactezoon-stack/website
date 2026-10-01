@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { workerCvs, agencies, users } from "@/db/schema";
+import { workerCvs, agencies, users, recruitmentCountries } from "@/db/schema";
 import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { WorkerCV } from "@/types/worker";
@@ -98,7 +98,8 @@ export async function ensureDefaultAgencies(): Promise<{
         country: a.country
       }));
     }
-    return existing.map((a) => ({ 
+    const activeAgencies = existing.filter((a) => !a.isBlocked);
+    return activeAgencies.map((a) => ({ 
       id: a.id, 
       countryCode: a.countryCode, 
       nameAr: a.nameAr,
@@ -181,16 +182,19 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
   try {
     const agencyList = await ensureDefaultAgencies();
 
-    // Query DB workers with agency join
-    const dbRows = await db
-      .select({
-        worker: workerCvs,
-        agencyNameAr: agencies.nameAr,
-        agencyNameEn: agencies.nameEn,
-      })
-      .from(workerCvs)
-      .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
-      .orderBy(desc(workerCvs.createdAt));
+    // Query DB workers with agency join and recruitment countries
+    const [dbRows, allCountries] = await Promise.all([
+      db
+        .select({
+          worker: workerCvs,
+          agencyNameAr: agencies.nameAr,
+          agencyNameEn: agencies.nameEn,
+        })
+        .from(workerCvs)
+        .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
+        .orderBy(desc(workerCvs.createdAt)),
+      db.select().from(recruitmentCountries).catch(() => []),
+    ]);
 
     // If database has 0 workers, seed initial realistic candidates
     if (dbRows.length === 0 && agencyList.length > 0) {
@@ -247,75 +251,94 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
         flagEmoji = "🇺🇬";
       }
 
+      // Resolve dynamic pricing from country settings (/admin/countries)
+      const countryMatch = allCountries.find(
+        (c) => c.code.toLowerCase() === natCode.toLowerCase()
+      );
+
+      let effectiveRecruitmentPrice = Number(worker.recruitmentPrice) || 13500;
+      let effectiveMonthlySalary = Number(worker.monthlySalary) || 1500;
+
+      if (countryMatch) {
+        const isMuslim = (worker.religion || "").toLowerCase() === "muslim";
+        if (isMuslim && countryMatch.priceMuslim && countryMatch.priceMuslim > 0) {
+          effectiveRecruitmentPrice = countryMatch.priceMuslim;
+        } else if (!isMuslim && countryMatch.priceNonMuslim && countryMatch.priceNonMuslim > 0) {
+          effectiveRecruitmentPrice = countryMatch.priceNonMuslim;
+        } else if (countryMatch.defaultPrice && countryMatch.defaultPrice > 0) {
+          effectiveRecruitmentPrice = countryMatch.defaultPrice;
+        }
+
+        if (countryMatch.defaultSalary && countryMatch.defaultSalary > 0) {
+          effectiveMonthlySalary = countryMatch.defaultSalary;
+        }
+      }
+
       return {
-        id: worker.id,
-        referenceCode: worker.referenceCode,
-        agencyId: worker.agencyId,
-        agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
-        fullNameAr: worker.fullNameAr || worker.fullNameEn,
-        fullNameEn: worker.fullNameEn,
-        passportNumber: worker.passportNumber,
-        workerNationalId: worker.workerNationalId || undefined,
-        dateOfBirth: worker.dateOfBirth || undefined,
-        age: worker.age,
-        nationality: worker.nationality,
-        nationalityAr,
-        nationalityEn,
-        flag: `/flags/${natCode}.svg`,
-        flagEmoji,
-        cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
-        cityOfOriginEn: worker.cityOfOrigin || "Not specified",
-        gender: (worker.gender as "female" | "male") || "female",
-        religion: (worker.religion as "muslim" | "non_muslim") || "non_muslim",
-        maritalStatus: (worker.maritalStatus as "single" | "married" | "divorced" | "widowed") || "single",
-        numberOfKids: worker.numberOfKids,
-        heightCm: worker.heightCm || undefined,
-        weightKg: worker.weightKg || undefined,
-        educationLevelAr: worker.educationLevel || "ثانوية عامة",
-        educationLevelEn: worker.educationLevel || "High School",
-        profession: worker.profession || "عاملة منزلية",
-        professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
-        professionEn: "Domestic Worker",
+          id: worker.id,
+          referenceCode: worker.referenceCode,
+          agencyId: worker.agencyId,
+          agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
+          fullNameAr: worker.fullNameAr || worker.fullNameEn,
+          fullNameEn: worker.fullNameEn,
+          passportNumber: worker.passportNumber,
+          workerNationalId: worker.workerNationalId || undefined,
+          dateOfBirth: worker.dateOfBirth || undefined,
+          age: worker.age,
+          nationality: worker.nationality,
+          nationalityAr,
+          nationalityEn,
+          flag: `/flags/${natCode}.svg`,
+          flagEmoji,
+          cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
+          cityOfOriginEn: worker.cityOfOrigin || "Not specified",
+          gender: (worker.gender as "female" | "male") || "female",
+          religion: (worker.religion as "muslim" | "non_muslim") || "non_muslim",
+          maritalStatus: (worker.maritalStatus as "single" | "married" | "divorced" | "widowed") || "single",
+          numberOfKids: worker.numberOfKids,
+          heightCm: worker.heightCm || undefined,
+          weightKg: worker.weightKg || undefined,
+          educationLevelAr: worker.educationLevel || "ثانوية عامة",
+          educationLevelEn: worker.educationLevel || "High School",
+          profession: worker.profession || "عاملة منزلية",
+          professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
+          professionEn: "Domestic Worker",
 
-        // 4 Media Items
-        personalPhotoUrl: worker.personalPhotoUrl,
-        standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl,
-        passportPhotoUrl: worker.passportPhotoUrl || "",
-        videoUrl: worker.videoUrl || undefined,
-        videoDuration: "1:30",
-        generatedCvPdfUrl: worker.generatedCvPdfUrl || undefined,
+          // 4 Media Items
+          personalPhotoUrl: worker.personalPhotoUrl,
+          standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl,
+          passportPhotoUrl: worker.passportPhotoUrl || "",
+          videoUrl: worker.videoUrl || undefined,
+          arabicLevel: worker.arabicLevel as any,
+          englishLevel: worker.englishLevel as any,
 
-        // Languages
-        arabicLevel: worker.arabicLevel as any,
-        englishLevel: worker.englishLevel as any,
+          // Skills
+          skills: {
+            childCare: worker.skillChildCare,
+            elderlyCare: worker.skillElderlyCare,
+            cooking: worker.skillCooking,
+            desireToLearnCooking: worker.skillDesireToLearnCooking,
+            cleaning: worker.skillCleaning,
+            washingIroning: worker.skillWashingIroning,
+            infantsCare: worker.skillInfantsCare,
+            specialNeedsCare: worker.skillSpecialNeedsCare,
+          },
+          experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
+          experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
+          workExperience: (worker.workExperience as any[]) || [],
 
-        // Skills
-        skills: {
-          childCare: worker.skillChildCare,
-          elderlyCare: worker.skillElderlyCare,
-          cooking: worker.skillCooking,
-          desireToLearnCooking: worker.skillDesireToLearnCooking,
-          cleaning: worker.skillCleaning,
-          washingIroning: worker.skillWashingIroning,
-          infantsCare: worker.skillInfantsCare,
-          specialNeedsCare: worker.skillSpecialNeedsCare,
-        },
-        experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
-        experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
-        workExperience: (worker.workExperience as any[]) || [],
+          // Financials (Dynamically linked to countries)
+          monthlySalary: effectiveMonthlySalary,
+          recruitmentPrice: effectiveRecruitmentPrice,
+          musanedDurationDays: "30 - 45 يوم",
 
-        // Financials
-        monthlySalary: Number(worker.monthlySalary) || 1500,
-        recruitmentPrice: Number(worker.recruitmentPrice) || 13500,
-        musanedDurationDays: "30 - 45 يوم",
-
-        // Status
-        status: (worker.status as any) || "published",
-        isFeatured: worker.isFeatured,
-        medicalFit: true,
-        createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
-      };
-    });
+          // Status
+          status: (worker.status as any) || "published",
+          isFeatured: worker.isFeatured,
+          medicalFit: true,
+          createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
+        };
+      });
 
     // Apply In-Memory / SQL Filters
     if (filters?.searchQuery) {
@@ -386,10 +409,10 @@ export interface CreateWorkerInput {
   weightKg?: number;
   educationLevel?: string;
 
-  // Media
+  // Media (فقط صورة الوجه إلزامية)
   personalPhotoUrl: string;
-  standingPhotoUrl: string;
-  passportPhotoUrl: string;
+  standingPhotoUrl?: string;
+  passportPhotoUrl?: string;
   videoUrl?: string;
 
   // Languages
@@ -422,6 +445,71 @@ export interface CreateWorkerInput {
   adminNotes?: string;
 }
 
+// ==========================================
+// 2. Check Passport Duplicate Action (التحقق الفوري من عدم تكرار رقم الجواز)
+// ==========================================
+export async function checkPassportDuplicateAction(
+  passportNumber: string,
+  excludeWorkerId?: string
+): Promise<{
+  isDuplicate: boolean;
+  message?: string;
+  worker?: {
+    id: string;
+    referenceCode: string;
+    fullNameAr: string | null;
+    fullNameEn: string;
+    nationality: string;
+    status: string;
+  };
+}> {
+  try {
+    const cleanPassport = (passportNumber || "").trim().toUpperCase().replace(/[\s-]/g, "");
+    if (!cleanPassport || cleanPassport.length < 3) {
+      return { isDuplicate: false };
+    }
+
+    const whereConditions = [
+      or(
+        eq(sql`UPPER(REPLACE(REPLACE(${workerCvs.passportNumber}, ' ', ''), '-', ''))`, cleanPassport),
+        eq(workerCvs.passportNumber, cleanPassport),
+        ilike(workerCvs.passportNumber, cleanPassport)
+      ),
+    ];
+
+    if (excludeWorkerId) {
+      whereConditions.push(sql`${workerCvs.id} != ${excludeWorkerId}`);
+    }
+
+    const [existing] = await db
+      .select({
+        id: workerCvs.id,
+        referenceCode: workerCvs.referenceCode,
+        fullNameAr: workerCvs.fullNameAr,
+        fullNameEn: workerCvs.fullNameEn,
+        nationality: workerCvs.nationality,
+        status: workerCvs.status,
+      })
+      .from(workerCvs)
+      .where(and(...whereConditions))
+      .limit(1);
+
+    if (existing) {
+      const name = existing.fullNameAr || existing.fullNameEn;
+      return {
+        isDuplicate: true,
+        message: `رقم جواز السفر (${cleanPassport}) مسجل مسبقاً باسم العاملة "${name}" (الكود المرجعي: ${existing.referenceCode}). يمنع النظام تكرار السيرة الذاتية لنفس الجواز.`,
+        worker: existing,
+      };
+    }
+
+    return { isDuplicate: false };
+  } catch (error) {
+    console.error("Error checking passport duplicate:", error);
+    return { isDuplicate: false };
+  }
+}
+
 export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
   success: boolean;
   workerId?: string;
@@ -431,6 +519,40 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
   try {
     const user = await getCurrentSession();
     const agenciesList = await ensureDefaultAgencies();
+
+    // Clean and normalize passport number (المرجع الأساسي والفريد لمنع التكرار)
+    const cleanPassport = (input.passportNumber || "").trim().toUpperCase().replace(/[\s-]/g, "");
+    if (!cleanPassport) {
+      return { success: false, error: "رقم جواز السفر إلزامي ومطلوب لإنشاء السيرة الذاتية" };
+    }
+
+    // Pre-check for duplicate passport in database (منع التكرار قطعياً بناءً على رقم الجواز)
+    const [existingCv] = await db
+      .select({
+        id: workerCvs.id,
+        referenceCode: workerCvs.referenceCode,
+        fullNameAr: workerCvs.fullNameAr,
+        fullNameEn: workerCvs.fullNameEn,
+        nationality: workerCvs.nationality,
+        status: workerCvs.status,
+      })
+      .from(workerCvs)
+      .where(
+        or(
+          eq(sql`UPPER(REPLACE(REPLACE(${workerCvs.passportNumber}, ' ', ''), '-', ''))`, cleanPassport),
+          eq(workerCvs.passportNumber, cleanPassport),
+          ilike(workerCvs.passportNumber, cleanPassport)
+        )
+      )
+      .limit(1);
+
+    if (existingCv) {
+      const workerName = existingCv.fullNameAr || existingCv.fullNameEn || "غير محدد";
+      return {
+        success: false,
+        error: `رقم جواز السفر (${cleanPassport}) مسجل مسبقاً في النظام باسم العاملة (${workerName}) برقم مرجعي [${existingCv.referenceCode}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`,
+      };
+    }
 
     // Assign agency: if agency user, strictly lock to their agency
     let targetAgencyId = input.agencyId;
@@ -455,9 +577,11 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
     const randNum = Math.floor(1000 + Math.random() * 9000);
     const referenceCode = `KFR-${natCode}-${randNum}`;
 
-    // Determine initial status based on user role
+    // Determine initial status based on user role:
+    // Admin & Employee => Published directly ("متاح للعرض دغري")
+    // External Agency => Under review ("تحت المراجعة / بانتظار الاعتماد")
     let initialStatus: any = "pending_admin_review";
-    if (user?.role === "admin") {
+    if (user?.role === "admin" || user?.role === "employee") {
       initialStatus = input.status || "published";
     }
 
@@ -490,7 +614,7 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
         status: initialStatus,
         fullNameAr: input.fullNameAr || input.fullNameEn,
         fullNameEn: input.fullNameEn,
-        passportNumber: input.passportNumber.toUpperCase().trim(),
+        passportNumber: cleanPassport,
         workerNationalId: input.workerNationalId || null,
         dateOfBirth: input.dateOfBirth || null,
         age: Math.round(Number(input.age) || 25),
@@ -504,10 +628,10 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
         weightKg: safeWeightKg,
         educationLevel: input.educationLevel || "ثانوية عامة",
 
-        // Media
+        // Media (فقط صورة الوجه إلزامية)
         personalPhotoUrl: input.personalPhotoUrl,
-        standingPhotoUrl: input.standingPhotoUrl,
-        passportPhotoUrl: input.passportPhotoUrl,
+        standingPhotoUrl: input.standingPhotoUrl || input.personalPhotoUrl,
+        passportPhotoUrl: input.passportPhotoUrl || null,
         videoUrl: input.videoUrl || null,
 
         // Languages
@@ -556,7 +680,10 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
       errMsg.includes("worker_cvs_passport_number_unique") || 
       errMsg.includes("duplicate key value violates unique constraint")
     ) {
-      return { success: false, error: "رقم جواز السفر مسجل مسبقاً في النظام ويمنع التكرار" };
+      return { 
+        success: false, 
+        error: "رقم جواز السفر مسجل مسبقاً في النظام. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز." 
+      };
     }
 
     if (errCode === "23503" || errMsg.includes("violates foreign key constraint")) {
@@ -676,7 +803,7 @@ async function seedInitialWorkers(agencyList: { id: string; countryCode: string 
           },
         ],
         profession: "عاملة منزلية ورعاية أطفال",
-        recruitmentPrice: "13996.00",
+        recruitmentPrice: "14490.00",
         monthlySalary: "1500.00",
         isFeatured: true,
       },
@@ -933,16 +1060,19 @@ export async function getWorkerByIdAction(idOrRef: string): Promise<WorkerCV | n
   try {
     await ensureDefaultAgencies();
 
-    const dbRow = await db
-      .select({
-        worker: workerCvs,
-        agencyNameAr: agencies.nameAr,
-        agencyNameEn: agencies.nameEn,
-      })
-      .from(workerCvs)
-      .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
-      .where(or(eq(workerCvs.id, idOrRef), eq(workerCvs.referenceCode, idOrRef)))
-      .limit(1);
+    const [dbRow, allCountries] = await Promise.all([
+      db
+        .select({
+          worker: workerCvs,
+          agencyNameAr: agencies.nameAr,
+          agencyNameEn: agencies.nameEn,
+        })
+        .from(workerCvs)
+        .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
+        .where(or(eq(workerCvs.id, idOrRef), eq(workerCvs.referenceCode, idOrRef)))
+        .limit(1),
+      db.select().from(recruitmentCountries).catch(() => []),
+    ]);
 
     if (dbRow.length > 0) {
       const { worker, agencyNameAr, agencyNameEn } = dbRow[0];
@@ -966,62 +1096,85 @@ export async function getWorkerByIdAction(idOrRef: string): Promise<WorkerCV | n
         natCode = "ug"; nationalityAr = "أوغندا"; nationalityEn = "Uganda"; flagEmoji = "🇺🇬";
       }
 
+      // Resolve dynamic pricing from country settings (/admin/countries)
+      const countryMatch = allCountries.find(
+        (c) => c.code.toLowerCase() === natCode.toLowerCase()
+      );
+
+      let effectiveRecruitmentPrice = Number(worker.recruitmentPrice) || 13500;
+      let effectiveMonthlySalary = Number(worker.monthlySalary) || 1500;
+
+      if (countryMatch) {
+        const isMuslim = (worker.religion || "").toLowerCase() === "muslim";
+        if (isMuslim && countryMatch.priceMuslim && countryMatch.priceMuslim > 0) {
+          effectiveRecruitmentPrice = countryMatch.priceMuslim;
+        } else if (!isMuslim && countryMatch.priceNonMuslim && countryMatch.priceNonMuslim > 0) {
+          effectiveRecruitmentPrice = countryMatch.priceNonMuslim;
+        } else if (countryMatch.defaultPrice && countryMatch.defaultPrice > 0) {
+          effectiveRecruitmentPrice = countryMatch.defaultPrice;
+        }
+
+        if (countryMatch.defaultSalary && countryMatch.defaultSalary > 0) {
+          effectiveMonthlySalary = countryMatch.defaultSalary;
+        }
+      }
+
       return {
-        id: worker.id,
-        referenceCode: worker.referenceCode,
-        agencyId: worker.agencyId,
-        agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
-        fullNameAr: worker.fullNameAr || worker.fullNameEn,
-        fullNameEn: worker.fullNameEn,
-        passportNumber: worker.passportNumber,
-        workerNationalId: worker.workerNationalId || undefined,
-        dateOfBirth: worker.dateOfBirth || undefined,
-        age: worker.age,
-        nationality: worker.nationality,
-        nationalityAr,
-        nationalityEn,
-        flag: `/flags/${natCode}.svg`,
-        flagEmoji,
-        cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
-        cityOfOriginEn: worker.cityOfOrigin || "Not specified",
-        gender: (worker.gender as "female" | "male") || "female",
-        religion: (worker.religion as any) || "muslim",
-        maritalStatus: (worker.maritalStatus as any) || "single",
-        numberOfKids: worker.numberOfKids || 0,
-        heightCm: worker.heightCm ? Number(worker.heightCm) : undefined,
-        weightKg: worker.weightKg ? Number(worker.weightKg) : undefined,
-        educationLevelAr: worker.educationLevel || "ثانوية عامة",
-        educationLevelEn: worker.educationLevel || "Secondary School",
-        profession: "domestic_worker",
-        professionAr: worker.profession || "عاملة منزلية",
-        professionEn: worker.profession || "Domestic Worker",
-        personalPhotoUrl: worker.personalPhotoUrl || "/placeholder-avatar.png",
-        standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl || "/placeholder-avatar.png",
-        passportPhotoUrl: worker.passportPhotoUrl || "",
-        videoUrl: worker.videoUrl || undefined,
-        arabicLevel: worker.arabicLevel as any,
-        englishLevel: worker.englishLevel as any,
-        skills: {
-          childCare: worker.skillChildCare,
-          elderlyCare: worker.skillElderlyCare,
-          cooking: worker.skillCooking,
-          desireToLearnCooking: worker.skillDesireToLearnCooking,
-          cleaning: worker.skillCleaning,
-          washingIroning: worker.skillWashingIroning,
-          infantsCare: worker.skillInfantsCare,
-          specialNeedsCare: worker.skillSpecialNeedsCare,
-        },
-        experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
-        experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
-        workExperience: (worker.workExperience as any[]) || [],
-        monthlySalary: Number(worker.monthlySalary) || 1500,
-        recruitmentPrice: Number(worker.recruitmentPrice) || 13500,
-        musanedDurationDays: "30 - 45 يوم",
-        status: (worker.status as any) || "published",
-        isFeatured: worker.isFeatured,
-        medicalFit: true,
-        createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
-      };
+          id: worker.id,
+          referenceCode: worker.referenceCode,
+          agencyId: worker.agencyId,
+          agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
+          fullNameAr: worker.fullNameAr || worker.fullNameEn,
+          fullNameEn: worker.fullNameEn,
+          passportNumber: worker.passportNumber,
+          workerNationalId: worker.workerNationalId || undefined,
+          dateOfBirth: worker.dateOfBirth || undefined,
+          age: worker.age,
+          nationality: worker.nationality,
+          nationalityAr,
+          nationalityEn,
+          flag: `/flags/${natCode}.svg`,
+          flagEmoji,
+          cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
+          cityOfOriginEn: worker.cityOfOrigin || "Not specified",
+          gender: (worker.gender as "female" | "male") || "female",
+          religion: (worker.religion as any) || "muslim",
+          maritalStatus: (worker.maritalStatus as any) || "single",
+          numberOfKids: worker.numberOfKids || 0,
+          heightCm: worker.heightCm ? Number(worker.heightCm) : undefined,
+          weightKg: worker.weightKg ? Number(worker.weightKg) : undefined,
+          educationLevelAr: worker.educationLevel || "ثانوية عامة",
+          educationLevelEn: worker.educationLevel || "Secondary School",
+          profession: "domestic_worker",
+          professionAr: worker.profession || "عاملة منزلية",
+          professionEn: worker.profession || "Domestic Worker",
+          personalPhotoUrl: worker.personalPhotoUrl || "/placeholder-avatar.png",
+          standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl || "/placeholder-avatar.png",
+          passportPhotoUrl: worker.passportPhotoUrl || "",
+          videoUrl: worker.videoUrl || undefined,
+          arabicLevel: worker.arabicLevel as any,
+          englishLevel: worker.englishLevel as any,
+          skills: {
+            childCare: worker.skillChildCare,
+            elderlyCare: worker.skillElderlyCare,
+            cooking: worker.skillCooking,
+            desireToLearnCooking: worker.skillDesireToLearnCooking,
+            cleaning: worker.skillCleaning,
+            washingIroning: worker.skillWashingIroning,
+            infantsCare: worker.skillInfantsCare,
+            specialNeedsCare: worker.skillSpecialNeedsCare,
+          },
+          experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
+          experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
+          workExperience: (worker.workExperience as any[]) || [],
+          monthlySalary: effectiveMonthlySalary,
+          recruitmentPrice: effectiveRecruitmentPrice,
+          musanedDurationDays: "30 - 45 يوم",
+          status: (worker.status as any) || "published",
+          isFeatured: worker.isFeatured,
+          medicalFit: true,
+          createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
+        };
     }
 
     return null;

@@ -31,16 +31,22 @@ import {
   Check,
   KeyRound,
   Trash2,
+  Ban,
+  ShieldAlert,
 } from "lucide-react";
 import type {
   AdminAgencyItem,
   AdminAgenciesStats,
 } from "@/types/agency-admin";
-import { clearAllDemoAgenciesAction } from "@/lib/actions/agencies-admin";
+import {
+  clearAllDemoAgenciesAction,
+  toggleAgencyBlockAction,
+} from "@/lib/actions/agencies-admin";
 import { AddAgencyModal } from "./add-agency-modal";
 import { EditAgencyModal } from "./edit-agency-modal";
 import { TrainingPipelineModal } from "./training-pipeline-modal";
 import { AgencyCredentialsModal } from "./agency-credentials-modal";
+import { BlockAgencyModal } from "./block-agency-modal";
 import type { CountryDropdownOption } from "@/types/country";
 
 interface AgenciesDirectoryViewProps {
@@ -71,7 +77,7 @@ export function AgenciesDirectoryView({
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
-  const [selectedStatus, setSelectedStatus] = useState<"all" | "verified" | "unverified">("all");
+  const [selectedStatus, setSelectedStatus] = useState<"all" | "verified" | "unverified" | "blocked">("all");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
   // Modals state
@@ -79,6 +85,7 @@ export function AgenciesDirectoryView({
   const [editingAgency, setEditingAgency] = useState<AdminAgencyItem | null>(null);
   const [trainingAgency, setTrainingAgency] = useState<AdminAgencyItem | null>(null);
   const [credentialsAgency, setCredentialsAgency] = useState<AdminAgencyItem | null>(null);
+  const [blockingAgency, setBlockingAgency] = useState<AdminAgencyItem | null>(null);
   const [isClearingDemo, setIsClearingDemo] = useState(false);
 
   // Dynamic filter country buttons
@@ -134,6 +141,21 @@ export function AgenciesDirectoryView({
     }
   };
 
+  const handleUnblock = async (agency: AdminAgencyItem) => {
+    try {
+      const res = await toggleAgencyBlockAction(agency.id, false);
+      if (res.success) {
+        setAgenciesList((prev) =>
+          prev.map((a) => (a.id === agency.id ? { ...a, isBlocked: false, blockReason: null } : a))
+        );
+      } else {
+        alert(res.error || "فشل إلغاء حظر المكتب");
+      }
+    } catch {
+      alert("حدث خطأ أثناء إلغاء الحظر");
+    }
+  };
+
   // Copy helper
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const handleCopy = (text: string, id: string) => {
@@ -151,8 +173,9 @@ export function AgenciesDirectoryView({
       }
 
       // Status filter
-      if (selectedStatus === "verified" && !agency.isVerified) return false;
-      if (selectedStatus === "unverified" && agency.isVerified) return false;
+      if (selectedStatus === "verified" && (!agency.isVerified || agency.isBlocked)) return false;
+      if (selectedStatus === "unverified" && (agency.isVerified || agency.isBlocked)) return false;
+      if (selectedStatus === "blocked" && !agency.isBlocked) return false;
 
       // Search query
       if (searchQuery.trim()) {
@@ -277,9 +300,17 @@ export function AgenciesDirectoryView({
           <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
             {stats.totalAgencies}
           </div>
-          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{stats.verifiedAgencies} موثقة لدى مساند</span>
+          <div className="flex items-center gap-2 mt-1 text-[11px] font-medium flex-wrap">
+            <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{stats.verifiedAgencies} موثقة</span>
+            </span>
+            {agenciesList.some((a) => a.isBlocked) && (
+              <span className="text-rose-600 dark:text-rose-400 flex items-center gap-1 font-bold">
+                <Ban className="w-3 h-3" />
+                <span>{agenciesList.filter((a) => a.isBlocked).length} محظورة</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -358,7 +389,7 @@ export function AgenciesDirectoryView({
       </div>
 
       {/* 3. Search and Filters Bar */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
@@ -371,17 +402,62 @@ export function AgenciesDirectoryView({
           />
         </div>
 
+        {/* Status Filters (All, Verified, Unverified, Blocked) */}
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl overflow-x-auto shrink-0">
+          <button
+            onClick={() => setSelectedStatus("all")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              selectedStatus === "all"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+            }`}
+          >
+            الكل ({agenciesList.length})
+          </button>
+          <button
+            onClick={() => setSelectedStatus("verified")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              selectedStatus === "verified"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+            }`}
+          >
+            موثقة مساند ({agenciesList.filter((a) => a.isVerified && !a.isBlocked).length})
+          </button>
+          <button
+            onClick={() => setSelectedStatus("unverified")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              selectedStatus === "unverified"
+                ? "bg-amber-600 text-white shadow-xs"
+                : "text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+            }`}
+          >
+            قيد التدقيق ({agenciesList.filter((a) => !a.isVerified && !a.isBlocked).length})
+          </button>
+          <button
+            onClick={() => setSelectedStatus("blocked")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1 ${
+              selectedStatus === "blocked"
+                ? "bg-rose-600 text-white shadow-xs"
+                : "text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+            }`}
+          >
+            <Ban className="w-3 h-3" />
+            <span>المحظورة ({agenciesList.filter((a) => a.isBlocked).length})</span>
+          </button>
+        </div>
+
         {/* Country Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0 scrollbar-none">
           <button
             onClick={() => setSelectedCountry("all")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
               selectedCountry === "all"
                 ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
                 : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
             }`}
           >
-            جميع الدول ({agenciesList.length})
+            جميع الدول
           </button>
 
           {filterCountryOptions.map(({ code, nameAr, flag }) => {
@@ -393,7 +469,7 @@ export function AgenciesDirectoryView({
                 onClick={() => setSelectedCountry(code)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                   isSelected
-                    ? "bg-teal-600 text-white shadow-sm"
+                    ? "bg-[#207281] text-white shadow-sm"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
                 }`}
               >
@@ -461,8 +537,28 @@ export function AgenciesDirectoryView({
             return (
               <div
                 key={agency.id}
-                className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-500/50 dark:hover:border-teal-500/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden"
+                className={`group bg-white dark:bg-slate-900 rounded-2xl border shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden ${
+                  agency.isBlocked
+                    ? "border-rose-300 dark:border-rose-900/60 bg-rose-50/15 dark:bg-rose-950/10"
+                    : "border-slate-200/80 dark:border-slate-800 hover:border-teal-500/50"
+                }`}
               >
+                {/* Blocked Ribbon Banner */}
+                {agency.isBlocked && (
+                  <div className="bg-rose-500/10 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-900/60 px-4 py-2 text-[11px] text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2 font-bold">
+                    <div className="flex items-center gap-1.5 truncate">
+                      <Ban className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                      <span className="truncate">محظور: {agency.blockReason || "تم إيقاف التعامل مع المكتب"}</span>
+                    </div>
+                    <button
+                      onClick={() => handleUnblock(agency)}
+                      className="text-[10px] bg-rose-600 hover:bg-rose-700 text-white px-2 py-0.5 rounded-md shrink-0 transition-colors cursor-pointer"
+                    >
+                      إلغاء الحظر
+                    </button>
+                  </div>
+                )}
+
                 {/* Card Top Banner */}
                 <div className="p-5 border-b border-slate-100 dark:border-slate-800/80">
                   <div className="flex items-start justify-between gap-3 mb-2">
@@ -475,7 +571,12 @@ export function AgenciesDirectoryView({
                       </div>
                     </div>
 
-                    {agency.isVerified ? (
+                    {agency.isBlocked ? (
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
+                        <Ban className="w-3.5 h-3.5 text-rose-600" />
+                        محظور
+                      </span>
+                    ) : agency.isVerified ? (
                       <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         موثق بمساند
@@ -661,6 +762,24 @@ export function AgenciesDirectoryView({
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
+
+                  {agency.isBlocked ? (
+                    <button
+                      onClick={() => handleUnblock(agency)}
+                      className="p-2 rounded-xl text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                      title="إلغاء حظر المكتب وإعادة تفعيله"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setBlockingAgency(agency)}
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      title="حظر وإيقاف التعامل مع هذا المكتب"
+                    >
+                      <Ban className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -692,15 +811,22 @@ export function AgenciesDirectoryView({
                   return (
                     <tr
                       key={agency.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                      className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${
+                        agency.isBlocked ? "bg-rose-50/30 dark:bg-rose-950/20" : ""
+                      }`}
                     >
                       <td className="p-3.5 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
                         <span className="text-lg ml-1.5">{flag}</span>
                         {agency.country} ({agency.countryCode})
                       </td>
                       <td className="p-3.5">
-                        <div className="font-bold text-slate-900 dark:text-white">
-                          {agency.nameAr}
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span>{agency.nameAr}</span>
+                          {agency.isBlocked && (
+                            <span className="text-[10px] text-rose-600 bg-rose-100 dark:bg-rose-900/60 px-1.5 py-0.2 rounded font-bold">
+                              محظور
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-slate-400 font-normal">
                           {agency.nameEn}
@@ -734,8 +860,16 @@ export function AgenciesDirectoryView({
                         {agency.avgArrivalDays} يوم
                       </td>
                       <td className="p-3.5 text-center">
-                        {agency.isVerified ? (
-                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
+                        {agency.isBlocked ? (
+                          <span
+                            className="text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1"
+                            title={agency.blockReason || "محظور"}
+                          >
+                            <Ban className="w-3 h-3 text-rose-600" />
+                            محظور
+                          </span>
+                        ) : agency.isVerified ? (
+                          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
                             موثق بمساند
                           </span>
                         ) : (
@@ -777,6 +911,24 @@ export function AgenciesDirectoryView({
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
+
+                          {agency.isBlocked ? (
+                            <button
+                              onClick={() => handleUnblock(agency)}
+                              className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                              title="إلغاء حظر المكتب وتفعيله"
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => setBlockingAgency(agency)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              title="حظر وإيقاف التعامل مع المكتب"
+                            >
+                              <Ban className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -805,6 +957,22 @@ export function AgenciesDirectoryView({
           onClose={() => setEditingAgency(null)}
           onSuccess={handleAgencyUpdated}
           onDeleted={handleAgencyDeleted}
+        />
+      )}
+
+      {blockingAgency && (
+        <BlockAgencyModal
+          agency={blockingAgency}
+          isOpen={Boolean(blockingAgency)}
+          onClose={() => setBlockingAgency(null)}
+          onSuccess={(updated) => {
+            setAgenciesList((prev) =>
+              prev.map((a) =>
+                a.id === blockingAgency.id ? { ...a, ...updated } : a
+              )
+            );
+            setBlockingAgency(null);
+          }}
         />
       )}
 

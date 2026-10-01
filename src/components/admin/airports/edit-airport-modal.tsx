@@ -33,6 +33,7 @@ export function EditAirportModal({
     isInternational: true,
     isActive: true,
     displayOrder: 10,
+    additionalPrice: 0,
     colorTheme: "teal",
     notes: "",
   });
@@ -57,6 +58,7 @@ export function EditAirportModal({
         isInternational: airport.isInternational,
         isActive: airport.isActive,
         displayOrder: airport.displayOrder,
+        additionalPrice: airport.additionalPrice ?? 0,
         notes: airport.notes || "",
       });
       setErrorMessage(null);
@@ -116,7 +118,7 @@ export function EditAirportModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 overflow-y-auto">
       <div
         className="relative w-full max-w-2xl bg-white dark:bg-[#182023] rounded-2xl border border-[#e2dfda] dark:border-[#283438] p-6 text-right max-h-[90vh] overflow-y-auto"
         style={{ boxShadow: "0 4px 20px -2px rgba(0, 0, 0, 0.1)" }}
@@ -344,6 +346,41 @@ export function EditAirportModal({
                 <option value="inactive">معطل مؤقتاً</option>
               </select>
             </div>
+          </div>
+
+          {/* Row 6: Additional Airport Fee / التسعيرة الإضافية للمطار */}
+          <div className="p-4 rounded-2xl bg-[#f0f8f9] dark:bg-[#19272b] border border-[#248895]/25 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-[#1b6b77] dark:text-[#58c0ce] flex items-center gap-1.5">
+                <span>💰</span>
+                <span>رسوم وتكلفة الاستقبال الإضافية بالمطار (ر.س)</span>
+              </label>
+              <span className="text-[10px] text-slate-500 font-medium">
+                تضاف على إجمالي تكلفة الاستقدام
+              </span>
+            </div>
+            <div className="relative">
+              <input
+                type="number"
+                min={0}
+                step={50}
+                placeholder="0"
+                value={formData.additionalPrice ?? 0}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    additionalPrice: Math.max(0, parseInt(e.target.value) || 0),
+                  })
+                }
+                className="w-full ps-3.5 pe-12 py-2.5 rounded-xl border border-[#248895]/30 bg-white dark:bg-[#111618] text-sm font-mono font-bold text-[#111618] dark:text-white focus:outline-hidden focus:border-[#248895]"
+              />
+              <span className="absolute end-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#248895] pointer-events-none">
+                ر.س
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              💡 <strong>توضيح التسعيرة:</strong> مثلاً إذا كان استقدام العاملة 12,000 ر.س والرسوم هنا 500 ر.س، سيصبح المجموع 12,500 ر.س. ضع <strong>0</strong> إذا كان الاستقبال بدون رسوم إضافية.
+            </p>
           </div>
 
           {/* Row 6: Color Theme Selection */}

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { 
   Users2, 
   ClipboardList, 
@@ -10,6 +11,7 @@ import {
   Crown,
   Sparkles,
   ArrowUpRight,
+  ArrowLeft,
   ShieldCheck,
   Building2,
   Globe2
@@ -19,33 +21,115 @@ import {
   DashboardStats, 
   CountryStat, 
   UrgentTaskItem, 
-  RecentActivityItem 
+  RecentActivityItem,
+  WorkerDetailedStats,
+  MusanedPipelineStats,
+  BookingFunnelStats,
+  AgenciesOverviewStats,
+  AirportsOverviewStats
 } from "@/lib/actions/overview";
 import { KpiCard } from "./kpi-card";
 import { UrgentTasksBox } from "./urgent-tasks-box";
 import { RecentActivityTable } from "./recent-activity-table";
+import { ContractsDistributionChart } from "./contracts-distribution-chart";
+import { MusanedPipelineCard } from "./musaned-pipeline-card";
+import { DetailedStatsGrid } from "./detailed-stats-grid";
 
 interface OverviewViewProps {
   user: SessionUser;
   stats: DashboardStats;
   countryDistribution: CountryStat[];
+  contractsDistribution?: CountryStat[];
   urgentTasks: UrgentTaskItem[];
   recentActivity: RecentActivityItem[];
+  workersStats?: WorkerDetailedStats;
+  musanedPipeline?: MusanedPipelineStats;
+  bookingsFunnel?: BookingFunnelStats;
+  agenciesStats?: AgenciesOverviewStats;
+  airportsStats?: AirportsOverviewStats;
 }
 
 export function OverviewView({ 
   user, 
   stats, 
   countryDistribution, 
+  contractsDistribution = [],
   urgentTasks, 
-  recentActivity 
+  recentActivity,
+  workersStats,
+  musanedPipeline,
+  bookingsFunnel,
+  agenciesStats,
+  airportsStats
 }: OverviewViewProps) {
   const isAgency = user.role === "external_agency";
+
+  // Safe fallbacks for optional stats objects
+  const defaultWorkerStats: WorkerDetailedStats = workersStats || {
+    total: stats.totalWorkers,
+    published: stats.publishedWorkers,
+    reserved: 0,
+    contracted: 0,
+    pendingReview: 0,
+    archived: 0,
+    professions: [],
+    firstTimeCount: 0,
+    firstTimePercent: 0,
+    experiencedCount: 0,
+    experiencedPercent: 0,
+    muslimCount: 0,
+    muslimPercent: 0,
+    nonMuslimCount: 0,
+    nonMuslimPercent: 0,
+  };
+
+  const defaultPipeline: MusanedPipelineStats = musanedPipeline || {
+    totalActive: stats.activeContracts,
+    medicalFit: 0,
+    medicalUnderProcess: 0,
+    medicalUnfit: 0,
+    medicalUnspecified: 0,
+    wekalaIssued: 0,
+    wekalaNeed: 0,
+    visaStamped: 0,
+    visaUnderProcess: 0,
+    visaRejected: 0,
+    flightsScheduled: stats.upcomingArrivals,
+    flightsArrived: 0,
+    completedContracts: 0,
+    medicalProgressPct: 0,
+    wekalaProgressPct: 0,
+    visaProgressPct: 0,
+    flightProgressPct: 0,
+  };
+
+  const defaultFunnel: BookingFunnelStats = bookingsFunnel || {
+    total: stats.totalBookings,
+    unassignedNew: stats.unassignedBookings,
+    claimed: 0,
+    contacted: 0,
+    convertedToContract: 0,
+    cancelled: 0,
+    conversionRate: 0,
+  };
+
+  const defaultAgencies: AgenciesOverviewStats = agenciesStats || {
+    total: 0,
+    active: 0,
+    blocked: 0,
+    verified: 0,
+    countriesCount: 6,
+  };
+
+  const defaultAirports: AirportsOverviewStats = airportsStats || {
+    totalActive: 4,
+    airports: [],
+  };
 
   return (
     <div className="space-y-6">
       
-      {/* Welcome Banner */}
+      {/* 1. Welcome Banner */}
       <div className="bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-lg shadow-[#0a2c3d]/10">
         <div className="absolute top-0 left-0 w-80 h-80 bg-white/5 rounded-full blur-2xl pointer-events-none" />
         
@@ -79,7 +163,42 @@ export function OverviewView({
         </div>
       </div>
 
-      {/* KPI Cards Grid - Real live counts */}
+      {/* Urgent Arrival Flight Alert Banner (if flights arrive today or < 12 hours) */}
+      {stats.upcomingArrivals > 0 && stats.arrivalFlightsList && stats.arrivalFlightsList.length > 0 && (
+        <div className="bg-gradient-to-r from-rose-600 via-rose-700 to-amber-600 rounded-2xl p-4 sm:p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-300 border border-white/20">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0 animate-pulse">
+              <PlaneTakeoff className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full text-white">
+                  🚨 تنبيه وصول رحلة اليوم
+                </span>
+                <span className="text-xs font-bold text-rose-100 font-mono">
+                  {stats.upcomingArrivals === 1 ? "رحلة واحدة مجدولة" : `${stats.upcomingArrivals} رحلات مجدولة`}
+                </span>
+              </div>
+              <h4 className="text-sm font-black text-white mt-1">
+                {stats.arrivalFlightsList[0].workerName} ({stats.arrivalFlightsList[0].nationality}) - {stats.arrivalFlightsList[0].arrivalAirport}
+              </h4>
+              <p className="text-xs text-rose-100 mt-0.5">
+                موعد الوصول: {stats.arrivalFlightsList[0].arrivalDate} الساعة {stats.arrivalFlightsList[0].arrivalTime} • {stats.arrivalFlightsList[0].timeStatusText} • العميل: {stats.arrivalFlightsList[0].clientName} ({stats.arrivalFlightsList[0].clientPhone})
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/admin/operations"
+            className="px-4 py-2.5 rounded-xl bg-white text-rose-700 hover:bg-rose-50 text-xs font-black shadow-sm transition-all flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+          >
+            <span>شاشة استقبال المطار</span>
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
+
+      {/* 2. Primary KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <KpiCard
           title="إجمالي السير الذاتية"
@@ -115,79 +234,60 @@ export function OverviewView({
         />
 
         <KpiCard
-          title="رحلات تصل هذا الأسبوع"
+          title="رحلات تصل اليوم (أقل من 12 ساعة)"
           value={String(stats.upcomingArrivals)}
-          subtitle={stats.upcomingArrivals > 0 ? "بمطار القصيم ومطار الرياض" : "لا توجد رحلات مجدولة حالياً"}
+          subtitle={
+            stats.upcomingArrivals > 0
+              ? stats.arrivalFlightsList && stats.arrivalFlightsList.length > 0
+                ? `${stats.arrivalFlightsList[0].arrivalAirport} (${stats.arrivalFlightsList[0].arrivalTime || "اليوم"})`
+                : "تتطلب حضور مندوب الاستقبال"
+              : "لا توجد رحلات تصل اليوم أو خلال 12 ساعة"
+          }
           icon={PlaneTakeoff}
           trend={{ 
-            value: stats.upcomingArrivals > 0 ? "جاهزة للاستقبال" : "محدث آلياً", 
-            isPositive: true 
+            value: stats.upcomingArrivals > 0 ? "استقبال عاجل اليوم" : "محدث لحظياً", 
+            isPositive: stats.upcomingArrivals === 0 
           }}
-          accentColor="text-emerald-600"
-          bgColor="bg-emerald-500/10"
+          accentColor={stats.upcomingArrivals > 0 ? "text-rose-600" : "text-emerald-600"}
+          bgColor={stats.upcomingArrivals > 0 ? "bg-rose-500/10" : "bg-emerald-500/10"}
         />
       </div>
 
-      {/* Two Columns Grid: Urgent Tasks & Quick Stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left 2 Cols: Urgent Tasks Box */}
-        <div className="lg:col-span-2">
-          <UrgentTasksBox tasks={urgentTasks} />
-        </div>
+      {/* 3. Visual Analytics: Country Donut Chart + Musaned Pipeline Stages */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        {/* Country Distribution Donut Chart */}
+        <ContractsDistributionChart
+          contractsDistribution={contractsDistribution}
+          countryDistribution={countryDistribution}
+        />
 
-        {/* Right 1 Col: Quick Distribution Card (Live from DB) */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
-          <div>
-            <h3 className="text-sm font-black text-slate-900 mb-1">
-              توزيع السير حسب الدول
-            </h3>
-            <p className="text-[11px] text-slate-400 mb-4">
-              العمالة المتاحة والمسجلة في قاعدة البيانات
-            </p>
-
-            {countryDistribution.length === 0 ? (
-              <div className="py-6 text-center text-slate-400 text-xs">
-                لا توجد سير مسجلة حالياً
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {countryDistribution.map((item) => (
-                  <div key={item.code} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                      <span className="flex items-center gap-1.5">
-                        <span>{item.flag}</span>
-                        <span>{item.name}</span>
-                      </span>
-                      <span className="font-mono text-slate-500">{item.count} {item.count === 1 ? "سيرة" : "سير"}</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full ${item.color} rounded-full transition-all duration-500`}
-                        style={{ width: `${Math.max(item.percent, 8)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-400">حالة الربط مع مساند:</span>
-            <span className="text-emerald-600 font-bold flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>معتمد ومطابق</span>
-            </span>
-          </div>
-        </div>
-
+        {/* Musaned Pipeline Operational Stages */}
+        <MusanedPipelineCard pipeline={defaultPipeline} />
       </div>
 
-      {/* Full Width: Recent Activity Table (Live from DB) */}
-      <RecentActivityTable activity={recentActivity} />
+      {/* 4. Comprehensive 4-Category Statistics Grid (Workers, Bookings Funnel, Agencies, Airports) */}
+      <DetailedStatsGrid
+        workersStats={defaultWorkerStats}
+        bookingsFunnel={defaultFunnel}
+        agenciesStats={defaultAgencies}
+        airportsStats={defaultAirports}
+      />
+
+      {/* 5. Bottom Section: Recent Activity (2 Cols) + Repositioned Urgent Tasks (1 Col) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Left 2 Cols: Recent Activity Table */}
+        <div className="lg:col-span-2">
+          <RecentActivityTable activity={recentActivity} />
+        </div>
+
+        {/* Right 1 Col: Repositioned & Compact Urgent Tasks Box */}
+        <div className="lg:col-span-1">
+          <UrgentTasksBox tasks={urgentTasks} />
+        </div>
+      </div>
 
     </div>
   );
 }
+
 

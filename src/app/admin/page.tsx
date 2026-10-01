@@ -23,16 +23,32 @@ export default async function AdminDashboardPage() {
     redirect("/admin/agency");
   }
 
-  const { stats, countryDistribution, urgentTasks, recentActivity } = 
-    await getDashboardOverviewData();
+  const { 
+    stats, 
+    countryDistribution, 
+    contractsDistribution, 
+    urgentTasks, 
+    recentActivity,
+    workersStats,
+    musanedPipeline,
+    bookingsFunnel,
+    agenciesStats,
+    airportsStats
+  } = await getDashboardOverviewData();
 
   return (
     <OverviewView 
       user={session}
       stats={stats}
       countryDistribution={countryDistribution}
+      contractsDistribution={contractsDistribution}
       urgentTasks={urgentTasks}
       recentActivity={recentActivity}
+      workersStats={workersStats}
+      musanedPipeline={musanedPipeline}
+      bookingsFunnel={bookingsFunnel}
+      agenciesStats={agenciesStats}
+      airportsStats={airportsStats}
     />
   );
 }

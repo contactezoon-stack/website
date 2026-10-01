@@ -23,6 +23,8 @@ export interface AdminAgencyItem {
   email: string;
   licenseNumber: string | null;
   isVerified: boolean;
+  isBlocked?: boolean;
+  blockReason?: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -50,6 +52,7 @@ export interface AdminAgencyItem {
 export interface AdminAgenciesStats {
   totalAgencies: number;
   verifiedAgencies: number;
+  blockedAgencies: number;
   totalCandidates: number;
   activeContracts: number;
   overallFitRate: number;

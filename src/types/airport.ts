@@ -13,6 +13,7 @@ export interface AirportItem {
   isInternational: boolean;
   isActive: boolean;
   displayOrder: number;
+  additionalPrice: number; // رسوم المطار الإضافية (SAR)
   dotColor?: string | null;
   badgeBg?: string | null;
   badgeText?: string | null;
@@ -47,6 +48,7 @@ export interface CreateAirportInput {
   isInternational?: boolean;
   isActive?: boolean;
   displayOrder?: number;
+  additionalPrice?: number;
   colorTheme?: string;
   dotColor?: string;
   badgeBg?: string;
@@ -64,6 +66,7 @@ export interface AirportDropdownOption {
   label: string;
   iataCode: string;
   cityNameAr: string;
+  additionalPrice: number;
   dotColor: string;
   badgeBg: string;
   badgeText: string;

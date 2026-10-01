@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AutoTranslateButton } from "@/components/ui/auto-translate-button";
 import { MediaUploaderCard } from "./media-uploader-card";
-import { createWorkerCvAction, CreateWorkerInput } from "@/lib/actions/workers";
+import { createWorkerCvAction, checkPassportDuplicateAction, CreateWorkerInput } from "@/lib/actions/workers";
 import { showAlert } from "@/components/ui/sweet-alert";
 import { AgencySelectDropdown } from "./agency-select-dropdown";
 import { 
@@ -37,7 +37,9 @@ import {
   Globe2,
   Award,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  AlertTriangle,
+  ExternalLink
 } from "lucide-react";
 
 export interface AgencyItem {
@@ -56,12 +58,12 @@ interface AddWorkerWizardProps {
 }
 
 const NATIONALITIES = [
-  { id: "philippines", nameAr: "الفلبين", nameEn: "Philippines", flagUrl: "/flags/ph.svg", code: "PH", defaultSalary: 1500, defaultPrice: 13996 },
-  { id: "indonesia", nameAr: "إندونيسيا", nameEn: "Indonesia", flagUrl: "/flags/id.svg", code: "ID", defaultSalary: 1600, defaultPrice: 15500 },
-  { id: "srilanka", nameAr: "سيرلانكا", nameEn: "Sri Lanka", flagUrl: "/flags/lk.svg", code: "LK", defaultSalary: 1300, defaultPrice: 12500 },
+  { id: "philippines", nameAr: "الفلبين", nameEn: "Philippines", flagUrl: "/flags/ph.svg", code: "PH", defaultSalary: 1500, defaultPrice: 14490 },
+  { id: "indonesia", nameAr: "إندونيسيا", nameEn: "Indonesia", flagUrl: "/flags/id.svg", code: "ID", defaultSalary: 1750, defaultPrice: 17500 },
+  { id: "srilanka", nameAr: "سيرلانكا", nameEn: "Sri Lanka", flagUrl: "/flags/lk.svg", code: "LK", defaultSalary: 1100, defaultPrice: 12500 },
   { id: "kenya", nameAr: "كينيا", nameEn: "Kenya", flagUrl: "/flags/ke.svg", code: "KE", defaultSalary: 1100, defaultPrice: 8500 },
-  { id: "uganda", nameAr: "أوغندا", nameEn: "Uganda", flagUrl: "/flags/ug.svg", code: "UG", defaultSalary: 1000, defaultPrice: 7200 },
-  { id: "ethiopia", nameAr: "إثيوبيا", nameEn: "Ethiopia", flagUrl: "/flags/et.svg", code: "ET", defaultSalary: 1000, defaultPrice: 6800 },
+  { id: "uganda", nameAr: "أوغندا", nameEn: "Uganda", flagUrl: "/flags/ug.svg", code: "UG", defaultSalary: 1000, defaultPrice: 7500 },
+  { id: "ethiopia", nameAr: "إثيوبيا", nameEn: "Ethiopia", flagUrl: "/flags/et.svg", code: "ET", defaultSalary: 1000, defaultPrice: 6900 },
 ];
 
 export function getNationalityForAgency(agency?: { countryCode?: string; country?: string }) {
@@ -116,6 +118,19 @@ export function AddWorkerWizard({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [heightUnit, setHeightUnit] = useState<"cm" | "in">("cm");
+
+  // Passport Uniqueness & Duplicate Prevention States
+  const [isCheckingPassport, setIsCheckingPassport] = useState<boolean>(false);
+  const [passportCheckStatus, setPassportCheckStatus] = useState<"idle" | "checking" | "unique" | "duplicate">("idle");
+  const [duplicateWorkerInfo, setDuplicateWorkerInfo] = useState<{
+    id: string;
+    referenceCode: string;
+    fullNameAr: string | null;
+    fullNameEn: string;
+    nationality: string;
+    status: string;
+  } | null>(null);
+  const [passportDuplicateError, setPassportDuplicateError] = useState<string | null>(null);
 
   // Default initial date of birth (28 years old)
   const defaultDob = React.useMemo(() => {
@@ -183,7 +198,7 @@ export function AddWorkerWizard({
     profession: "عاملة منزلية ورعاية أطفال",
     recruitmentPrice: initialNat.defaultPrice,
     monthlySalary: initialNat.defaultSalary,
-    status: userRole === "admin" ? "published" : "pending_admin_review",
+    status: (userRole === "admin" || userRole === "employee") ? "published" : "pending_admin_review",
     adminNotes: "",
   }));
 
@@ -299,6 +314,10 @@ export function AddWorkerWizard({
         setErrorMessage("يرجى إدخال رقم جواز السفر.");
         return false;
       }
+      if (passportCheckStatus === "duplicate") {
+        setErrorMessage(passportDuplicateError || "رقم جواز السفر مسجل مسبقاً في النظام. يمنع تكرار السير الذاتية.");
+        return false;
+      }
       if (formData.age < 21 || formData.age > 55) {
         setErrorMessage("عمر العاملة يجب أن يكون بين 21 و 55 سنة وفقاً لاشتراطات وزارة الموارد البشرية.");
         return false;
@@ -307,15 +326,7 @@ export function AddWorkerWizard({
 
     if (step === 4) {
       if (!formData.personalPhotoUrl) {
-        setErrorMessage("يرجى رفع صورة الوجه الشخصية للعاملة (الملف رقم 1).");
-        return false;
-      }
-      if (!formData.standingPhotoUrl) {
-        setErrorMessage("يرجى رفع صورة الوقوف الكاملة للعاملة (الملف رقم 2).");
-        return false;
-      }
-      if (!formData.passportPhotoUrl) {
-        setErrorMessage("يرجى رفع صورة واضحة لجواز السفر (الملف رقم 3).");
+        setErrorMessage("يرجى رفع صورة الوجه الشخصية للعاملة (الملف الوحيد الإلزامي).");
         return false;
       }
     }
@@ -323,11 +334,64 @@ export function AddWorkerWizard({
     return true;
   };
 
-  const handleNext = () => {
-    if (validateStep(currentStep)) {
-      setCurrentStep((prev) => Math.min(prev + 1, 5));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  // Check passport duplicate on demand
+  const checkPassportDuplicate = async (rawVal: string): Promise<boolean> => {
+    const clean = rawVal.trim().toUpperCase().replace(/[\s-]/g, "");
+    if (!clean || clean.length < 3) {
+      setPassportCheckStatus("idle");
+      setPassportDuplicateError(null);
+      setDuplicateWorkerInfo(null);
+      return true;
     }
+
+    try {
+      setIsCheckingPassport(true);
+      setPassportCheckStatus("checking");
+      const res = await checkPassportDuplicateAction(clean);
+      if (res.isDuplicate && res.worker) {
+        setPassportCheckStatus("duplicate");
+        setDuplicateWorkerInfo(res.worker);
+        const name = res.worker.fullNameAr || res.worker.fullNameEn;
+        const msg = `رقم جواز السفر (${clean}) مسجل مسبقاً في النظام باسم العاملة "${name}" برقم مرجعي [${res.worker.referenceCode}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`;
+        setPassportDuplicateError(msg);
+        return false;
+      } else {
+        setPassportCheckStatus("unique");
+        setDuplicateWorkerInfo(null);
+        setPassportDuplicateError(null);
+        return true;
+      }
+    } catch (err) {
+      console.error("Passport check failed:", err);
+      return true;
+    } finally {
+      setIsCheckingPassport(false);
+    }
+  };
+
+  const handleNext = async () => {
+    if (!validateStep(currentStep)) return;
+
+    if (currentStep === 1) {
+      // Async check to guarantee no duplicate passport is passed
+      const isUnique = await checkPassportDuplicate(formData.passportNumber);
+      if (!isUnique) {
+        const name = duplicateWorkerInfo?.fullNameAr || duplicateWorkerInfo?.fullNameEn || "عاملة أخرى";
+        const code = duplicateWorkerInfo?.referenceCode || "غير محدد";
+        setErrorMessage(`يمنع تكرار السيرة الذاتية: رقم جواز السفر مسجل مسبقاً باسم "${name}" [${code}].`);
+        await showAlert({
+          title: "جواز السفر مسجل مسبقاً!",
+          text: `تم العثور على سيرة ذاتية مسجلة مسبقاً في النظام بنفس رقم الجواز باسم "${name}" بالرمز [${code}]. يمنع النظام تكرار السير الذاتية لنفس الجواز.`,
+          icon: "warning",
+          confirmText: "حسناً، مراجعة البيانات",
+          confirmVariant: "amber",
+        });
+        return;
+      }
+    }
+
+    setCurrentStep((prev) => Math.min(prev + 1, 5));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handlePrev = () => {
@@ -338,12 +402,29 @@ export function AddWorkerWizard({
   const handleSubmit = async () => {
     if (!validateStep(1) || !validateStep(4)) return;
 
+    // Strict duplicate check before final submission
+    const isUnique = await checkPassportDuplicate(formData.passportNumber);
+    if (!isUnique) {
+      const name = duplicateWorkerInfo?.fullNameAr || duplicateWorkerInfo?.fullNameEn || "عاملة أخرى";
+      const code = duplicateWorkerInfo?.referenceCode || "غير محدد";
+      setErrorMessage(`يمنع تكرار السيرة الذاتية: رقم جواز السفر مسجل مسبقاً باسم "${name}" [${code}].`);
+      await showAlert({
+        title: "جواز السفر مسجل مسبقاً!",
+        text: `رقم جواز السفر مسجل مسبقاً باسم "${name}" بالرمز [${code}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`,
+        icon: "warning",
+        confirmText: "حسناً، مراجعة البيانات",
+        confirmVariant: "amber",
+      });
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setErrorMessage(null);
 
       const payload: CreateWorkerInput = {
         ...formData,
+        passportNumber: formData.passportNumber.trim().toUpperCase().replace(/[\s-]/g, ""),
         workExperience: hasExperience ? experiences : [],
       };
 
@@ -727,23 +808,104 @@ export function AddWorkerWizard({
                 </div>
               </div>
 
-              {/* Passport Number */}
+              {/* Passport Number (المرجع الرئيسي لمنع التكرار) */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700">
-                  رقم جواز السفر <span className="text-rose-500">*</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <span>رقم جواز السفر (المرجع الرئيسي)</span>
+                    <span className="text-rose-500">*</span>
+                  </label>
+                  
+                  {/* Status Indicator */}
+                  {passportCheckStatus === "checking" && (
+                    <span className="text-[11px] text-teal-700 font-semibold flex items-center gap-1.5 animate-pulse bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
+                      <span className="w-2 h-2 rounded-full bg-teal-500 animate-ping"></span>
+                      جاري فحص تفرد الجواز...
+                    </span>
+                  )}
+                  {passportCheckStatus === "unique" && (
+                    <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      جواز متاح وجديد (غير مكرر)
+                    </span>
+                  )}
+                  {passportCheckStatus === "duplicate" && (
+                    <span className="text-[11px] text-rose-700 font-black flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-300">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                      مكرر ومسجل مسبقاً!
+                    </span>
+                  )}
+                </div>
+
                 <div className="relative">
-                  <CreditCard className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+                  <CreditCard className={`w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 transition-colors ${
+                    passportCheckStatus === "duplicate" ? "text-rose-500" :
+                    passportCheckStatus === "unique" ? "text-emerald-500" : "text-slate-400"
+                  }`} />
                   <input
                     type="text"
                     required
                     value={formData.passportNumber}
-                    onChange={(e) => setFormData({ ...formData, passportNumber: e.target.value.toUpperCase() })}
+                    onChange={(e) => {
+                      const val = e.target.value.toUpperCase();
+                      setFormData({ ...formData, passportNumber: val });
+                      if (passportCheckStatus !== "idle") {
+                        setPassportCheckStatus("idle");
+                        setPassportDuplicateError(null);
+                      }
+                    }}
+                    onBlur={(e) => {
+                      checkPassportDuplicate(e.target.value);
+                    }}
                     placeholder="e.g. P9824151B"
-                    className="w-full bg-slate-50/70 border border-slate-200 rounded-xl ps-10 pe-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#207281] focus:bg-white focus:ring-2 focus:ring-[#207281]/15 transition font-mono font-bold tracking-wider"
+                    className={`w-full rounded-xl ps-10 pe-4 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none transition font-mono font-bold tracking-wider ${
+                      passportCheckStatus === "duplicate"
+                        ? "bg-rose-50/70 border-2 border-rose-500 text-rose-950 focus:ring-2 focus:ring-rose-500/20"
+                        : passportCheckStatus === "unique"
+                        ? "bg-emerald-50/40 border border-emerald-400 text-emerald-950 focus:ring-2 focus:ring-emerald-500/20"
+                        : "bg-slate-50/70 border border-slate-200 text-slate-900 focus:border-[#207281] focus:bg-white focus:ring-2 focus:ring-[#207281]/15"
+                    }`}
                   />
                 </div>
-                <span className="text-[11px] text-slate-500 block font-medium">رقم فريد يمنع تكرار العاملة في النظام</span>
+
+                {/* Prominent Duplicate Alert Box */}
+                {passportCheckStatus === "duplicate" && duplicateWorkerInfo && (
+                  <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-50/90 to-amber-50/60 border border-rose-300 text-rose-900 text-xs space-y-2 shadow-xs animate-in fade-in duration-200">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-rose-100 border border-rose-300 flex items-center justify-center shrink-0 text-rose-600 mt-0.5">
+                        <AlertTriangle className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-black text-rose-900 text-xs">
+                          ⚠️ تنبيه: تم العثور على سيرة مسجلة مسبقاً بنفس رقم الجواز!
+                        </div>
+                        <div className="mt-1 text-[11px] text-rose-800 leading-relaxed">
+                          رقم الجواز مسجل باسم العاملة <span className="font-bold underline decoration-rose-400">{duplicateWorkerInfo.fullNameAr || duplicateWorkerInfo.fullNameEn}</span> بالرمز المرجعي <span className="font-mono font-black text-rose-900 bg-rose-200/60 px-1.5 py-0.5 rounded">[{duplicateWorkerInfo.referenceCode}]</span>.
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-200/80 text-[11px]">
+                      <span className="font-bold text-rose-700 flex items-center gap-1">
+                        ⛔ ممنوع منعاً باتاً تكرار تسجيل السير الذاتية لنفس الجواز
+                      </span>
+                      <a
+                        href={`/admin/workers`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-rose-800 hover:text-rose-950 underline decoration-rose-400 bg-white/80 px-2.5 py-1 rounded-lg border border-rose-200 shadow-2xs transition"
+                      >
+                        <span>مراجعة السير المسجلة</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {passportCheckStatus !== "duplicate" && (
+                  <span className="text-[11px] text-slate-500 block font-medium">
+                    المرجع الرئيسي والفريد للعاملة في النظام — يمنع النظام تكرار السير الذاتية لنفس الجواز نهائياً.
+                  </span>
+                )}
               </div>
 
               {/* Worker National / Border ID */}
@@ -1406,25 +1568,23 @@ export function AddWorkerWizard({
                 onChange={(url) => setFormData({ ...formData, personalPhotoUrl: url })}
               />
 
-              {/* 2. Standing Photo */}
+              {/* 2. Standing Photo (Optional) */}
               <MediaUploaderCard
                 title="2. صورة وقوف كاملة (Full Body Photo)"
-                description="صورة تظهر العاملة واقفة بالزي الكامل المحتشم"
+                description="صورة تظهر العاملة واقفة بالزي الكامل المحتشم (اختياري)"
                 folder="standing-photos"
                 accept="image/*"
-                required
-                value={formData.standingPhotoUrl}
+                value={formData.standingPhotoUrl || ""}
                 onChange={(url) => setFormData({ ...formData, standingPhotoUrl: url })}
               />
 
-              {/* 3. Passport Photo */}
+              {/* 3. Passport Photo (Optional) */}
               <MediaUploaderCard
                 title="3. صورة واضحة لجواز السفر (Passport Scan)"
-                description="صورة عالية الوضوح لصفحة البيانات وتوقيع الجواز"
+                description="صورة عالية الوضوح لصفحة البيانات وتوقيع الجواز (اختياري)"
                 folder="passport-scans"
                 accept="image/*,application/pdf"
-                required
-                value={formData.passportPhotoUrl}
+                value={formData.passportPhotoUrl || ""}
                 onChange={(url) => setFormData({ ...formData, passportPhotoUrl: url })}
               />
 
@@ -1495,7 +1655,7 @@ export function AddWorkerWizard({
                   />
                 </div>
 
-                {userRole === "admin" && (
+                {(userRole === "admin" || userRole === "employee") && (
                   <div>
                     <label className="text-xs text-slate-700 block mb-1 font-bold">سعر الاستقدام الشامل للضريبة</label>
                     <input
@@ -1566,22 +1726,22 @@ export function AddWorkerWizard({
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
                   <span className="text-slate-500 block text-[11px]">صورة الوقوف</span>
-                  <span className="text-emerald-700 font-bold inline-flex items-center gap-1 mt-0.5">
-                    <Check className="w-3.5 h-3.5" /> تم الرفع
+                  <span className={formData.standingPhotoUrl ? "text-emerald-700 font-bold inline-flex items-center gap-1 mt-0.5" : "text-slate-400 font-medium mt-0.5 inline-block text-[11px]"}>
+                    {formData.standingPhotoUrl ? <><Check className="w-3.5 h-3.5" /> تم الرفع</> : "غير متوفر (اختياري)"}
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
                   <span className="text-slate-500 block text-[11px]">صورة الجواز</span>
-                  <span className="text-emerald-700 font-bold inline-flex items-center gap-1 mt-0.5">
-                    <Check className="w-3.5 h-3.5" /> تم الرفع
+                  <span className={formData.passportPhotoUrl ? "text-emerald-700 font-bold inline-flex items-center gap-1 mt-0.5" : "text-slate-400 font-medium mt-0.5 inline-block text-[11px]"}>
+                    {formData.passportPhotoUrl ? <><Check className="w-3.5 h-3.5" /> تم الرفع</> : "غير متوفر (اختياري)"}
                   </span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
                   <span className="text-slate-500 block text-[11px]">فيديو المقابلة</span>
-                  <span className={formData.videoUrl ? "text-emerald-700 font-bold inline-flex items-center gap-1 mt-0.5" : "text-slate-400 font-medium mt-0.5 inline-block"}>
-                    {formData.videoUrl ? <><Check className="w-3.5 h-3.5" /> تم الرفع</> : "غير متوفر"}
+                  <span className={formData.videoUrl ? "text-emerald-700 font-bold inline-flex items-center gap-1 mt-0.5" : "text-slate-400 font-medium mt-0.5 inline-block text-[11px]"}>
+                    {formData.videoUrl ? <><Check className="w-3.5 h-3.5" /> تم الرفع</> : "غير متوفر (اختياري)"}
                   </span>
                 </div>
               </div>

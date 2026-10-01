@@ -48,10 +48,10 @@ export const workerCvs = pgTable("worker_cvs", {
   educationLevel: varchar("education_level", { length: 100 }),
 
   // الوسائط الأربعة في Cloudflare R2 (المصدر الوحيد للصور والفيديو)
-  personalPhotoUrl: text("personal_photo_url").notNull(),   // صورة الوجه
-  standingPhotoUrl: text("standing_photo_url").notNull(),   // صورة الوقوف
-  passportPhotoUrl: text("passport_photo_url").notNull(),   // صورة الجواز
-  videoUrl: text("video_url"),                              // فيديو المهارات
+  personalPhotoUrl: text("personal_photo_url").notNull(),   // صورة الوجه (الوحيدة الإلزامية)
+  standingPhotoUrl: text("standing_photo_url"),             // صورة الوقوف (اختياري)
+  passportPhotoUrl: text("passport_photo_url"),             // صورة الجواز (اختياري)
+  videoUrl: text("video_url"),                              // فيديو المهارات (اختياري)
   generatedCvPdfUrl: text("generated_cv_pdf_url"),          // ملف السيرة الذاتية PDF المعتمد
 
   // مستويات اللغات

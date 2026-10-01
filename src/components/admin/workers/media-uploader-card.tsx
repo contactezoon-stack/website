@@ -19,7 +19,7 @@ interface MediaUploaderCardProps {
   folder: "personal-photos" | "standing-photos" | "passport-scans" | "worker-videos";
   accept: string;
   isVideo?: boolean;
-  value: string;
+  value?: string;
   onChange: (url: string) => void;
   required?: boolean;
 }
@@ -82,9 +82,17 @@ export function MediaUploaderCard({
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div>
-          <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+          <h4 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
             <span>{title}</span>
-            {required && <span className="text-rose-500 font-bold">*</span>}
+            {required ? (
+              <span className="text-[10px] text-rose-700 font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                إلزامي *
+              </span>
+            ) : (
+              <span className="text-[10px] text-slate-500 font-medium bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                اختياري
+              </span>
+            )}
           </h4>
           <p className="text-[11px] text-slate-500 mt-0.5 font-medium">{description}</p>
         </div>

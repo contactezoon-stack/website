@@ -16,6 +16,28 @@ import {
 import { ALL_SAUDI_AIRPORTS } from "@/data/saudi-airports";
 
 // ==========================================
+// DB Migration & Initialization Guard
+// ==========================================
+let isAirportsTableMigrated = false;
+
+async function ensureAirportsTableColumns() {
+  if (isAirportsTableMigrated) return;
+  try {
+    await db.execute(
+      sql`ALTER TABLE airports ADD COLUMN IF NOT EXISTS additional_price INTEGER DEFAULT 0 NOT NULL`
+    );
+    // Initialize ELQ (Qassim) to 500 if it's currently 0 or not set, as specifically requested by user
+    await db.execute(
+      sql`UPDATE airports SET additional_price = 500 WHERE iata_code = 'ELQ' AND (additional_price = 0 OR additional_price IS NULL)`
+    );
+    isAirportsTableMigrated = true;
+  } catch (e) {
+    console.warn("Could not alter airports table (may already have column):", e);
+    isAirportsTableMigrated = true;
+  }
+}
+
+// ==========================================
 // 1. Get All Airports with Stats & Arrival Counts
 // ==========================================
 export async function getAirportsAction(): Promise<{
@@ -28,6 +50,8 @@ export async function getAirportsAction(): Promise<{
     if (!session || (session.role !== "admin" && session.role !== "employee")) {
       throw new Error("غير مصرح لك بالوصول لإدارة المطارات");
     }
+
+    await ensureAirportsTableColumns();
 
     // 1. Fetch all airports
     const dbAirports = await db
@@ -83,6 +107,7 @@ export async function getAirportsAction(): Promise<{
         isInternational: item.isInternational,
         isActive: item.isActive,
         displayOrder: item.displayOrder,
+        additionalPrice: Number(item.additionalPrice) || 0,
         dotColor: item.dotColor || "bg-[#207281]",
         badgeBg: item.badgeBg || "bg-[#f0f8f9]",
         badgeText: item.badgeText || "text-[#207281]",
@@ -125,6 +150,8 @@ export async function getDynamicAirportOptionsAction(): Promise<
   AirportDropdownOption[]
 > {
   try {
+    await ensureAirportsTableColumns();
+
     const list = await db
       .select()
       .from(airports)
@@ -137,6 +164,7 @@ export async function getDynamicAirportOptionsAction(): Promise<
         label: "— غير محدد —",
         iataCode: "",
         cityNameAr: "",
+        additionalPrice: 0,
         dotColor: "bg-slate-300",
         badgeBg: "bg-slate-50",
         badgeText: "text-slate-500",
@@ -148,13 +176,16 @@ export async function getDynamicAirportOptionsAction(): Promise<
       // Standard value format used across Kafaa operations:
       // "ELQ (مطار الأمير نايف بن عبدالعزيز الدولي بالقصيم)"
       const fullValue = `${item.iataCode} (${item.nameAr})`;
-      const shortLabel = `${item.iataCode} (${item.shortNameAr || item.cityNameAr})`;
+      const priceNum = Number(item.additionalPrice) || 0;
+      const feeLabel = priceNum > 0 ? ` (+${priceNum.toLocaleString()} ر.س)` : "";
+      const shortLabel = `${item.iataCode} (${item.shortNameAr || item.cityNameAr})${feeLabel}`;
 
       options.push({
         value: fullValue,
         label: shortLabel,
         iataCode: item.iataCode,
         cityNameAr: item.cityNameAr,
+        additionalPrice: priceNum,
         dotColor: item.dotColor || "bg-[#207281]",
         badgeBg: item.badgeBg || "bg-[#f0f8f9]",
         badgeText: item.badgeText || "text-[#207281]",
@@ -229,6 +260,7 @@ export async function createAirportAction(input: CreateAirportInput): Promise<{
         isInternational: input.isInternational !== false,
         isActive: input.isActive !== false,
         displayOrder: input.displayOrder ?? 10,
+        additionalPrice: Math.max(0, Number(input.additionalPrice) || 0),
         dotColor: input.dotColor || preset.dotColor,
         badgeBg: input.badgeBg || preset.badgeBg,
         badgeText: input.badgeText || preset.badgeText,
@@ -257,6 +289,7 @@ export async function createAirportAction(input: CreateAirportInput): Promise<{
         isInternational: newAirport.isInternational,
         isActive: newAirport.isActive,
         displayOrder: newAirport.displayOrder,
+        additionalPrice: Number(newAirport.additionalPrice) || 0,
         dotColor: newAirport.dotColor,
         badgeBg: newAirport.badgeBg,
         badgeText: newAirport.badgeText,
@@ -337,6 +370,9 @@ export async function updateAirportAction(input: UpdateAirportInput): Promise<{
     if (input.isInternational !== undefined) updatePayload.isInternational = input.isInternational;
     if (input.isActive !== undefined) updatePayload.isActive = input.isActive;
     if (input.displayOrder !== undefined) updatePayload.displayOrder = input.displayOrder;
+    if (input.additionalPrice !== undefined) {
+      updatePayload.additionalPrice = Math.max(0, Number(input.additionalPrice) || 0);
+    }
     if (input.notes !== undefined) updatePayload.notes = input.notes.trim() || null;
 
     if (input.colorTheme && AIRPORT_COLOR_PRESETS[input.colorTheme]) {
@@ -378,6 +414,7 @@ export async function updateAirportAction(input: UpdateAirportInput): Promise<{
         isInternational: updated.isInternational,
         isActive: updated.isActive,
         displayOrder: updated.displayOrder,
+        additionalPrice: Number(updated.additionalPrice) || 0,
         dotColor: updated.dotColor,
         badgeBg: updated.badgeBg,
         badgeText: updated.badgeText,
@@ -510,6 +547,7 @@ export async function seedAllSaudiAirportsAction(): Promise<{
           isInternational: a.isInternational,
           isActive: a.isActive,
           displayOrder: a.displayOrder,
+          additionalPrice: a.additionalPrice ?? 0,
           dotColor: a.dotColor,
           badgeBg: a.badgeBg,
           badgeText: a.badgeText,
@@ -530,6 +568,7 @@ export async function seedAllSaudiAirportsAction(): Promise<{
             countryNameAr: a.countryNameAr,
             isInternational: a.isInternational,
             displayOrder: a.displayOrder,
+            additionalPrice: a.additionalPrice ?? 0,
             dotColor: a.dotColor,
             badgeBg: a.badgeBg,
             badgeText: a.badgeText,

@@ -15,10 +15,13 @@ import type {
 } from "@/types/country";
 import { DEFAULT_RECRUITMENT_COUNTRIES } from "@/data/default-countries";
 
+let isRecruitmentTableInitialized = false;
+
 // ==========================================
 // 1. Ensure Table Exists & Seed Defaults
 // ==========================================
 export async function ensureRecruitmentCountriesTable(): Promise<void> {
+  if (isRecruitmentTableInitialized) return;
   try {
     // Ensure table structure exists in Postgres
     await db.execute(sql`
@@ -59,6 +62,30 @@ export async function ensureRecruitmentCountriesTable(): Promise<void> {
       await db.execute(sql`UPDATE recruitment_countries SET price_non_muslim = default_price WHERE price_non_muslim IS NULL`);
     } catch {}
 
+    // Synchronize worker_cvs table prices from recruitment_countries
+    try {
+      await db.execute(sql`
+        UPDATE worker_cvs
+        SET recruitment_price = CASE
+          WHEN LOWER(worker_cvs.religion) = 'muslim' AND rc.price_muslim IS NOT NULL THEN rc.price_muslim::numeric
+          WHEN (LOWER(worker_cvs.religion) = 'non_muslim' OR worker_cvs.religion IS NULL) AND rc.price_non_muslim IS NOT NULL THEN rc.price_non_muslim::numeric
+          ELSE rc.default_price::numeric
+        END,
+        monthly_salary = rc.default_salary::numeric
+        FROM recruitment_countries rc
+        WHERE (
+          (rc.code = 'PH' AND (LOWER(worker_cvs.nationality) LIKE '%phil%' OR worker_cvs.nationality = 'الفلبين')) OR
+          (rc.code = 'ID' AND (LOWER(worker_cvs.nationality) LIKE '%indo%' OR worker_cvs.nationality = 'إندونيسيا')) OR
+          (rc.code = 'LK' AND (LOWER(worker_cvs.nationality) LIKE '%sri%' OR LOWER(worker_cvs.nationality) LIKE '%lanka%' OR worker_cvs.nationality = 'سيرلانكا')) OR
+          (rc.code = 'ET' AND (LOWER(worker_cvs.nationality) LIKE '%ethiop%' OR worker_cvs.nationality = 'إثيوبيا')) OR
+          (rc.code = 'KE' AND (LOWER(worker_cvs.nationality) LIKE '%keny%' OR worker_cvs.nationality = 'كينيا')) OR
+          (rc.code = 'UG' AND (LOWER(worker_cvs.nationality) LIKE '%ugan%' OR worker_cvs.nationality = 'أوغندا'))
+        )
+      `);
+    } catch (syncErr) {
+      console.warn("Could not sync worker_cvs pricing with countries:", syncErr);
+    }
+
     // Check count of countries in table
     const countRes = await db
       .select({ count: sql<number>`count(*)` })
@@ -90,6 +117,7 @@ export async function ensureRecruitmentCountriesTable(): Promise<void> {
         }).onConflictDoNothing();
       }
     }
+    isRecruitmentTableInitialized = true;
   } catch (error) {
     console.error("Error in ensureRecruitmentCountriesTable:", error);
   }
@@ -367,9 +395,35 @@ export async function updateCountryAction(
       .set(updateFields)
       .where(eq(recruitmentCountries.id, id));
 
+    // Sync worker_cvs pricing for this country
+    try {
+      await db.execute(sql`
+        UPDATE worker_cvs
+        SET recruitment_price = CASE
+          WHEN LOWER(worker_cvs.religion) = 'muslim' AND rc.price_muslim IS NOT NULL THEN rc.price_muslim::numeric
+          WHEN (LOWER(worker_cvs.religion) = 'non_muslim' OR worker_cvs.religion IS NULL) AND rc.price_non_muslim IS NOT NULL THEN rc.price_non_muslim::numeric
+          ELSE rc.default_price::numeric
+        END,
+        monthly_salary = rc.default_salary::numeric
+        FROM recruitment_countries rc
+        WHERE rc.id = ${id} AND (
+          (rc.code = 'PH' AND (LOWER(worker_cvs.nationality) LIKE '%phil%' OR worker_cvs.nationality = 'الفلبين')) OR
+          (rc.code = 'ID' AND (LOWER(worker_cvs.nationality) LIKE '%indo%' OR worker_cvs.nationality = 'إندونيسيا')) OR
+          (rc.code = 'LK' AND (LOWER(worker_cvs.nationality) LIKE '%sri%' OR LOWER(worker_cvs.nationality) LIKE '%lanka%' OR worker_cvs.nationality = 'سيرلانكا')) OR
+          (rc.code = 'ET' AND (LOWER(worker_cvs.nationality) LIKE '%ethiop%' OR worker_cvs.nationality = 'إثيوبيا')) OR
+          (rc.code = 'KE' AND (LOWER(worker_cvs.nationality) LIKE '%keny%' OR worker_cvs.nationality = 'كينيا')) OR
+          (rc.code = 'UG' AND (LOWER(worker_cvs.nationality) LIKE '%ugan%' OR worker_cvs.nationality = 'أوغندا'))
+        )
+      `);
+    } catch (syncErr) {
+      console.warn("Could not sync worker_cvs after country update:", syncErr);
+    }
+
     revalidatePath("/admin/countries");
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/workers/new");
+    revalidatePath("/admin/workers");
+    revalidatePath("/workers");
     revalidatePath("/");
     revalidatePath("/packages");
 

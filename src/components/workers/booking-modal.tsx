@@ -25,12 +25,15 @@ import {
   ExternalLink,
   Calendar,
   Clock,
+  Plane,
 } from "lucide-react";
 import Image from "next/image";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import { submitPublicBookingAction } from "@/lib/actions/bookings";
 import { publicBookingSchema } from "@/lib/validations/booking";
+import { getDynamicAirportOptionsAction } from "@/lib/actions/airports";
+import type { AirportDropdownOption } from "@/types/airport";
 
 // Comprehensive Saudi regions & major cities
 const SAUDI_CITIES_REGIONS = [
@@ -375,6 +378,264 @@ const SearchableCitySelect = React.memo(function SearchableCitySelect({
   );
 });
 
+interface SearchableAirportSelectProps {
+  options: AirportDropdownOption[];
+  value: string;
+  onChange: (code: string) => void;
+  disabled?: boolean;
+  isAr: boolean;
+}
+
+const SearchableAirportSelect = React.memo(function SearchableAirportSelect({
+  options,
+  value,
+  onChange,
+  disabled,
+  isAr,
+}: SearchableAirportSelectProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const selectedAirport = options.find((o) => o.iataCode === value) || null;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 50);
+    } else {
+      setSearch("");
+    }
+  }, [isOpen]);
+
+  const filteredOptions = React.useMemo(() => {
+    if (!isOpen) return [];
+    const query = search.trim().toLowerCase();
+    if (!query) return options;
+    return options.filter((opt) => {
+      return (
+        opt.iataCode.toLowerCase().includes(query) ||
+        opt.label.toLowerCase().includes(query) ||
+        opt.cityNameAr.toLowerCase().includes(query) ||
+        opt.value.toLowerCase().includes(query)
+      );
+    });
+  }, [isOpen, search, options]);
+
+  // Major arrival hubs for instant selection
+  const popularHubs = ["ELQ", "RUH", "JED", "DMM", "MED"];
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full px-2.5 sm:px-3 py-2 bg-slate-50 hover:bg-white border rounded-xl text-xs flex items-center justify-between transition-all cursor-pointer shadow-2xs ${
+          isOpen
+            ? "border-[#207281] bg-white ring-3 ring-[#207281]/15 shadow-sm"
+            : selectedAirport
+            ? "border-[#207281]/40 bg-white"
+            : "border-slate-200 hover:border-[#207281]/40"
+        } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      >
+        <div className="flex items-center gap-1.5 truncate flex-1 min-w-0">
+          {selectedAirport ? (
+            <>
+              <span className="font-mono font-bold text-[10px] bg-[#207281]/10 text-[#0f434d] px-1.5 py-0.5 rounded border border-[#207281]/25 shrink-0">
+                {selectedAirport.iataCode}
+              </span>
+              <span className="font-bold text-slate-800 text-xs truncate">
+                {selectedAirport.cityNameAr ? selectedAirport.cityNameAr.split("/")[0].trim() : selectedAirport.iataCode}
+              </span>
+            </>
+          ) : (
+            <>
+              <Plane className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <span className="text-slate-400 font-medium truncate">
+                {isAr ? "— اختر مطار الوصول (اختياري) —" : "— Select arrival airport (optional) —"}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 ps-1.5">
+          {selectedAirport && (
+            <>
+              {selectedAirport.additionalPrice > 0 ? (
+                <span className="font-mono text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200 shrink-0">
+                  +{selectedAirport.additionalPrice.toLocaleString()} ر.س
+                </span>
+              ) : (
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200 shrink-0">
+                  مشمول
+                </span>
+              )}
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange("");
+                }}
+                className="p-1 rounded-md hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                title={isAr ? "إلغاء الاختيار" : "Clear selection"}
+              >
+                <X className="w-3 h-3" />
+              </span>
+            </>
+          )}
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+              isOpen ? "rotate-180 text-[#207281]" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {isOpen && (
+        <div className="absolute z-[120] mt-1.5 start-0 end-0 bg-white rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          {/* Search bar inside dropdown */}
+          <div className="p-2.5 border-b border-slate-100 bg-slate-50/90">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute start-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={
+                  isAr
+                    ? "ابحث باسم المطار أو المدينة أو الرمز (القصيم، ELQ، الرياض...)"
+                    : "Search airport by city, name or code..."
+                }
+                className="w-full ps-8 pe-7 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/15 shadow-inner"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute end-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Popular Airports Bar (only when not actively searching) */}
+          {!search && (
+            <div className="px-3 py-2 bg-slate-50/60 border-b border-slate-100 flex items-center gap-1.5 flex-wrap">
+              <span className="text-[10px] text-slate-400 font-bold shrink-0">
+                {isAr ? "الأكثر طلباً:" : "Popular:"}
+              </span>
+              {options
+                .filter((opt) => popularHubs.includes(opt.iataCode))
+                .sort((a, b) => popularHubs.indexOf(a.iataCode) - popularHubs.indexOf(b.iataCode))
+                .map((pop) => (
+                  <button
+                    key={pop.iataCode}
+                    type="button"
+                    onClick={() => {
+                      onChange(pop.iataCode);
+                      setIsOpen(false);
+                    }}
+                    className={`text-[10px] px-2.5 py-0.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                      value === pop.iataCode
+                        ? "bg-[#207281] text-white font-bold shadow-2xs"
+                        : "bg-white border border-slate-200 text-slate-600 hover:bg-[#eaf4f6] hover:text-[#207281] hover:border-[#207281]/30"
+                    }`}
+                  >
+                    <span>{pop.cityNameAr || pop.iataCode}</span>
+                    {pop.additionalPrice > 0 ? (
+                      <span className={`text-[9px] ${value === pop.iataCode ? "text-amber-200" : "text-amber-600 font-bold"}`}>
+                        (+{pop.additionalPrice})
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+            </div>
+          )}
+
+          {/* Airports List */}
+          <div className="max-h-48 sm:max-h-52 overflow-y-auto p-1.5 divide-y divide-slate-100 text-xs">
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt) => {
+                const isSelected = value === opt.iataCode;
+                return (
+                  <button
+                    key={opt.iataCode}
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.iataCode);
+                      setIsOpen(false);
+                    }}
+                    className={`w-full text-start p-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      isSelected
+                        ? "bg-[#207281]/10 text-[#0f434d] font-bold"
+                        : "hover:bg-slate-50 text-slate-700 hover:text-slate-900"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md border shrink-0 ${
+                        isSelected 
+                          ? "bg-[#207281] text-white border-[#207281]" 
+                          : "bg-slate-100 text-slate-700 border-slate-200"
+                      }`}>
+                        {opt.iataCode}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs truncate">
+                          {opt.label.replace(/\s\(\+\d+.*?\)$/, "")}
+                        </div>
+                        <div className="text-[10px] text-slate-400 truncate">
+                          {opt.cityNameAr ? `محطة الوصول: ${opt.cityNameAr}` : opt.value}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {opt.additionalPrice > 0 ? (
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                          +{opt.additionalPrice.toLocaleString()} ر.س
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          مشمول (0 ر.س)
+                        </span>
+                      )}
+                      {isSelected && (
+                        <Check className="w-4 h-4 text-[#207281] shrink-0" />
+                      )}
+                    </div>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="p-4 text-center text-xs text-slate-500">
+                {isAr ? `لا توجد مطارات مطابقة لـ "${search}"` : `No airports matching "${search}"`}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
 interface BookingModalProps {
   worker: WorkerCV;
   isOpen: boolean;
@@ -400,6 +661,21 @@ export function BookingModal({
   const [visaNumber, setVisaNumber] = useState("");
   const [clientCity, setClientCity] = useState("");
   const [notes, setNotes] = useState("");
+  const [airportOptions, setAirportOptions] = useState<AirportDropdownOption[]>([]);
+  const [selectedAirportCode, setSelectedAirportCode] = useState("");
+
+  // Fetch dynamic active airports
+  useEffect(() => {
+    if (isOpen) {
+      getDynamicAirportOptionsAction()
+        .then((opts) => setAirportOptions(opts.filter((o) => Boolean(o.value))))
+        .catch(console.error);
+    }
+  }, [isOpen]);
+
+  const selectedAirport = airportOptions.find((a) => a.iataCode === selectedAirportCode) || null;
+  const airportAdditionalFee = selectedAirport?.additionalPrice || 0;
+  const totalRecruitmentPrice = worker.recruitmentPrice + airportAdditionalFee;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -550,6 +826,21 @@ export function BookingModal({
       return;
     }
 
+    const finalNotesParts: string[] = [];
+    if (selectedAirport) {
+      finalNotesParts.push(
+        `مطار الوصول المفضل: ${selectedAirport.value}${
+          airportAdditionalFee > 0
+            ? ` (رسوم المطار: ${airportAdditionalFee} ر.س - الإجمالي: ${totalRecruitmentPrice} ر.س)`
+            : " (بدون رسوم إضافية)"
+        }`
+      );
+    }
+    if (notes?.trim()) {
+      finalNotesParts.push(notes.trim());
+    }
+    const finalNotes = finalNotesParts.join(" | ");
+
     // Zod Validation
     const validationResult = publicBookingSchema.safeParse({
       clientName,
@@ -560,7 +851,7 @@ export function BookingModal({
       visaNumber: visaNumber || undefined,
       clientCity: clientCity || undefined,
       workerCvId: worker.id,
-      notes: notes || undefined,
+      notes: finalNotes || undefined,
     });
 
     if (!validationResult.success) {
@@ -592,7 +883,7 @@ export function BookingModal({
         visaNumber: validationResult.data.visaNumber,
         clientCity: validationResult.data.clientCity,
         workerCvId: worker.id,
-        notes: notes || undefined,
+        notes: finalNotes || undefined,
       });
 
       if (res.success) {
@@ -717,16 +1008,22 @@ export function BookingModal({
                     {/* Total Recruitment Price Box */}
                     <div className="text-end shrink-0 ps-3 border-s border-white/20 bg-white/5 p-2 rounded-xl backdrop-blur-2xs">
                       <div className="text-[10px] text-white/70 font-medium">
-                        {isAr ? "تكلفة الاستقدام" : "Recruitment Fee"}
+                        {isAr ? "تكلفة الاستقدام الإجمالية" : "Total Recruitment Fee"}
                       </div>
                       <div className="text-base sm:text-lg font-black text-[#ffe082] font-mono leading-tight">
-                        {worker.recruitmentPrice.toLocaleString()}{" "}
+                        {totalRecruitmentPrice.toLocaleString()}{" "}
                         <span className="text-[10px] font-sans font-bold">ر.س</span>
                       </div>
-                      <div className="text-[9px] text-emerald-300 font-bold mt-0.5 flex items-center justify-end gap-1">
-                        <Check className="w-2.5 h-2.5" />
-                        <span>{isAr ? "شامل مساند والضريبة" : "Musaned Included"}</span>
-                      </div>
+                      {airportAdditionalFee > 0 ? (
+                        <div className="text-[9px] text-[#ffe082] font-semibold mt-0.5">
+                          {worker.recruitmentPrice.toLocaleString()} + {airportAdditionalFee.toLocaleString()} (مطار {selectedAirport?.cityNameAr})
+                        </div>
+                      ) : (
+                        <div className="text-[9px] text-emerald-300 font-bold mt-0.5 flex items-center justify-end gap-1">
+                          <Check className="w-2.5 h-2.5" />
+                          <span>{isAr ? "شامل مساند والضريبة" : "Musaned Included"}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -996,8 +1293,47 @@ export function BookingModal({
                         isAr={isAr}
                       />
                       <p className="text-[9px] text-slate-400 font-medium mt-1">
-                        {isAr ? "لتحديد مطار الوصول الأقرب لك" : "For arrival airport routing"}
+                        {isAr ? "لتحديد عنوان التوصيل بعد الوصول" : "For delivery address routing"}
                       </p>
+                    </div>
+
+                    {/* Preferred Arrival Airport (محطة الاستقبال ومطار الوصول) */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-700 flex items-center gap-1">
+                          <span>{isAr ? "مطار الوصول المفضل (محطة الاستقبال)" : "Preferred Arrival Airport"}</span>
+                        </label>
+                        <span className="text-[9px] text-slate-400 font-sans">
+                          {isAr ? "اختياري" : "Optional"}
+                        </span>
+                      </div>
+                      <SearchableAirportSelect
+                        options={airportOptions}
+                        value={selectedAirportCode}
+                        disabled={isUnavailable}
+                        isAr={isAr}
+                        onChange={(code) => {
+                          setSelectedAirportCode(code);
+                          const match = airportOptions.find((a) => a.iataCode === code);
+                          if (match && !clientCity) {
+                            setClientCity(match.cityNameAr);
+                          }
+                        }}
+                      />
+                      {airportAdditionalFee > 0 ? (
+                        <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg font-bold mt-1.5 flex items-center gap-1.5">
+                          <span>💡</span>
+                          <span>
+                            {isAr
+                              ? `رسوم المطار لهذا المسار: +${airportAdditionalFee.toLocaleString()} ر.س (المجموع الكلي: ${totalRecruitmentPrice.toLocaleString()} ر.س)`
+                              : `Airport surcharge: +${airportAdditionalFee} SAR (Total: ${totalRecruitmentPrice} SAR)`}
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="text-[9px] text-slate-400 font-medium mt-1">
+                          {isAr ? "يتم استقبال العاملة وإنهاء الإجراءات فور هبوط الرحلة" : "Worker will be received at this airport"}
+                        </p>
+                      )}
                     </div>
 
                     {/* National ID / Iqama */}

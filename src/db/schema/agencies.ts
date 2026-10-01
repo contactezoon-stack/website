@@ -15,6 +15,8 @@ export const agencies = pgTable("agencies", {
   email: varchar("email", { length: 255 }).notNull(),
   licenseNumber: varchar("license_number", { length: 100 }),
   isVerified: boolean("is_verified").default(false).notNull(),
+  isBlocked: boolean("is_blocked").default(false).notNull(),
+  blockReason: text("block_reason"),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()

@@ -436,7 +436,7 @@ export function WorkerDrawer({
               </button>
             </div>
 
-            {userRole === "admin" && (
+            {(userRole === "admin" || userRole === "employee") && (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500 font-bold">تغيير الحالة:</span>
                 <select

@@ -859,7 +859,7 @@ export function WorkersTableView({
                       className="py-3.5 px-4 text-start min-w-[170px] whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {userRole === "admin" ? (
+                      {userRole === "admin" || userRole === "employee" ? (
                         <div className="relative inline-block">
                           <select
                             value={worker.status}

@@ -19,6 +19,7 @@ export const airports = pgTable("airports", {
   isInternational: boolean("is_international").default(true).notNull(),
   isActive: boolean("is_active").default(true).notNull(),
   displayOrder: integer("display_order").default(0).notNull(),
+  additionalPrice: integer("additional_price").default(0).notNull(), // رسوم المطار الإضافية بالريال السعودي (SAR)
   dotColor: varchar("dot_color", { length: 50 }).default("bg-[#207281]"),
   badgeBg: varchar("badge_bg", { length: 50 }).default("bg-[#f0f8f9]"),
   badgeText: varchar("badge_text", { length: 50 }).default("text-[#207281]"),
