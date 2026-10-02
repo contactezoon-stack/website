@@ -8,7 +8,8 @@ import {
   users, 
   notifications,
   recruitmentContracts,
-  orderTrackingEvents
+  orderTrackingEvents,
+  systemSettings,
 } from "@/db/schema";
 import { eq, desc, and, or, sql, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -258,6 +259,44 @@ export async function claimBookingAction(bookingId: string): Promise<{
     const verifiedUserId = await ensureUserExistsInDb(session);
     if (!verifiedUserId) {
       return { success: false, error: "تعذر التحقق من معرف الموظف في النظام" };
+    }
+
+    // ⏳ فحص مدة سكون الموظف لاستقبال الطلبات (Employee Cooldown Period)
+    try {
+      const [settings] = await db
+        .select({
+          cooldownMinutes: systemSettings.orderCooldownMinutes,
+          isEnabled: systemSettings.isOrderCooldownEnabled,
+        })
+        .from(systemSettings)
+        .where(eq(systemSettings.id, "default"))
+        .limit(1);
+
+      if (settings?.isEnabled && settings.cooldownMinutes > 0) {
+        const [lastClaim] = await db
+          .select({ claimedAt: bookingRequests.claimedAt })
+          .from(bookingRequests)
+          .where(eq(bookingRequests.assignedEmployeeId, verifiedUserId))
+          .orderBy(desc(bookingRequests.claimedAt))
+          .limit(1);
+
+        if (lastClaim?.claimedAt) {
+          const diffMs = Date.now() - new Date(lastClaim.claimedAt).getTime();
+          const cooldownMs = settings.cooldownMinutes * 60 * 1000;
+          if (diffMs < cooldownMs) {
+            const remainingSec = Math.ceil((cooldownMs - diffMs) / 1000);
+            const min = Math.floor(remainingSec / 60);
+            const sec = remainingSec % 60;
+            const timeText = min > 0 ? `${min} دقيقة و ${sec} ثانية` : `${sec} ثانية`;
+            return {
+              success: false,
+              error: `فترة سكون نشطة: يرجى الانتظار حتى انتهاء مدة السكون (المتبقي: ${timeText}) قبل قبول طلب جديد، وفق إعدادات التوزيع العادل للنظام.`,
+            };
+          }
+        }
+      }
+    } catch (cooldownErr) {
+      console.error("Cooldown check error:", cooldownErr);
     }
 
     // ⚡ Atomic check & update: Only claim if status is still 'unassigned_new'

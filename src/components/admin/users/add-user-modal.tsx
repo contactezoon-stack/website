@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, UserPlus, Shield, ShieldCheck, Mail, Phone, Lock, Building2, UserCheck, AlertCircle } from "lucide-react";
+import { X, UserPlus, Shield, ShieldCheck, Mail, Phone, Lock, Building2, UserCheck, AlertCircle, MessageCircle, Headphones } from "lucide-react";
 import { UserRole } from "@/lib/auth/roles";
 import { createAdminUserAction } from "@/lib/actions/users-admin";
 
@@ -19,10 +19,14 @@ export function AddUserModal({
   agenciesList,
 }: AddUserModalProps) {
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>("employee");
   const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [jobTitle, setJobTitle] = useState("خدمة العملاء والمبيعات");
+  const [showInSupport, setShowInSupport] = useState(true);
   const [agencyId, setAgencyId] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -44,6 +48,17 @@ export function AddUserModal({
       return;
     }
 
+    if (role === "employee") {
+      if (!phone.trim()) {
+        setError("يرجى إدخال رقم الاتصال المباشر للموظف لعرضه في بطاقات خدمة العملاء بالموقع العام");
+        return;
+      }
+      if (!whatsapp.trim()) {
+        setError("يرجى إدخال رقم الواتساب المباشر للموظف للتواصل الفوري");
+        return;
+      }
+    }
+
     if (role === "external_agency" && !agencyId) {
       setError("يرجى اختيار الوكالة الخارجية التابع لها هذا الحساب");
       return;
@@ -53,10 +68,14 @@ export function AddUserModal({
     try {
       const res = await createAdminUserAction({
         name: name.trim(),
+        nameEn: nameEn.trim() || undefined,
         email: email.trim(),
         password: password.trim() || undefined,
         role,
         phone: phone.trim() || undefined,
+        whatsapp: whatsapp.trim() || phone.trim() || undefined,
+        jobTitle: jobTitle.trim() || "خدمة العملاء والمبيعات",
+        showInSupport: role === "employee" ? showInSupport : false,
         agencyId: role === "external_agency" ? agencyId : undefined,
         isActive,
       });
@@ -273,22 +292,136 @@ export function AddUserModal({
             </div>
           )}
 
-          {/* Phone */}
-          <div>
-            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              رقم الجوال
-            </label>
-            <div className="relative">
-              <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="05XXXXXXXX أو +966XXXXXXXXX"
-                className="w-full pr-10 pl-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 direction-ltr text-right"
-              />
+          {/* Employee Support Fields OR Regular Phone */}
+          {role === "employee" ? (
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-50/80 via-white to-teal-50/50 dark:from-blue-950/30 dark:via-slate-900 dark:to-teal-950/20 border-2 border-blue-200/80 dark:border-blue-900/60 space-y-3.5 shadow-2xs">
+              <div className="flex items-center justify-between pb-2 border-b border-blue-100 dark:border-blue-900/50">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-[#207281] text-white flex items-center justify-center">
+                    <Headphones className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="font-extrabold text-slate-900 dark:text-white text-xs">
+                      بيانات التواصل وخدمة العملاء المباشرة
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                      تظهر هذه البيانات مباشرة في بطاقات "خدمة العملاء والمبيعات" بالموقع العام
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct Phone & WhatsApp Inputs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Direct Call Phone */}
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    رقم الاتصال المباشر <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-blue-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="0532986666"
+                      className="w-full pr-10 pl-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-hidden focus:border-blue-600 direction-ltr text-right"
+                    />
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-1">يُشغّل زر الاتصال الهاتفي المباشر</div>
+                </div>
+
+                {/* WhatsApp Number */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700 dark:text-slate-300">
+                      رقم الواتساب المباشر <span className="text-rose-500">*</span>
+                    </label>
+                    {phone && (
+                      <button
+                        type="button"
+                        onClick={() => setWhatsapp(phone)}
+                        className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
+                      >
+                        مطابق للاتصال؟
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <MessageCircle className="w-4 h-4 text-emerald-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="tel"
+                      required
+                      value={whatsapp}
+                      onChange={(e) => setWhatsapp(e.target.value)}
+                      placeholder="0532986666 أو 966532986666"
+                      className="w-full pr-10 pl-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-hidden focus:border-emerald-600 direction-ltr text-right"
+                    />
+                  </div>
+                  <div className="text-[10px] text-slate-400 mt-1">يفتح محادثة واتساب فوري للعميل</div>
+                </div>
+              </div>
+
+              {/* Job Title & English Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    المسمى الوظيفي
+                  </label>
+                  <input
+                    type="text"
+                    value={jobTitle}
+                    onChange={(e) => setJobTitle(e.target.value)}
+                    placeholder="خدمة العملاء والمبيعات"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-blue-600 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    الاسم بالإنجليزية (اختياري)
+                  </label>
+                  <input
+                    type="text"
+                    value={nameEn}
+                    onChange={(e) => setNameEn(e.target.value)}
+                    placeholder="Mr. Mohammed"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-blue-600 text-xs direction-ltr text-right"
+                  />
+                </div>
+              </div>
+
+              {/* Show in Public Support Checkbox */}
+              <label className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-slate-850/80 border border-blue-100 dark:border-blue-900/40 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showInSupport}
+                  onChange={(e) => setShowInSupport(e.target.checked)}
+                  className="w-4 h-4 rounded text-[#207281] focus:ring-0 cursor-pointer"
+                />
+                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                  إظهار بطاقة هذا الموظف في قسم خدمة العملاء والمبيعات بالموقع العام
+                </span>
+              </label>
             </div>
-          </div>
+          ) : (
+            /* Regular Phone for other roles */
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                رقم الجوال
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="05XXXXXXXX أو +966XXXXXXXXX"
+                  className="w-full pr-10 pl-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 direction-ltr text-right"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Status Toggle */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">

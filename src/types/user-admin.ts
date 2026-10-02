@@ -6,6 +6,10 @@ export interface AdminUserItem {
   email: string;
   role: UserRole;
   phone?: string | null;
+  whatsapp?: string | null;
+  nameEn?: string | null;
+  jobTitle?: string | null;
+  showInSupport?: boolean;
   nationalId?: string | null;
   image?: string | null;
   isActive: boolean;
@@ -30,10 +34,14 @@ export interface AdminUsersStats {
 
 export interface CreateAdminUserInput {
   name: string;
+  nameEn?: string;
   email: string;
   password?: string;
   role: UserRole;
   phone?: string;
+  whatsapp?: string;
+  jobTitle?: string;
+  showInSupport?: boolean;
   agencyId?: string;
   isActive?: boolean;
   permissions?: UserCustomPermissions | null;
@@ -41,10 +49,14 @@ export interface CreateAdminUserInput {
 
 export interface UpdateAdminUserInput {
   name?: string;
+  nameEn?: string;
   email?: string;
   password?: string;
   role?: UserRole;
   phone?: string;
+  whatsapp?: string;
+  jobTitle?: string;
+  showInSupport?: boolean;
   agencyId?: string | null;
   isActive?: boolean;
   permissions?: UserCustomPermissions | null;

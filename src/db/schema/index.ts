@@ -16,3 +16,4 @@ export * from "./notifications";
 export * from "./relations";
 export * from "./airports";
 export * from "./countries";
+export * from "./settings";

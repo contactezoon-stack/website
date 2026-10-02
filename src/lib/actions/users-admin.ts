@@ -13,6 +13,8 @@ import type {
 } from "@/types/user-admin";
 import { DEMO_STAFF_USERS, DEMO_USERS } from "@/lib/auth/session";
 import { getDefaultPermissionsForRole, UserCustomPermissions } from "@/lib/auth/roles";
+import { REPS, type CustomerRep } from "@/data/customer-reps";
+import { cleanDigits, formatWhatsAppNumber, formatDisplayPhone } from "@/lib/utils";
 
 // ==========================================
 // 1. Fetch All Users, Team Members & Stats
@@ -83,9 +85,13 @@ export async function getAdminUsersAction(): Promise<{
       .select({
         id: users.id,
         name: users.name,
+        nameEn: users.nameEn,
         email: users.email,
         role: users.role,
         phone: users.phone,
+        whatsapp: users.whatsapp,
+        jobTitle: users.jobTitle,
+        showInSupport: users.showInSupport,
         nationalId: users.nationalId,
         image: users.image,
         isActive: users.isActive,
@@ -136,9 +142,13 @@ export async function getAdminUsersAction(): Promise<{
       return {
         id: u.id,
         name: u.name,
+        nameEn: u.nameEn,
         email: u.email,
         role,
         phone: u.phone,
+        whatsapp: u.whatsapp,
+        jobTitle: u.jobTitle || "خدمة العملاء والمبيعات",
+        showInSupport: u.showInSupport ?? true,
         nationalId: u.nationalId,
         image: u.image,
         isActive: u.isActive,
@@ -213,9 +223,13 @@ export async function createAdminUserAction(data: CreateAdminUserInput): Promise
     await db.insert(users).values({
       id: newUserId,
       name: cleanName,
+      nameEn: data.nameEn?.trim() || null,
       email: cleanEmail,
       role: data.role,
       phone: data.phone?.trim() || null,
+      whatsapp: data.whatsapp?.trim() || data.phone?.trim() || null,
+      jobTitle: data.jobTitle?.trim() || "خدمة العملاء والمبيعات",
+      showInSupport: data.showInSupport !== undefined ? data.showInSupport : data.role === "employee",
       agencyId: data.role === "external_agency" && data.agencyId ? data.agencyId : null,
       isActive: data.isActive !== false,
       permissions: data.permissions || getDefaultPermissionsForRole(data.role),
@@ -232,6 +246,7 @@ export async function createAdminUserAction(data: CreateAdminUserInput): Promise
       });
     }
 
+    revalidatePath("/");
     revalidatePath("/admin/users");
     revalidatePath("/admin/operations");
     return { success: true };
@@ -285,9 +300,13 @@ export async function updateAdminUserAction(
       updatedAt: new Date(),
     };
     if (data.name) updatePayload.name = data.name.trim();
+    if (data.nameEn !== undefined) updatePayload.nameEn = data.nameEn ? data.nameEn.trim() : null;
     if (data.email) updatePayload.email = data.email.trim().toLowerCase();
     if (data.role) updatePayload.role = data.role;
     if (data.phone !== undefined) updatePayload.phone = data.phone ? data.phone.trim() : null;
+    if (data.whatsapp !== undefined) updatePayload.whatsapp = data.whatsapp ? data.whatsapp.trim() : null;
+    if (data.jobTitle !== undefined) updatePayload.jobTitle = data.jobTitle ? data.jobTitle.trim() : "خدمة العملاء والمبيعات";
+    if (data.showInSupport !== undefined) updatePayload.showInSupport = data.showInSupport;
     if (data.agencyId !== undefined) updatePayload.agencyId = data.agencyId || null;
     if (data.permissions !== undefined) updatePayload.permissions = data.permissions;
     if (data.isActive !== undefined) {
@@ -325,6 +344,7 @@ export async function updateAdminUserAction(
       }
     }
 
+    revalidatePath("/");
     revalidatePath("/admin/users");
     revalidatePath("/admin/operations");
     return { success: true };
@@ -428,11 +448,64 @@ export async function deleteAdminUserAction(userId: string): Promise<{ success: 
     await db.delete(accounts).where(eq(accounts.userId, userId));
     await db.delete(users).where(eq(users.id, userId));
 
+    revalidatePath("/");
     revalidatePath("/admin/users");
     revalidatePath("/admin/operations");
     return { success: true };
   } catch (err: any) {
     console.error("Failed to delete user:", err);
     return { success: false, error: err?.message || "حدث خطأ أثناء حذف المستخدم." };
+  }
+}
+
+// ==========================================
+// 6. Get Dynamic Public Support Staff
+// ==========================================
+export async function getPublicSupportStaffAction(): Promise<CustomerRep[]> {
+  try {
+    const staffMembers = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        nameEn: users.nameEn,
+        role: users.role,
+        phone: users.phone,
+        whatsapp: users.whatsapp,
+        jobTitle: users.jobTitle,
+        showInSupport: users.showInSupport,
+        isActive: users.isActive,
+      })
+      .from(users)
+      .where(eq(users.isActive, true))
+      .orderBy(asc(users.createdAt));
+
+    // Valid support staff: employees or explicitly marked, with contact numbers
+    const validStaff = staffMembers.filter(
+      (u) =>
+        (u.role === "employee" || u.showInSupport) &&
+        u.showInSupport !== false &&
+        (Boolean(u.phone) || Boolean(u.whatsapp))
+    );
+
+    if (validStaff.length === 0) {
+      return REPS;
+    }
+
+    return validStaff.map((u) => {
+      const rawPhone = u.phone || u.whatsapp || "";
+      const rawWa = u.whatsapp || u.phone || "";
+      return {
+        id: u.id,
+        name: u.name,
+        nameEn: u.nameEn || u.name,
+        role: u.jobTitle || "خدمة العملاء والمبيعات",
+        phone: rawPhone,
+        displayPhone: formatDisplayPhone(rawPhone),
+        whatsapp: formatWhatsAppNumber(rawWa),
+      };
+    });
+  } catch (error) {
+    console.error("Failed to fetch public support staff, returning fallback REPS:", error);
+    return REPS;
   }
 }

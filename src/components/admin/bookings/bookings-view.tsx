@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 import { 
   ClipboardList, 
   Search, 
@@ -43,6 +43,7 @@ import {
   deleteBookingAction,
   getBookingsAction 
 } from "@/lib/actions/bookings";
+import { checkEmployeeCooldownAction } from "@/lib/actions/settings";
 
 interface BookingsViewProps {
   initialLeads: BookingLeadItem[];
@@ -78,6 +79,27 @@ export function BookingsView({
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Employee Acceptance Cooldown State
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
+
+  useEffect(() => {
+    checkEmployeeCooldownAction(currentUserId).then((res) => {
+      if (res.inCooldown && res.remainingSeconds > 0) {
+        setCooldownSeconds(res.remainingSeconds);
+      }
+    });
+  }, [currentUserId]);
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (cooldownSeconds > 0) {
+      interval = setInterval(() => {
+        setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [cooldownSeconds]);
 
   // Refresh data
   const refreshData = () => {
@@ -130,6 +152,9 @@ export function BookingsView({
     startTransition(async () => {
       const res = await claimBookingAction(lead.id);
       if (res.success) {
+        checkEmployeeCooldownAction(currentUserId).then((c) => {
+          if (c.remainingSeconds > 0) setCooldownSeconds(c.remainingSeconds);
+        });
         setActionFeedback({
           type: "success",
           text: `🎉 تم احتساب طلب العميل (${lead.client.fullName}) لك بنجاح! انتقل إلى تبويب "طلباتي قيد المتابعة".`,
@@ -141,12 +166,15 @@ export function BookingsView({
           myLeads: prev.myLeads + 1,
         }));
       } else {
+        checkEmployeeCooldownAction(currentUserId).then((c) => {
+          if (c.remainingSeconds > 0) setCooldownSeconds(c.remainingSeconds);
+        });
         setActionFeedback({
           type: "error",
           text: res.error || "تعذر استلام الطلب",
         });
       }
-      setTimeout(() => setActionFeedback(null), 6000);
+      setTimeout(() => setActionFeedback(null), 8000);
     });
   };
 
@@ -510,8 +538,23 @@ export function BookingsView({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4">
-          {leads.map((lead) => {
+        <div className="space-y-4">
+          {cooldownSeconds > 0 && activeTab === "unassigned" && (
+            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-5 h-5 text-amber-600 animate-spin shrink-0" />
+                <span>
+                  فترة سكون نشطة: يرجى الانتظار حتى انتهاء مدة السكون (المتبقي: {Math.floor(cooldownSeconds / 60)}:{(cooldownSeconds % 60).toString().padStart(2, "0")}) قبل قبول طلب جديد، وفق قواعد التوزيع العادل للنظام.
+                </span>
+              </div>
+              <span className="px-3 py-1 rounded-xl bg-amber-200/60 dark:bg-amber-900/60 font-mono text-xs font-black shrink-0">
+                {Math.floor(cooldownSeconds / 60)}:{(cooldownSeconds % 60).toString().padStart(2, "0")}
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4">
+            {leads.map((lead) => {
             const isUnassigned = lead.status === "unassigned_new";
             const isMyLead = lead.assignedEmployee?.id === currentUserId;
             
@@ -797,12 +840,28 @@ export function BookingsView({
                     <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                       <button
                         type="button"
-                        disabled={isPending}
+                        disabled={isPending || cooldownSeconds > 0}
                         onClick={() => handleClaim(lead)}
-                        className="px-6 py-3 rounded-xl bg-gradient-to-r from-rose-600 via-rose-500 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white font-black text-xs flex items-center justify-center gap-2.5 shadow-md shadow-rose-600/25 active:scale-98 transition-all cursor-pointer"
+                        className={`px-6 py-3 rounded-xl font-black text-xs flex items-center justify-center gap-2.5 shadow-md transition-all ${
+                          cooldownSeconds > 0
+                            ? "bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 cursor-not-allowed shadow-none"
+                            : "bg-gradient-to-r from-rose-600 via-rose-500 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white shadow-rose-600/25 active:scale-98 cursor-pointer"
+                        }`}
+                        title={cooldownSeconds > 0 ? "يرجى الانتظار حتى انتهاء مدة السكون" : "احجز الطلب باسمك الآن"}
                       >
-                        <UserCheck className="w-4 h-4" />
-                        <span>⚡ استلام الطلب وبدء التواصل (احجز الطلب باسمك الآن)</span>
+                        {cooldownSeconds > 0 ? (
+                          <>
+                            <Clock className="w-4 h-4 animate-spin text-amber-600 dark:text-amber-400" />
+                            <span>
+                              انتظر إلى انتهاء مدة السكون ({Math.floor(cooldownSeconds / 60)}:{(cooldownSeconds % 60).toString().padStart(2, "0")})
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <UserCheck className="w-4 h-4" />
+                            <span>⚡ استلام الطلب وبدء التواصل (احجز الطلب باسمك الآن)</span>
+                          </>
+                        )}
                       </button>
 
                       <button
@@ -881,6 +940,7 @@ export function BookingsView({
               </div>
             );
           })}
+          </div>
         </div>
       )}
 

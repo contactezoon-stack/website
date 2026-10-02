@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HomeView } from "@/components/home-view";
 import { getPublicPricingPackagesAction } from "@/lib/actions/countries";
+import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const packages = await getPublicPricingPackagesAction();
-  return <HomeView initialPackages={packages} />;
+  const [packages, supportStaff] = await Promise.all([
+    getPublicPricingPackagesAction(),
+    getPublicSupportStaffAction(),
+  ]);
+
+  return <HomeView initialPackages={packages} initialSupportStaff={supportStaff} />;
 }
 

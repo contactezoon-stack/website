@@ -22,7 +22,11 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: userRoleEnum("role").default("client").notNull(),
-  phone: varchar("phone", { length: 20 }),
+  phone: varchar("phone", { length: 50 }),
+  whatsapp: varchar("whatsapp", { length: 50 }),
+  nameEn: varchar("name_en", { length: 100 }),
+  jobTitle: varchar("job_title", { length: 100 }).default("خدمة العملاء والمبيعات"),
+  showInSupport: boolean("show_in_support").default(true).notNull(),
   nationalId: varchar("national_id", { length: 20 }),
   agencyId: uuid("agency_id").references(() => agencies.id, { onDelete: "set null" }),
   isActive: boolean("is_active").default(true).notNull(),
@@ -32,7 +36,8 @@ export const users = pgTable("users", {
 }, (table) => [
   index("users_email_idx").on(table.email),
   index("users_role_idx").on(table.role),
-  index("users_phone_idx").on(table.phone)
+  index("users_phone_idx").on(table.phone),
+  index("users_whatsapp_idx").on(table.whatsapp)
 ]);
 
 export const sessions = pgTable("sessions", {

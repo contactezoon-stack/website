@@ -7,6 +7,7 @@ import Image from "next/image";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import { REPS, type CustomerRep } from "@/data/customer-reps";
+import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
 import { CustomerCareIcon } from "@/components/home-customer-service";
 
 interface ConsultantsModalProps {
@@ -22,6 +23,18 @@ export function ConsultantsModal({
 }: ConsultantsModalProps) {
   const { locale, direction } = useTranslation();
   const isAr = locale === "ar";
+  const [repsList, setRepsList] = React.useState<CustomerRep[]>(REPS);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    getPublicSupportStaffAction()
+      .then((data) => {
+        if (data && data.length > 0) {
+          setRepsList(data);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   // Lock scroll on open without horizontal layout jump
   useEffect(() => {
@@ -136,9 +149,9 @@ export function ConsultantsModal({
             </div>
           </div>
 
-          {/* Advisors Grid: 4 Cards matching user's screenshot */}
+          {/* Advisors Grid: dynamic cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-2">
-            {REPS.map((rep: CustomerRep) => {
+            {repsList.map((rep: CustomerRep) => {
               const displayName = isAr ? rep.name : rep.nameEn;
               const workerName = worker.fullNameAr || worker.fullNameEn;
               const waMessage = `السلام عليكم ${displayName}، أود الاستفسار بخصوص العاملة (${workerName}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}). هل السيرة متاحة حالياً لتجهيز عقد مساند؟`;

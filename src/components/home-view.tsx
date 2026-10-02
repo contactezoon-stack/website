@@ -69,12 +69,14 @@ const zoomRevealVariants: Variants = {
 };
 
 import type { PublicPricingPackage } from "@/types/country";
+import type { CustomerRep } from "@/data/customer-reps";
 
 interface HomeViewProps {
   initialPackages?: PublicPricingPackage[];
+  initialSupportStaff?: CustomerRep[];
 }
 
-export function HomeView({ initialPackages }: HomeViewProps = {}) {
+export function HomeView({ initialPackages, initialSupportStaff }: HomeViewProps = {}) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -124,7 +126,7 @@ export function HomeView({ initialPackages }: HomeViewProps = {}) {
           viewport={{ once: true, margin: "-60px" }}
           variants={fadeUpVariants}
         >
-          <HomeCustomerService />
+          <HomeCustomerService staffList={initialSupportStaff} />
         </motion.div>
 
         {/* 6. Frequently Asked Questions (FAQ Accordion & Instant Search) */}

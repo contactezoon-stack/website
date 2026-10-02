@@ -533,7 +533,8 @@ export function UsersDirectoryView({
                 {filteredUsers.map((user) => {
                   const isSelf = user.id === currentUserId;
                   const initials = user.name.slice(0, 2).toUpperCase();
-                  const whatsappNumber = user.phone ? user.phone.replace(/[^0-9]/g, "") : null;
+                  const rawWhatsapp = user.whatsapp || user.phone || "";
+                  const whatsappClean = rawWhatsapp.replace(/[^0-9]/g, "");
 
                   return (
                     <tr
@@ -549,16 +550,21 @@ export function UsersDirectoryView({
                             {initials}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                               <span>{user.name}</span>
                               {isSelf && (
                                 <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-bold border border-teal-200 dark:border-teal-800">
                                   أنت
                                 </span>
                               )}
+                              {user.role === "employee" && user.showInSupport && (
+                                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                                  خدمة العملاء بالموقع
+                                </span>
+                              )}
                             </div>
                             <div className="text-[10px] text-slate-400 font-mono">
-                              {user.id}
+                              {user.jobTitle ? `${user.jobTitle} • ` : ""}{user.id}
                             </div>
                           </div>
                         </div>
@@ -571,7 +577,7 @@ export function UsersDirectoryView({
                           <button
                             type="button"
                             onClick={() => handleCopy(user.email, `email_${user.id}`)}
-                            className="text-slate-400 hover:text-teal-600 transition-colors"
+                            className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer"
                             title="نسخ البريد"
                           >
                             {copiedId === `email_${user.id}` ? (
@@ -600,28 +606,35 @@ export function UsersDirectoryView({
                         )}
                       </td>
 
-                      {/* Phone */}
+                      {/* Phone & WhatsApp */}
                       <td className="p-3.5">
-                        {user.phone ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300 direction-ltr">
-                              {user.phone}
-                            </span>
-                            {whatsappNumber && (
+                        <div className="flex flex-col gap-1">
+                          {user.phone ? (
+                            <div className="flex items-center gap-1.5">
+                              <Phone className="w-3 h-3 text-blue-600 shrink-0" />
+                              <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300 direction-ltr font-bold">
+                                {user.phone}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+
+                          {whatsappClean && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                               <a
-                                href={`https://wa.me/${whatsappNumber}`}
+                                href={`https://wa.me/${whatsappClean}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-emerald-600 hover:underline text-[10px] font-bold"
-                                title="محادثة واتساب"
+                                className="text-emerald-700 dark:text-emerald-400 hover:underline text-[10px] font-mono font-bold flex items-center gap-1 direction-ltr"
+                                title="محادثة واتساب مباشرة"
                               >
-                                واتساب
+                                {user.whatsapp || user.phone}
                               </a>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       {/* Password Status */}
@@ -771,9 +784,30 @@ export function UsersDirectoryView({
                     )}
                     {user.phone && (
                       <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                        <span>الجوال:</span>
+                        <span>الاتصال المباشر:</span>
                         <span className="font-mono font-bold text-slate-800 dark:text-slate-200 direction-ltr">
                           {user.phone}
+                        </span>
+                      </div>
+                    )}
+                    {user.whatsapp && (
+                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                        <span>الواتساب:</span>
+                        <a
+                          href={`https://wa.me/${user.whatsapp.replace(/[^0-9]/g, "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono font-bold text-emerald-600 hover:underline direction-ltr"
+                        >
+                          {user.whatsapp}
+                        </a>
+                      </div>
+                    )}
+                    {user.role === "employee" && user.showInSupport && (
+                      <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                        <span>خدمة العملاء:</span>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          معروض في الموقع العام
                         </span>
                       </div>
                     )}

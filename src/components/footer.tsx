@@ -4,6 +4,14 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "@/i18n/context";
+import { getSystemSettingsAction } from "@/lib/actions/settings";
+import {
+  XTwitterIcon,
+  InstagramIcon,
+  TikTokIcon,
+  SnapchatIcon,
+  WhatsAppIcon,
+} from "@/components/ui/social-icons";
 import {
   ShieldCheck,
   Phone,
@@ -21,6 +29,30 @@ import {
 export function Footer() {
   const { t, locale, direction } = useTranslation();
   const ChevronIcon = direction === "rtl" ? ChevronLeft : ChevronRight;
+
+  const [socialLinks, setSocialLinks] = React.useState({
+    twitter: "https://x.com",
+    instagram: "https://www.instagram.com/with.kafaa/",
+    tiktok: "https://tiktok.com",
+    snapchat: "https://snapchat.com",
+    whatsapp: "966500000000",
+  });
+
+  React.useEffect(() => {
+    getSystemSettingsAction()
+      .then((res) => {
+        if (res.success && res.settings) {
+          setSocialLinks({
+            twitter: res.settings.socialTwitter || "https://x.com",
+            instagram: res.settings.socialInstagram || "https://www.instagram.com/with.kafaa/",
+            tiktok: res.settings.socialTiktok || "https://tiktok.com",
+            snapchat: res.settings.socialSnapchat || "https://snapchat.com",
+            whatsapp: res.settings.socialWhatsapp || "966500000000",
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <footer
@@ -51,43 +83,68 @@ export function Footer() {
           </div>
 
           {/* Social Links */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {/* X / Twitter */}
             <a
-              href="https://x.com"
+              href={socialLinks.twitter}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="X (Twitter)"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-slate-900 hover:bg-slate-900 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              title="منصة إكس"
             >
-              𝕏
+              <XTwitterIcon className="w-3.5 h-3.5" />
             </a>
+
+            {/* Instagram */}
             <a
-              href="https://www.instagram.com/with.kafaa/"
+              href={socialLinks.instagram}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Instagram @with.kafaa"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+              aria-label="Instagram"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-pink-500 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              title="إنستغرام"
             >
-              IG
+              <InstagramIcon className="w-4 h-4" />
             </a>
+
+            {/* TikTok */}
             <a
-              href="https://tiktok.com"
+              href={socialLinks.tiktok}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="TikTok"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-black hover:bg-black hover:text-cyan-400 flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              title="تيك توك"
             >
-              TT
+              <TikTokIcon className="w-3.5 h-3.5" />
             </a>
+
+            {/* Snapchat */}
             <a
-              href="https://snapchat.com"
+              href={socialLinks.snapchat}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Snapchat"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center text-xs font-bold text-[#0a2c3d] shadow-2xs transition-all"
+              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-amber-400 hover:bg-[#FFFC00] hover:text-slate-900 flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              title="سناب شات"
             >
-              SC
+              <SnapchatIcon className="w-4 h-4" />
             </a>
+
+            {/* WhatsApp */}
+            {socialLinks.whatsapp && (
+              <a
+                href={`https://wa.me/${socialLinks.whatsapp.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-emerald-500 hover:bg-emerald-500 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+                title="واتساب كفاءة"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+              </a>
+            )}
           </div>
         </div>
 

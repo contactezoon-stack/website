@@ -1,0 +1,52 @@
+import {
+  pgTable,
+  varchar,
+  text,
+  timestamp,
+  boolean,
+  integer,
+} from "drizzle-orm/pg-core";
+
+// ==========================================
+// SYSTEM SETTINGS & OPERATIONAL CONFIGURATION
+// جدول الإعدادات العامة وقواعد العمل وسكون الموظفين
+// ==========================================
+
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id", { length: 50 }).primaryKey().default("default"),
+
+  // 1. قواعد توزيع واستقبال الطلبات (Cooldown & Lead Distribution)
+  orderCooldownMinutes: integer("order_cooldown_minutes").default(2).notNull(), // فترة سكون الموظف بالدقائق
+  isOrderCooldownEnabled: boolean("is_order_cooldown_enabled").default(true).notNull(),
+  maxActiveLeadsPerEmployee: integer("max_active_leads_per_employee").default(10).notNull(),
+
+  // 2. روابط صفحات التواصل الاجتماعي (Social Media Links)
+  socialTwitter: varchar("social_twitter", { length: 500 }).default("https://twitter.com/kafaa_rec"),
+  socialInstagram: varchar("social_instagram", { length: 500 }).default("https://instagram.com/kafaa_rec"),
+  socialSnapchat: varchar("social_snapchat", { length: 500 }).default("https://snapchat.com/add/kafaa_rec"),
+  socialTiktok: varchar("social_tiktok", { length: 500 }).default("https://tiktok.com/@kafaa_rec"),
+  socialWhatsapp: varchar("social_whatsapp", { length: 500 }).default("966500000000"),
+  socialFacebook: varchar("social_facebook", { length: 500 }).default("https://facebook.com/kafaarec"),
+  socialLinkedin: varchar("social_linkedin", { length: 500 }).default("https://linkedin.com/company/kafaa-recruitment"),
+  socialYoutube: varchar("social_youtube", { length: 500 }).default("https://youtube.com/@kafaa_rec"),
+
+  // 3. معلومات المكتب الرسمية
+  officeNameAr: varchar("office_name_ar", { length: 255 }).default("مكتب كفاءة للإستقدام").notNull(),
+  officeNameEn: varchar("office_name_en", { length: 255 }).default("Kafaa Recruitment Office"),
+  musanedLicenseNumber: varchar("musaned_license_number", { length: 100 }).default("4027836").notNull(),
+  commercialRegistration: varchar("commercial_registration", { length: 100 }).default("1010000000"),
+  taxNumber: varchar("tax_number", { length: 100 }).default("300000000000003"),
+  contactPhone: varchar("contact_phone", { length: 50 }).default("0110000000"),
+  contactEmail: varchar("contact_email", { length: 255 }).default("info@kafaa-recruitment.com"),
+  officeAddress: text("office_address").default("المملكة العربية السعودية - الرياض"),
+
+  // 4. خيارات الإشعارات والتنبيهات
+  notifyOnNewBooking: boolean("notify_on_new_booking").default(true).notNull(),
+  notifyOnMusanedUpdate: boolean("notify_on_musaned_update").default(true).notNull(),
+  soundAlertsEnabled: boolean("sound_alerts_enabled").default(true).notNull(),
+
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type SystemSettingsSelect = typeof systemSettings.$inferSelect;
+export type SystemSettingsInsert = typeof systemSettings.$inferInsert;

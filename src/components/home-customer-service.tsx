@@ -98,9 +98,14 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
   );
 }
 
-export function HomeCustomerService() {
+interface HomeCustomerServiceProps {
+  staffList?: CustomerRep[];
+}
+
+export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t, locale, direction } = useTranslation();
+  const reps = staffList && staffList.length > 0 ? staffList : REPS;
 
   const handleScroll = (scrollDir: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -149,9 +154,11 @@ export function HomeCustomerService() {
           ref={scrollRef}
           className="flex lg:grid lg:grid-cols-4 gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-stretch"
         >
-          {REPS.map((rep) => {
-            const displayName = locale === "en" ? rep.nameEn : rep.name;
+          {reps.map((rep) => {
+            const displayName = locale === "en" ? (rep.nameEn || rep.name) : rep.name;
             const greetingMsg = (t.home.customerService.greeting || "").replace("{name}", displayName);
+            const roleTitle = rep.role || t.home.customerService.role;
+            const displayPhone = rep.displayPhone || rep.phone;
 
             return (
               <div
@@ -177,7 +184,7 @@ export function HomeCustomerService() {
 
                 {/* Role Title */}
                 <span className="text-xs font-semibold text-[#288596] bg-[#f0f8f9] px-3 py-1 rounded-full border border-[#288596]/15 mb-3 inline-block">
-                  {t.home.customerService.role}
+                  {roleTitle}
                 </span>
 
                 {/* Direct Phone Number display */}
@@ -185,7 +192,7 @@ export function HomeCustomerService() {
                   className="font-mono text-xs text-[#5c727d] font-bold tracking-wider mb-6"
                   dir="ltr"
                 >
-                  {rep.displayPhone}
+                  {displayPhone}
                 </div>
 
                 {/* Action Buttons: WhatsApp & Direct Call */}
