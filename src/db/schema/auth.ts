@@ -5,6 +5,7 @@ import {
   boolean, 
   varchar, 
   uuid, 
+  jsonb,
   index 
 } from "drizzle-orm/pg-core";
 import { userRoleEnum } from "./enums";
@@ -25,6 +26,7 @@ export const users = pgTable("users", {
   nationalId: varchar("national_id", { length: 20 }),
   agencyId: uuid("agency_id").references(() => agencies.id, { onDelete: "set null" }),
   isActive: boolean("is_active").default(true).notNull(),
+  permissions: jsonb("permissions"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
 }, (table) => [

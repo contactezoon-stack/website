@@ -28,6 +28,7 @@ import {
   Plane,
 } from "lucide-react";
 import Image from "next/image";
+import { HijriDatePicker } from "@/components/ui/hijri-date-picker";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import { submitPublicBookingAction } from "@/lib/actions/bookings";
@@ -1399,15 +1400,23 @@ export function BookingModal({
                           {isAr ? "اختياري" : "Optional"}
                         </span>
                       </div>
-                      <input
-                        type="text"
+                      <HijriDatePicker
                         disabled={isUnavailable}
                         value={hijriBirthDate}
-                        onChange={handleHijriChange}
+                        onChange={(val) => {
+                          setHijriBirthDate(val);
+                          if (fieldErrors.hijriBirthDate) {
+                            setFieldErrors((prev) => {
+                              const next = { ...prev };
+                              delete next.hijriBirthDate;
+                              return next;
+                            });
+                          }
+                        }}
                         placeholder={
                           isAr ? "مثال: 1405/08/12هـ" : "e.g. 1405/08/12H"
                         }
-                        className={`w-full px-3.5 py-2.5 bg-white border rounded-xl font-medium focus:outline-hidden focus:ring-3 focus:ring-[#207281]/15 transition-all text-xs ${
+                        inputClassName={`w-full px-3.5 py-2.5 rounded-xl font-medium text-xs ${
                           fieldErrors.hijriBirthDate
                             ? "border-red-400 bg-red-50/20"
                             : "border-slate-200 focus:border-[#207281]"

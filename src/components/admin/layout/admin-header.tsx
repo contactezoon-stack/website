@@ -4,23 +4,18 @@ import {
   Globe, 
   LogOut, 
   Menu, 
-  Crown, 
-  UserCheck, 
-  PlaneTakeoff, 
   Loader2, 
   ExternalLink,
   ChevronDown,
   CheckCircle2,
   Clock,
-  Sparkles,
-  Users
+  Sparkles
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { SessionUser, UserRole } from "@/lib/auth/roles";
-import { logoutAction, switchDemoUserAction } from "@/lib/auth/actions";
-import { DEMO_STAFF_USERS } from "@/lib/auth/session";
+import { logoutAction } from "@/lib/auth/actions";
 import { 
   getNotificationsAction, 
   markNotificationAsReadAction, 
@@ -81,24 +76,6 @@ export function AdminHeader({
     const interval = setInterval(loadNotifications, 10000); // Polling every 10s
     return () => clearInterval(interval);
   }, [user.id, user.role]);
-
-  const [switchingId, setSwitchingId] = useState<string | null>(null);
-
-  const handleUserSwitch = async (targetUserId: string) => {
-    if (targetUserId === user.id || switchingId) return;
-    setSwitchingId(targetUserId);
-    try {
-      const res = await switchDemoUserAction(targetUserId);
-      if (res?.success && res.targetPath) {
-        window.location.href = res.targetPath;
-      } else {
-        window.location.reload();
-      }
-    } catch (err) {
-      console.error("Failed to switch user role:", err);
-      window.location.reload();
-    }
-  };
 
   const handleLogout = async () => {
     await logoutAction();
@@ -181,75 +158,8 @@ export function AdminHeader({
         </div>
       </div>
 
-      {/* Right / End: Role Switcher Demo, Language, Notifications, Profile */}
+      {/* Right / End: Language, Notifications, Profile */}
       <div className="flex items-center gap-2 sm:gap-3">
-        
-        {/* ⚡ Quick Role Switcher Bar */}
-        <div className="hidden xl:flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 text-xs shadow-2xs">
-          <span className="text-[11px] font-black text-slate-400 px-2 flex items-center gap-1.5 shrink-0">
-            <span>صلاحية المعاينة:</span>
-          </span>
-
-          {/* 1. Admin */}
-          <a
-            href="/api/auth/switch?userId=usr_admin_01"
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
-              user.id === "usr_admin_01"
-                ? "bg-[#0a2c3d] text-white shadow-xs font-black ring-2 ring-[#0a2c3d]/20"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
-            }`}
-            title="حساب الأدمن: م. فهد التميمي (كامل صلاحيات الإدارة العامة)"
-          >
-            <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>للأدمن (م. فهد)</span>
-          </a>
-
-          <span className="w-px h-4 bg-slate-300/80 shrink-0" />
-
-          {/* 2. Employee: Sara */}
-          <a
-            href="/api/auth/switch?userId=usr_emp_02"
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
-              user.id === "usr_emp_02"
-                ? "bg-[#207281] text-white shadow-xs font-black ring-2 ring-[#207281]/20"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
-            }`}
-            title="حساب الموظفين: سارة العلي (خدمة العملاء والاتصال)"
-          >
-            <UserCheck className="w-3.5 h-3.5 text-blue-200 shrink-0" />
-            <span>للموظفين (سارة)</span>
-          </a>
-
-          {/* 3. Employee: Khalid */}
-          <a
-            href="/api/auth/switch?userId=usr_emp_03"
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
-              user.id === "usr_emp_03"
-                ? "bg-[#185864] text-white shadow-xs font-black ring-2 ring-[#185864]/20"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
-            }`}
-            title="حساب الموظفين: خالد المنصور (مبيعات واستقدام)"
-          >
-            <Users className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
-            <span>للموظفين (خالد)</span>
-          </a>
-
-          <span className="w-px h-4 bg-slate-300/80 shrink-0" />
-
-          {/* 4. Overseas Agency Office: Manila */}
-          <a
-            href="/api/auth/switch?userId=usr_agency_03"
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer text-xs ${
-              user.id === "usr_agency_03"
-                ? "bg-emerald-700 text-white shadow-xs font-black ring-2 ring-emerald-700/20"
-                : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
-            }`}
-            title="حساب مكاتب العمالة الخارجية: وكالة مانيلا المعتمدة بالفلبين"
-          >
-            <PlaneTakeoff className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
-            <span>لمكاتب العمالة (مانيلا)</span>
-          </a>
-        </div>
 
         {/* Language Switcher */}
         <button

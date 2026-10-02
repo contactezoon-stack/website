@@ -31,9 +31,17 @@ export interface AdminAgencyItem {
 
   // Computed metrics
   candidatesCount: number;
+  availableCvsCount: number;
   activeContractsCount: number;
-  medicalFitRate: number; // percentage (0 - 100)
+  under60DaysCount: number;
+  between60And90DaysCount: number;
+  over90DaysCount: number;
+  arrivedContractsCount: number;
+  arrivedContractsWithDurationCount: number;
   avgArrivalDays: number;
+  workRefusalRate: number; // percentage (0 - 100)
+  workRefusalCount: number;
+  medicalFitRate: number; // percentage (0 - 100)
   inTrainingCount: number;
   readyForFlightCount: number;
 

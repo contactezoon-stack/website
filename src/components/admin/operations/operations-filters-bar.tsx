@@ -1,11 +1,17 @@
 "use client";
 
 import React from "react";
-import { Search, SlidersHorizontal, Building2, Globe, ArrowUpDown, RotateCcw, Users, UserCheck } from "lucide-react";
+import { Search, SlidersHorizontal, Building2, Globe, ArrowUpDown, RotateCcw, Users, UserCheck, Sparkles } from "lucide-react";
 import { FilterDropdown, FilterOption } from "./custom-dropdowns";
 import { OperationsStats } from "@/lib/actions/operations";
 
-export type OperationsTabType = "all" | "medical" | "wekala" | "stamping" | "flights";
+export type OperationsTabType =
+  | "all"
+  | "medical"
+  | "need_wekala"
+  | "wekala_done"
+  | "visa_stamped"
+  | "flights";
 
 interface OperationsFiltersBarProps {
   activeTab: OperationsTabType;
@@ -24,6 +30,9 @@ interface OperationsFiltersBarProps {
   onEmployeeChange: (emp: string) => void;
   employeeOptions: FilterOption[];
   myRequestsCount: number;
+  selectedActionStage?: string;
+  onActionStageChange?: (stage: string) => void;
+  actionStageOptions?: FilterOption[];
   sortBy: "date_desc" | "date_asc" | "agency" | "nationality" | "musaned_urgency" | "client_name" | "employee";
   onSortByChange: (sort: any) => void;
   sortOptions: FilterOption[];
@@ -49,6 +58,9 @@ export function OperationsFiltersBar({
   onEmployeeChange,
   employeeOptions,
   myRequestsCount,
+  selectedActionStage,
+  onActionStageChange,
+  actionStageOptions,
   sortBy,
   onSortByChange,
   sortOptions,
@@ -60,14 +72,16 @@ export function OperationsFiltersBar({
     selectedAgency !== "all" ||
     selectedNationality !== "all" ||
     selectedEmployee !== "all" ||
+    (selectedActionStage && selectedActionStage !== "all") ||
     sortBy !== "date_desc";
 
-  const tabs: { id: OperationsTabType; label: string; count: number }[] = [
+  const tabs: { id: OperationsTabType; label: string; count: number; tooltip?: string }[] = [
     { id: "all", label: "كافة العقود", count: stats.total },
     { id: "medical", label: "الفحص الطبي", count: stats.medicalUnderway },
-    { id: "wekala", label: "الوكالات المطلوبة", count: stats.needWekala },
-    { id: "stamping", label: "ختم التأشيرات", count: stats.visaPending + stats.visaStamped },
-    { id: "flights", label: "الرحلات والاستقبال", count: stats.arrivalsThisWeek },
+    { id: "need_wekala", label: "مطلوب وكالة", count: stats.needWekala, tooltip: "عقود مساند بانتظار إصدار الوكالة" },
+    { id: "wekala_done", label: "تمت الوكالة", count: stats.wekalaDone, tooltip: "تمت الوكالة وبانتظار ختم التأشيرة من المكتب الخارجي" },
+    { id: "visa_stamped", label: "تم ختم التأشيرة", count: stats.visaStamped, tooltip: "تم ختم التأشيرة وبانتظار إصدار التذاكر وحجز الطيران" },
+    { id: "flights", label: "الرحلات والاستقبال", count: stats.arrivalsThisWeek, tooltip: "رحلات مجدولة وتصل هذا الأسبوع" },
   ];
 
   return (
@@ -165,6 +179,17 @@ export function OperationsFiltersBar({
             options={employeeOptions}
             onChange={onEmployeeChange}
           />
+
+          {/* Filter by Action Stage */}
+          {actionStageOptions && onActionStageChange && (
+            <FilterDropdown
+              label="مرحلة الإجراء"
+              icon={<Sparkles className="w-3.5 h-3.5" />}
+              value={selectedActionStage || "all"}
+              options={actionStageOptions}
+              onChange={onActionStageChange}
+            />
+          )}
 
           {/* Filter by Agency */}
           <FilterDropdown

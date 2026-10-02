@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { SessionUser } from "@/lib/auth/roles";
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminHeader } from "./admin-header";
@@ -11,6 +12,14 @@ interface AdminShellProps {
 }
 
 export function AdminShell({ user, children }: AdminShellProps) {
+  const pathname = usePathname();
+
+  // لا نعرض الـ Shell المحيط (القائمة الجانبية والهيدر) لصفحة تسجيل الدخول أو غير المصرح
+  const isAuthOrStandalone =
+    pathname === "/admin/login" ||
+    pathname?.startsWith("/admin/login") ||
+    pathname === "/admin/unauthorized";
+
   // Always initialize with server-safe value matching SSR
   const [locale, setLocale] = useState<"ar" | "en">(
     user.role === "external_agency" ? "en" : "ar"
@@ -34,6 +43,10 @@ export function AdminShell({ user, children }: AdminShellProps) {
     setLocale(nextLocale);
     localStorage.setItem("kafaa_admin_locale", nextLocale);
   };
+
+  if (isAuthOrStandalone) {
+    return <>{children}</>;
+  }
 
   return (
     <div 

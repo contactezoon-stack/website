@@ -314,58 +314,80 @@ export function OperationsSplitView({
                           <User className="w-4 h-4 text-[#207281]" />
                           <span>بيانات العميل (تلقائي من الحجز):</span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsEditingClient(true)}
-                          className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                          title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
-                        >
-                          <UserCog className="w-2.5 h-2.5" />
-                          <span>تغيير بيانات العميل</span>
-                        </button>
+                        {activeContract.client.fullName !== "بانتظار تسجيل بيانات العميل" && (
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingClient(true)}
+                            className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                            title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
+                          >
+                            <UserCog className="w-2.5 h-2.5" />
+                            <span>تغيير بيانات العميل</span>
+                          </button>
+                        )}
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                          <span className="text-[10px] text-slate-400 block">
-                            الهوية الوطنية:
-                          </span>
-                          <span className="font-mono font-bold text-slate-800">
-                            {activeContract.client.nationalId}
-                          </span>
+                      {activeContract.client.fullName === "بانتظار تسجيل بيانات العميل" ? (
+                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2">
+                          <div className="font-bold text-xs text-amber-900 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                            <span>بانتظار تسجيل بيانات العميل والتأشيرة</span>
+                          </div>
+                          <p className="text-[11px] text-amber-800 leading-tight">
+                            استقدام بالاسم: يرجى تسجيل بيانات الكفيل الجديد ورقم التأشيرة لاعتماد المعاملة.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingClient(true)}
+                            className="w-full px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                          >
+                            <UserCog className="w-3.5 h-3.5" />
+                            <span>تعبئة بيانات العميل والتأشيرة الآن</span>
+                          </button>
                         </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block">
-                            الميلاد بالهجري:
-                          </span>
-                          <span className="font-mono font-bold text-slate-800">
-                            {activeContract.client.hijriBirthDate || "—"}
-                          </span>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">
+                              الهوية الوطنية:
+                            </span>
+                            <span className="font-mono font-bold text-slate-800">
+                              {activeContract.client.nationalId}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">
+                              الميلاد بالهجري:
+                            </span>
+                            <span className="font-mono font-bold text-slate-800">
+                              {activeContract.client.hijriBirthDate || "—"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">
+                              الجوال الأساسي (إلزامي):
+                            </span>
+                            <span className="font-mono font-bold text-emerald-700">
+                              {activeContract.client.primaryPhone}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">
+                              جوال إضافي (اختياري):
+                            </span>
+                            <span className="font-mono text-slate-700">
+                              {activeContract.client.secondaryPhone || "—"}
+                            </span>
+                          </div>
+                          <div className="col-span-2 pt-1 border-t border-slate-200/60 flex items-center justify-between">
+                            <span className="text-[10px] text-slate-400">
+                              مدينة وجهة الوصول:
+                            </span>
+                            <span className="font-bold text-[#207281]">
+                              {activeContract.arrivalCity || "—"}
+                            </span>
+                          </div>
                         </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block">
-                            الجوال الأساسي (إلزامي):
-                          </span>
-                          <span className="font-mono font-bold text-emerald-700">
-                            {activeContract.client.primaryPhone}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block">
-                            جوال إضافي (اختياري):
-                          </span>
-                          <span className="font-mono text-slate-700">
-                            {activeContract.client.secondaryPhone || "—"}
-                          </span>
-                        </div>
-                        <div className="col-span-2 pt-1 border-t border-slate-200/60 flex items-center justify-between">
-                          <span className="text-[10px] text-slate-400">
-                            مدينة وجهة الوصول:
-                          </span>
-                          <span className="font-bold text-[#207281]">
-                            {activeContract.arrivalCity || "—"}
-                          </span>
-                        </div>
-                      </div>
+                      )}
                     </div>
                   )}
 

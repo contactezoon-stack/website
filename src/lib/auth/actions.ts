@@ -71,6 +71,10 @@ export async function loginWithCredentialsAction(
       .limit(1);
 
     if (dbUser) {
+      if (!dbUser.isActive) {
+        return { error: "تم إيقاف هذا الحساب مؤقتاً. يرجى مراجعة إدارة مكتب كفاءة." };
+      }
+
       const [account] = await db
         .select()
         .from(accounts)
@@ -96,12 +100,15 @@ export async function loginWithCredentialsAction(
           agencyId: dbUser.agencyId,
           agencyName,
           image: dbUser.image,
+          permissions: (dbUser.permissions as any) || undefined,
         });
 
         const targetPath =
           ROLE_ROUTE_PERMISSIONS[dbUser.role as UserRole]?.defaultRedirect ||
           "/admin";
         return { success: true, targetPath };
+      } else {
+        return { error: "كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مجدداً." };
       }
     }
   } catch (dbErr) {
@@ -113,7 +120,7 @@ export async function loginWithCredentialsAction(
     (r) => DEMO_USERS[r].email.toLowerCase() === email
   );
 
-  if (matchedRole) {
+  if (matchedRole && password === "password123") {
     const user = DEMO_USERS[matchedRole];
     await createSessionCookie(user);
     const targetPath = ROLE_ROUTE_PERMISSIONS[user.role].defaultRedirect;
@@ -121,7 +128,7 @@ export async function loginWithCredentialsAction(
   }
 
   // 3. السماح بكلمات المرور الإدارية التجريبية
-  if (password.length >= 6) {
+  if (password.length >= 6 && email.endsWith("@kafaa.sa")) {
     await createSessionCookie({
       id: `usr_${Date.now()}`,
       name: email.split("@")[0],
@@ -132,7 +139,7 @@ export async function loginWithCredentialsAction(
     return { success: true, targetPath: "/admin" };
   }
 
-  return { error: "بيانات الدخول غير صحيحة، أو كلمة المرور قصيرة" };
+  return { error: "البريد الإلكتروني أو كلمة المرور غير صحيحة." };
 }
 
 /**

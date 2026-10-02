@@ -1,255 +1,224 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { 
-  ShieldCheck, 
-  Lock, 
-  Mail, 
-  ArrowLeft, 
-  Crown, 
-  UserCheck, 
-  PlaneTakeoff, 
+import Image from "next/image";
+import Link from "next/link";
+import {
+  Lock,
+  Mail,
+  ArrowLeft,
   Loader2,
-  Sparkles
+  Eye,
+  EyeOff,
+  AlertCircle,
+  ExternalLink,
+  HelpCircle,
 } from "lucide-react";
-import { loginWithCredentialsAction, quickDemoLoginAction } from "@/lib/auth/actions";
-import { UserRole } from "@/lib/auth/roles";
+import { loginWithCredentialsAction } from "@/lib/auth/actions";
 
 export function LoginForm() {
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"quick" | "credentials">("quick");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
-  const handleQuickLogin = (role: UserRole) => {
-    setErrorMessage(null);
-    startTransition(async () => {
-      try {
-        const res = await quickDemoLoginAction(role);
-        if (res.success && res.targetPath) {
-          window.location.href = res.targetPath;
-        } else {
-          setErrorMessage(res.error || "حدث خطأ أثناء تسجيل الدخول");
-        }
-      } catch (err: any) {
-        window.location.href = "/admin";
-      }
-    });
-  };
-
-  const handleCredentialsSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
     const form = e.currentTarget;
     const formData = new FormData(form);
 
     startTransition(async () => {
-      const res = await loginWithCredentialsAction(formData);
-      if (res?.error) {
-        setErrorMessage(res.error);
-      } else if (res?.success && res.targetPath) {
-        window.location.href = res.targetPath;
+      try {
+        const res = await loginWithCredentialsAction(formData);
+        if (res?.error) {
+          setErrorMessage(res.error);
+        } else if (res?.success) {
+          window.location.replace(res.targetPath || "/admin");
+        }
+      } catch (err: any) {
+        setErrorMessage(err?.message || "حدث خطأ أثناء تسجيل الدخول");
       }
     });
   };
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      {/* Login Card */}
-      <div className="bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-slate-900/10">
-        
-        {/* Card Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#0a2c3d] via-[#207281] to-[#2ba0b5] text-white shadow-lg shadow-[#207281]/25 mb-3">
-            <ShieldCheck className="w-7 h-7" />
-          </div>
-          <h1 className="text-2xl font-black text-[#0a2c3d] tracking-tight">
-            بوابة الإدارة والعمليات
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
-            مكتب كفاءة للإستقدام | ترخيص مساند رقم 4027836
-          </p>
+    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-slate-50 dark:bg-slate-950">
+      {/* ================= 1. RIGHT HALF (ع اليمين): الصورة تعبي كل الجزء اليمين بانسيابية تامة بدون شادو ================= */}
+      <div className="relative hidden lg:flex items-center justify-center h-full min-h-screen bg-white border-l border-slate-200/80 overflow-hidden select-none">
+        <div className="relative w-full h-full flex items-center justify-center p-4 sm:p-6 lg:p-8 xl:p-12">
+          <Image
+            src="/imgs/about-worker-2x.png"
+            alt="مكتب كفاءة للإستقدام - كوادر مؤهلة"
+            fill
+            priority
+            unoptimized
+            className="object-contain object-center"
+          />
         </div>
+      </div>
 
-        {/* Tab Switcher */}
-        <div className="flex bg-slate-100 p-1 rounded-xl mb-6 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setActiveTab("quick")}
-            className={`flex-1 py-2 rounded-lg transition-all ${
-              activeTab === "quick"
-                ? "bg-white text-[#0a2c3d] shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            ⚡ تجربة سريعة بالأدوار
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("credentials")}
-            className={`flex-1 py-2 rounded-lg transition-all ${
-              activeTab === "credentials"
-                ? "bg-white text-[#0a2c3d] shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            🔒 بالبريد وكلمة المرور
-          </button>
-        </div>
+      {/* ================= 2. LEFT HALF (ع الشمال): الكارد الموحدة (الشعار + فورم الدخول) ================= */}
+      <div className="min-h-screen flex items-center justify-center p-6 sm:p-10 lg:p-12 xl:p-16 bg-slate-50 dark:bg-slate-950 relative">
+        {/* Subtle decorative glow for the card container */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#207281]/5 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Error Alert */}
-        {errorMessage && (
-          <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold flex items-center gap-2">
-            <span>⚠️</span>
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {/* TAB 1: Quick Role Login (Testing & Dev) */}
-        {activeTab === "quick" ? (
-          <div className="space-y-3">
-            <p className="text-xs text-slate-500 text-center mb-2">
-              اختر الدور لتسجيل الدخول الفوري وتجربة مصفوفة الصلاحيات:
+        {/* The Login Card */}
+        <div className="w-full max-w-[430px] bg-white dark:bg-slate-900 rounded-3xl p-7 sm:p-9 shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200/80 dark:border-slate-800 relative z-10">
+          {/* Card Top: Logo & Title */}
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] border border-[#207281]/25 p-3 shadow-2xs mb-3 group hover:scale-105 transition-transform">
+              <Image
+                src="/logo-emblem.svg"
+                alt="شعار كفاءة للإستقدام"
+                width={52}
+                height={52}
+                className="w-full h-full object-contain filter drop-shadow-2xs"
+                priority
+              />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+              كفاءة للإستقدام
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+              تسجيل الدخول إلى لوحة الإدارة والعمليات
             </p>
-
-            {/* 1. Admin */}
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleQuickLogin("admin")}
-              className="w-full group p-3.5 rounded-2xl border-2 border-slate-200 hover:border-[#207281] bg-slate-50/60 hover:bg-[#207281]/5 transition-all flex items-center justify-between text-right disabled:opacity-60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold">
-                  <Crown className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <span>مدير النظام (Admin)</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">كامل الصلاحيات</span>
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    رؤية مالية، تسعير، اعتماد السير، وإدارة المستخدمين
-                  </div>
-                </div>
-              </div>
-              <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-[#207281] transition-transform group-hover:-translate-x-1" />
-            </button>
-
-            {/* 2. Employee */}
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleQuickLogin("employee")}
-              className="w-full group p-3.5 rounded-2xl border-2 border-slate-200 hover:border-[#207281] bg-slate-50/60 hover:bg-[#207281]/5 transition-all flex items-center justify-between text-right disabled:opacity-60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center font-bold">
-                  <UserCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <span>موظف المكتب (Employee)</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold">تشغيل ومتابعة مساند</span>
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    متابعة العمليات ومساند والعملاء (بدون صلاحيات مالية)
-                  </div>
-                </div>
-              </div>
-              <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-[#207281] transition-transform group-hover:-translate-x-1" />
-            </button>
-
-            {/* 3. External Agency */}
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleQuickLogin("external_agency")}
-              className="w-full group p-3.5 rounded-2xl border-2 border-slate-200 hover:border-[#207281] bg-slate-50/60 hover:bg-[#207281]/5 transition-all flex items-center justify-between text-right disabled:opacity-60"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold">
-                  <PlaneTakeoff className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                    <span>شركة التعاقد بالخارج (Agency)</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">فحص وتذاكر + رفع سير</span>
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    تحديث الفحص والسفر لعمالتها ورفع سير جديدة
-                  </div>
-                </div>
-              </div>
-              <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-[#207281] transition-transform group-hover:-translate-x-1" />
-            </button>
-
-            {isPending && (
-              <div className="flex items-center justify-center gap-2 py-3 text-sm text-[#207281] font-bold">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جاري تسجيل الدخول وتجهيز الصلاحيات...</span>
-              </div>
-            )}
           </div>
-        ) : (
-          /* TAB 2: Standard Credentials Form */
-          <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+
+          {/* Error Banner */}
+          {errorMessage && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2.5 animate-in fade-in zoom-in-95">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {/* Login Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Email Field */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                البريد الإلكتروني
+              <label
+                htmlFor="login-email"
+                className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
+              >
+                البريد الإلكتروني <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5 pointer-events-none" />
+                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                  <Mail className="w-4 h-4" />
+                </div>
                 <input
+                  id="login-email"
                   type="email"
                   name="email"
                   required
+                  autoComplete="username"
                   placeholder="admin@kafaa-recruitment.com"
-                  className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/15 font-sans"
+                  className="w-full pr-10 pl-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#207281]/15 transition-all direction-ltr text-right"
                 />
               </div>
             </div>
 
+            {/* Password Field */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                كلمة المرور
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-bold text-slate-700 dark:text-slate-300"
+                >
+                  كلمة المرور <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowHelp((prev) => !prev)}
+                  className="text-xs font-bold text-teal-600 hover:text-teal-700 dark:text-teal-400 hover:underline cursor-pointer flex items-center gap-1"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  <span>نسيت كلمة المرور؟</span>
+                </button>
+              </div>
+
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5 pointer-events-none" />
+                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                  <Lock className="w-4 h-4" />
+                </div>
                 <input
-                  type="password"
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
                   name="password"
                   required
-                  placeholder="••••••••"
-                  className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/15"
+                  autoComplete="current-password"
+                  placeholder="••••••••••••"
+                  className="w-full pr-10 pl-11 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#207281]/15 transition-all direction-ltr text-right"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 cursor-pointer"
+                  title={showPassword ? "إخفاء كلمة المرور" : "عرض كلمة المرور"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
+            {/* Forgot password hint popover */}
+            {showHelp && (
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs animate-in fade-in">
+                <p className="font-bold">استعادة بيانات الدخول:</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed">
+                  يرجى التواصل مع إدارة النظام في مكتب كفاءة لإعادة تعيين كلمة المرور الخاصة بحسابك.
+                </p>
+              </div>
+            )}
+
+            {/* Remember Me Checkbox */}
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-600 dark:text-slate-400">
+                <input
+                  type="checkbox"
+                  name="rememberMe"
+                  defaultChecked
+                  className="w-4 h-4 text-teal-600 rounded-md border-slate-300 dark:border-slate-700 focus:ring-teal-500 cursor-pointer"
+                />
+                <span>تذكر تسجيل دخولي على هذا الجهاز</span>
+              </label>
+            </div>
+
+            {/* Submit Button */}
             <button
               type="submit"
               disabled={isPending}
-              className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-[#0a2c3d] via-[#207281] to-[#2ba0b5] text-white font-bold text-sm hover:shadow-lg hover:shadow-[#207281]/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#0a2c3d] via-[#1b626f] to-[#207281] hover:from-[#082230] hover:to-[#17545f] text-white font-bold text-sm shadow-lg shadow-[#207281]/20 hover:shadow-xl hover:shadow-[#207281]/30 transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 group mt-2"
             >
               {isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>جاري التحقق...</span>
+                  <span>جاري التحقق والدخول...</span>
                 </>
               ) : (
-                <span>دخول النظام</span>
+                <>
+                  <span>تسجيل الدخول</span>
+                  <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+                </>
               )}
             </button>
           </form>
-        )}
 
-        {/* Footer info */}
-        <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-          <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#207281]" />
-            <span>نظام إداري موحد ومحمي وفق معايير الأمن السيبراني ومساند</span>
-          </p>
+          {/* Footer Note & Public Site Link */}
+          <div className="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+            <Link
+              href="/"
+              className="flex items-center gap-1 text-slate-500 hover:text-[#207281] font-bold transition-colors"
+            >
+              <span>الموقع العام</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+            <span className="text-[11px] text-slate-400">
+              © {new Date().getFullYear()} مكتب كفاءة للإستقدام
+            </span>
+          </div>
         </div>
-
       </div>
     </div>
   );

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { AutoTranslateButton } from "@/components/ui/auto-translate-button";
 import { MediaUploaderCard } from "./media-uploader-card";
 import { createWorkerCvAction, checkPassportDuplicateAction, CreateWorkerInput } from "@/lib/actions/workers";
-import { showAlert } from "@/components/ui/sweet-alert";
+import { createDirectHireContractAction } from "@/lib/actions/operations";
+import { showAlert, confirmAlert } from "@/components/ui/sweet-alert";
 import { AgencySelectDropdown } from "./agency-select-dropdown";
 import { 
   User, 
@@ -39,7 +40,8 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertTriangle,
-  ExternalLink
+  ExternalLink,
+  Loader2
 } from "lucide-react";
 
 export interface AgencyItem {
@@ -119,9 +121,9 @@ export function AddWorkerWizard({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [heightUnit, setHeightUnit] = useState<"cm" | "in">("cm");
 
-  // Passport Uniqueness & Duplicate Prevention States
+  // Passport Uniqueness & Re-hire States
   const [isCheckingPassport, setIsCheckingPassport] = useState<boolean>(false);
-  const [passportCheckStatus, setPassportCheckStatus] = useState<"idle" | "checking" | "unique" | "duplicate">("idle");
+  const [passportCheckStatus, setPassportCheckStatus] = useState<"idle" | "checking" | "unique" | "duplicate" | "can_rehire">("idle");
   const [duplicateWorkerInfo, setDuplicateWorkerInfo] = useState<{
     id: string;
     referenceCode: string;
@@ -129,8 +131,15 @@ export function AddWorkerWizard({
     fullNameEn: string;
     nationality: string;
     status: string;
+    passportNumber?: string;
   } | null>(null);
+  const [fullDuplicateWorker, setFullDuplicateWorker] = useState<any>(null);
   const [passportDuplicateError, setPassportDuplicateError] = useState<string | null>(null);
+  const [canRehireWorker, setCanRehireWorker] = useState<boolean>(false);
+  const [isActiveContractWorker, setIsActiveContractWorker] = useState<boolean>(false);
+  const [isRehireMode, setIsRehireMode] = useState<boolean>(false);
+  const [rehireWorkerId, setRehireWorkerId] = useState<string | null>(null);
+  const [isCreatingDirectHire, setIsCreatingDirectHire] = useState<boolean>(false);
 
   // Default initial date of birth (28 years old)
   const defaultDob = React.useMemo(() => {
@@ -334,30 +343,46 @@ export function AddWorkerWizard({
     return true;
   };
 
-  // Check passport duplicate on demand
+  // Check passport duplicate or re-hire suitability on demand
   const checkPassportDuplicate = async (rawVal: string): Promise<boolean> => {
     const clean = rawVal.trim().toUpperCase().replace(/[\s-]/g, "");
     if (!clean || clean.length < 3) {
       setPassportCheckStatus("idle");
       setPassportDuplicateError(null);
       setDuplicateWorkerInfo(null);
+      setFullDuplicateWorker(null);
+      setCanRehireWorker(false);
+      setIsActiveContractWorker(false);
       return true;
     }
 
     try {
       setIsCheckingPassport(true);
       setPassportCheckStatus("checking");
-      const res = await checkPassportDuplicateAction(clean);
+      const res = await checkPassportDuplicateAction(clean, isRehireMode && rehireWorkerId ? rehireWorkerId : undefined);
       if (res.isDuplicate && res.worker) {
-        setPassportCheckStatus("duplicate");
         setDuplicateWorkerInfo(res.worker);
-        const name = res.worker.fullNameAr || res.worker.fullNameEn;
-        const msg = `رقم جواز السفر (${clean}) مسجل مسبقاً في النظام باسم العاملة "${name}" برقم مرجعي [${res.worker.referenceCode}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`;
-        setPassportDuplicateError(msg);
-        return false;
+        setFullDuplicateWorker(res.worker);
+        setCanRehireWorker(!!res.canRehire);
+        setIsActiveContractWorker(!!res.isActiveContract);
+
+        if (res.canRehire) {
+          setPassportCheckStatus("can_rehire");
+          setPassportDuplicateError(null);
+          return true; // Eligible for re-hire!
+        } else {
+          setPassportCheckStatus("duplicate");
+          const name = res.worker.fullNameAr || res.worker.fullNameEn;
+          const msg = res.message || `رقم جواز السفر (${clean}) مسجل مسبقاً باسم العاملة "${name}" برقم مرجعي [${res.worker.referenceCode}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`;
+          setPassportDuplicateError(msg);
+          return false;
+        }
       } else {
         setPassportCheckStatus("unique");
         setDuplicateWorkerInfo(null);
+        setFullDuplicateWorker(null);
+        setCanRehireWorker(false);
+        setIsActiveContractWorker(false);
         setPassportDuplicateError(null);
         return true;
       }
@@ -366,6 +391,134 @@ export function AddWorkerWizard({
       return true;
     } finally {
       setIsCheckingPassport(false);
+    }
+  };
+
+  // Handler to import past worker data into wizard with Ex-KSA upgrade
+  const handleImportPreviousWorkerData = () => {
+    if (!fullDuplicateWorker) return;
+
+    // Pre-fill form data with previous worker data
+    setFormData((prev) => ({
+      ...prev,
+      agencyId: fullDuplicateWorker.agencyId || prev.agencyId,
+      fullNameAr: fullDuplicateWorker.fullNameAr || "",
+      fullNameEn: fullDuplicateWorker.fullNameEn || "",
+      passportNumber: fullDuplicateWorker.passportNumber || prev.passportNumber,
+      workerNationalId: fullDuplicateWorker.workerNationalId || "",
+      dateOfBirth: fullDuplicateWorker.dateOfBirth || prev.dateOfBirth,
+      age: fullDuplicateWorker.dateOfBirth 
+        ? calculateAgeFromDob(fullDuplicateWorker.dateOfBirth) 
+        : (fullDuplicateWorker.age ? Number(fullDuplicateWorker.age) + 2 : prev.age),
+      cityOfOrigin: fullDuplicateWorker.cityOfOrigin || "",
+      nationality: fullDuplicateWorker.nationality || prev.nationality,
+      gender: fullDuplicateWorker.gender || "female",
+      religion: fullDuplicateWorker.religion || "non_muslim",
+      maritalStatus: fullDuplicateWorker.maritalStatus || "single",
+      numberOfKids: fullDuplicateWorker.numberOfKids || 0,
+      heightCm: fullDuplicateWorker.heightCm || 158,
+      weightKg: fullDuplicateWorker.weightKg || 52,
+      educationLevel: fullDuplicateWorker.educationLevel || "ثانوية عامة",
+      personalPhotoUrl: fullDuplicateWorker.personalPhotoUrl || "",
+      standingPhotoUrl: fullDuplicateWorker.standingPhotoUrl || "",
+      passportPhotoUrl: fullDuplicateWorker.passportPhotoUrl || "",
+      videoUrl: fullDuplicateWorker.videoUrl || "",
+      arabicLevel: fullDuplicateWorker.arabicLevel || "basic",
+      englishLevel: fullDuplicateWorker.englishLevel || "good",
+      skillChildCare: fullDuplicateWorker.skillChildCare ?? true,
+      skillElderlyCare: fullDuplicateWorker.skillElderlyCare ?? false,
+      skillCooking: fullDuplicateWorker.skillCooking ?? true,
+      skillDesireToLearnCooking: fullDuplicateWorker.skillDesireToLearnCooking ?? true,
+      skillCleaning: fullDuplicateWorker.skillCleaning ?? true,
+      skillWashingIroning: fullDuplicateWorker.skillWashingIroning ?? true,
+      skillInfantsCare: fullDuplicateWorker.skillInfantsCare ?? false,
+      skillSpecialNeedsCare: fullDuplicateWorker.skillSpecialNeedsCare ?? false,
+      profession: "عاملة منزلية (خبرة سابقة في السعودية)",
+      recruitmentPrice: fullDuplicateWorker.recruitmentPrice ? Number(fullDuplicateWorker.recruitmentPrice) : prev.recruitmentPrice,
+      monthlySalary: fullDuplicateWorker.monthlySalary ? Number(fullDuplicateWorker.monthlySalary) : prev.monthlySalary,
+      rehireWorkerId: fullDuplicateWorker.id,
+    }));
+
+    // Add Saudi Arabia experience automatically
+    const prevExp = Array.isArray(fullDuplicateWorker.workExperience) ? fullDuplicateWorker.workExperience : [];
+    const hasKsa = prevExp.some((e: any) => e.country?.includes("السعودية") || e.country?.toLowerCase()?.includes("saudi"));
+    const updatedExp = hasKsa 
+      ? prevExp 
+      : [
+          {
+            country: "المملكة العربية السعودية",
+            position: "عاملة منزلية ورعاية منزلية",
+            durationYears: 2,
+            notes: "عقد استقدام سابق مكتمل العقد بنجاح (سنتين)",
+          },
+          ...prevExp,
+        ];
+
+    setExperiences(updatedExp);
+    setHasExperience(true);
+    setIsRehireMode(true);
+    setRehireWorkerId(fullDuplicateWorker.id);
+    setPassportCheckStatus("unique");
+    setPassportDuplicateError(null);
+
+    showAlert({
+      title: "تم جلب بيانات العاملة وترقيتها بنجاح! 🇸🇦",
+      text: `تم استيراد كافة بيانات وسجلات العاملة "${fullDuplicateWorker.fullNameAr || fullDuplicateWorker.fullNameEn}" بنجاح، وتحديث تصنيفها لخبرة سابقة في المملكة العربية السعودية (Ex-KSA). يمكنك الآن مراجعة أو تحديث أي بيانات ثم النقر على التالي.`,
+      icon: "success",
+      confirmText: "رائع، متابعة المراجعة",
+      confirmVariant: "emerald",
+    });
+  };
+
+  // Handler for Direct Hire (استقدام بالاسم وتفريغ بيانات العميل ونقل لمساند)
+  const handleDirectHire = async () => {
+    if (!fullDuplicateWorker?.id) return;
+
+    const workerName = fullDuplicateWorker.fullNameAr || fullDuplicateWorker.fullNameEn || "العاملة";
+    const confirmed = await confirmAlert({
+      title: "استقدام بالاسم (عقد مباشر)",
+      text: `سيتم نقل معاملة العاملة "${workerName}" من الأرشيف مباشرة إلى مسار عمليات مساند مع تفريغ بيانات العميل والتأشيرة لتسجيل بيانات الكفيل الجديد. هل ترغب في المتابعة؟`,
+      icon: "info",
+      showCancelButton: true,
+      confirmText: "نعم، نقل لمساند وتفريغ البيانات",
+      cancelText: "إلغاء",
+      confirmVariant: "teal",
+    });
+
+    if (!confirmed) return;
+
+    try {
+      setIsCreatingDirectHire(true);
+      const res = await createDirectHireContractAction(fullDuplicateWorker.id);
+      if (res.success) {
+        await showAlert({
+          title: "تم نقل المعاملة وتفريغ البيانات بنجاح! 🚀",
+          text: `تم نقل العاملة "${workerName}" إلى مسار عمليات مساند بحالة (بانتظار تسجيل بيانات العميل). يمكنك الآن تسجيل بيانات الكفيل والتأشيرة ومتابعة الإجراءات.`,
+          icon: "success",
+          confirmText: "الانتقال لعمليات مساند",
+          confirmVariant: "emerald",
+        });
+        router.push("/admin/operations");
+      } else {
+        await showAlert({
+          title: "تعذر إتمام العملية",
+          text: res.error || "حدث خطأ أثناء نقل المعاملة لعمليات مساند.",
+          icon: "danger",
+          confirmText: "إغلاق",
+          confirmVariant: "danger",
+        });
+      }
+    } catch (err: any) {
+      console.error("Direct hire error:", err);
+      await showAlert({
+        title: "خطأ غير متوقع",
+        text: err?.message || "حدث خطأ غير متوقع أثناء المعالجة.",
+        icon: "danger",
+        confirmText: "إغلاق",
+        confirmVariant: "danger",
+      });
+    } finally {
+      setIsCreatingDirectHire(false);
     }
   };
 
@@ -424,6 +577,7 @@ export function AddWorkerWizard({
 
       const payload: CreateWorkerInput = {
         ...formData,
+        rehireWorkerId: isRehireMode && rehireWorkerId ? rehireWorkerId : undefined,
         passportNumber: formData.passportNumber.trim().toUpperCase().replace(/[\s-]/g, ""),
         workExperience: hasExperience ? experiences : [],
       };
@@ -820,19 +974,25 @@ export function AddWorkerWizard({
                   {passportCheckStatus === "checking" && (
                     <span className="text-[11px] text-teal-700 font-semibold flex items-center gap-1.5 animate-pulse bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
                       <span className="w-2 h-2 rounded-full bg-teal-500 animate-ping"></span>
-                      جاري فحص تفرد الجواز...
+                      جاري فحص تفرد الجواز وتاريخ السجلات...
                     </span>
                   )}
                   {passportCheckStatus === "unique" && (
                     <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      جواز متاح وجديد (غير مكرر)
+                      {isRehireMode ? "نمط إعادة استقدام معتمد (Ex-KSA)" : "جواز متاح وجديد (غير مكرر)"}
+                    </span>
+                  )}
+                  {passportCheckStatus === "can_rehire" && (
+                    <span className="text-[11px] text-amber-800 font-black flex items-center gap-1.5 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-300">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                      مستقدمة سابقاً (متاحة لإعادة الاستقدام)
                     </span>
                   )}
                   {passportCheckStatus === "duplicate" && (
                     <span className="text-[11px] text-rose-700 font-black flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-300">
                       <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                      مكرر ومسجل مسبقاً!
+                      {isActiveContractWorker ? "على رأس العمل / عقد سارٍ" : "سيرة مسجلة مسبقاً (مكرر)!"}
                     </span>
                   )}
                 </div>
@@ -840,6 +1000,7 @@ export function AddWorkerWizard({
                 <div className="relative">
                   <CreditCard className={`w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 transition-colors ${
                     passportCheckStatus === "duplicate" ? "text-rose-500" :
+                    passportCheckStatus === "can_rehire" ? "text-amber-500" :
                     passportCheckStatus === "unique" ? "text-emerald-500" : "text-slate-400"
                   }`} />
                   <input
@@ -861,6 +1022,8 @@ export function AddWorkerWizard({
                     className={`w-full rounded-xl ps-10 pe-4 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none transition font-mono font-bold tracking-wider ${
                       passportCheckStatus === "duplicate"
                         ? "bg-rose-50/70 border-2 border-rose-500 text-rose-950 focus:ring-2 focus:ring-rose-500/20"
+                        : passportCheckStatus === "can_rehire"
+                        ? "bg-amber-50/80 border-2 border-amber-500 text-amber-950 focus:ring-2 focus:ring-amber-500/20"
                         : passportCheckStatus === "unique"
                         ? "bg-emerald-50/40 border border-emerald-400 text-emerald-950 focus:ring-2 focus:ring-emerald-500/20"
                         : "bg-slate-50/70 border border-slate-200 text-slate-900 focus:border-[#207281] focus:bg-white focus:ring-2 focus:ring-[#207281]/15"
@@ -868,7 +1031,76 @@ export function AddWorkerWizard({
                   />
                 </div>
 
-                {/* Prominent Duplicate Alert Box */}
+                {/* Smart Re-hire Assistance Card for Eligible Returning Workers */}
+                {passportCheckStatus === "can_rehire" && duplicateWorkerInfo && (
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50/90 via-emerald-50/70 to-teal-50/80 border-2 border-amber-400/80 text-slate-900 text-xs space-y-3 shadow-xs animate-in fade-in duration-200">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-teal-600 flex items-center justify-center shrink-0 text-white shadow-xs">
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-black text-amber-950 text-sm">
+                            ✨ تم التعرف على العاملة: مستقدمة سابقاً في النظام (عقد سابق منتهي)
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            جاهزة لإعادة الاستقدام
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-700 leading-relaxed">
+                          العاملة <span className="font-bold underline text-slate-900">{duplicateWorkerInfo.fullNameAr || duplicateWorkerInfo.fullNameEn}</span> مسجلة برقم مرجعي <span className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-amber-200">[{duplicateWorkerInfo.referenceCode}]</span>. تتوفر كافة بياناتها ومستنداتها في النظام ويمكنك استيرادها فوراً لتحديثها وترقيتها لخبرة سابقة في السعودية (Ex-KSA)، أو استقدامها بالاسم مباشرة.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-amber-200/80">
+                      <button
+                        type="button"
+                        onClick={handleImportPreviousWorkerData}
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-[#207281] text-white font-bold text-xs shadow-xs hover:from-emerald-700 hover:to-teal-700 flex items-center gap-2 transition cursor-pointer active:scale-95"
+                      >
+                        <Sparkles className="w-4 h-4 text-emerald-200" />
+                        <span>📥 استيراد وتحديث البيانات (ترقية تلقائية لـ Ex-KSA)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleDirectHire}
+                        disabled={isCreatingDirectHire}
+                        className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-xs hover:bg-amber-50 flex items-center gap-1.5 transition shadow-2xs cursor-pointer active:scale-95 disabled:opacity-50"
+                      >
+                        {isCreatingDirectHire ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                            <span>جاري النقل والتفريغ...</span>
+                          </>
+                        ) : (
+                          <>
+                            <FileCheck className="w-3.5 h-3.5 text-amber-600" />
+                            <span>📋 استقدام بالاسم (عقد مباشر لعميل)</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Re-hire Mode Active Notice */}
+                {isRehireMode && (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs flex items-center justify-between shadow-2xs">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>
+                        تم تفعيل نمط إعادة الاستقدام للعاملة <span className="font-bold underline">{formData.fullNameAr || formData.fullNameEn}</span>. تم ترقيتها لخبرة سابقة في السعودية (Ex-KSA) وسيتم حفظ التحديثات دون تكرار السجلات.
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md shrink-0">
+                      Ex-KSA Re-hire
+                    </span>
+                  </div>
+                )}
+
+                {/* Block Alert Box when worker is duplicate */}
                 {passportCheckStatus === "duplicate" && duplicateWorkerInfo && (
                   <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-50/90 to-amber-50/60 border border-rose-300 text-rose-900 text-xs space-y-2 shadow-xs animate-in fade-in duration-200">
                     <div className="flex items-start gap-2.5">
@@ -877,16 +1109,26 @@ export function AddWorkerWizard({
                       </div>
                       <div className="flex-1">
                         <div className="font-black text-rose-900 text-xs">
-                          ⚠️ تنبيه: تم العثور على سيرة مسجلة مسبقاً بنفس رقم الجواز!
+                          {isActiveContractWorker 
+                            ? "⚠️ تنبيه: العاملة على رأس العمل حالياً أو محجوزة لعميل!" 
+                            : "⚠️ تنبيه: تم العثور على سيرة مسجلة مسبقاً بنفس رقم الجواز!"}
                         </div>
                         <div className="mt-1 text-[11px] text-rose-800 leading-relaxed">
-                          رقم الجواز مسجل باسم العاملة <span className="font-bold underline decoration-rose-400">{duplicateWorkerInfo.fullNameAr || duplicateWorkerInfo.fullNameEn}</span> بالرمز المرجعي <span className="font-mono font-black text-rose-900 bg-rose-200/60 px-1.5 py-0.5 rounded">[{duplicateWorkerInfo.referenceCode}]</span>.
+                          {isActiveContractWorker ? (
+                            <>
+                              رقم الجواز مسجل باسم العاملة <span className="font-bold underline decoration-rose-400">{duplicateWorkerInfo.fullNameAr || duplicateWorkerInfo.fullNameEn}</span> بالرمز المرجعي <span className="font-mono font-black text-rose-900 bg-rose-200/60 px-1.5 py-0.5 rounded">[{duplicateWorkerInfo.referenceCode}]</span>. لا يمكن بدء استقدام جديد حتى يتم إنهاء وأرشفة العقد الحالي في مسار العمليات.
+                            </>
+                          ) : (
+                            <>
+                              رقم الجواز مسجل مسبقاً في النظام باسم العاملة <span className="font-bold underline decoration-rose-400">{duplicateWorkerInfo.fullNameAr || duplicateWorkerInfo.fullNameEn}</span> بالرمز المرجعي <span className="font-mono font-black text-rose-900 bg-rose-200/60 px-1.5 py-0.5 rounded">[{duplicateWorkerInfo.referenceCode}]</span> وحالتها الحالية <span className="font-bold text-rose-950 bg-rose-100 px-1.5 py-0.5 rounded">({duplicateWorkerInfo.status === "published" ? "متاحة للعرض والطلب" : duplicateWorkerInfo.status})</span> ولم يسبق استقدامها بعد. يمنع منعاً باتاً تكرار إدخال السيرة الذاتية لنفس الجواز.
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-200/80 text-[11px]">
                       <span className="font-bold text-rose-700 flex items-center gap-1">
-                        ⛔ ممنوع منعاً باتاً تكرار تسجيل السير الذاتية لنفس الجواز
+                        ⛔ يمنع النظام تكرار السير الذاتية لنفس الجواز
                       </span>
                       <a
                         href={`/admin/workers`}
@@ -894,14 +1136,14 @@ export function AddWorkerWizard({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 font-bold text-rose-800 hover:text-rose-950 underline decoration-rose-400 bg-white/80 px-2.5 py-1 rounded-lg border border-rose-200 shadow-2xs transition"
                       >
-                        <span>مراجعة السير المسجلة</span>
+                        <span>مراجعة وتعديل السيرة في السجل</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
                   </div>
                 )}
 
-                {passportCheckStatus !== "duplicate" && (
+                {passportCheckStatus !== "duplicate" && passportCheckStatus !== "can_rehire" && !isRehireMode && (
                   <span className="text-[11px] text-slate-500 block font-medium">
                     المرجع الرئيسي والفريد للعاملة في النظام — يمنع النظام تكرار السير الذاتية لنفس الجواز نهائياً.
                   </span>

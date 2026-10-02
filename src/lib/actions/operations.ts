@@ -8,7 +8,8 @@ import {
   users, 
   dynamicTrainingStatuses,
   orderTrackingEvents,
-  agencies
+  agencies,
+  bookingRequests
 } from "@/db/schema";
 import { eq, desc, and, or, sql, gte, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -98,6 +99,7 @@ export interface OperationsStats {
   total: number;
   medicalUnderway: number;
   needWekala: number;
+  wekalaDone: number;
   visaPending: number;
   visaStamped: number;
   arrivalsThisWeek: number;
@@ -119,10 +121,12 @@ function getCountryMeta(nationalityRaw: string) {
 // 1. Get All Operations Contracts
 // ==========================================
 export async function getContractsAction(filters?: {
-  tab?: "all" | "medical" | "wekala" | "stamping" | "flights";
+  tab?: "all" | "medical" | "wekala" | "need_wekala" | "wekala_done" | "visa_stamped" | "stamping" | "flights";
   searchQuery?: string;
   agencyName?: string;
   nationality?: string;
+  employeeId?: string;
+  actionStage?: string;
   isArchived?: boolean;
 }): Promise<{
   contracts: RecruitmentContractItem[];
@@ -131,6 +135,7 @@ export async function getContractsAction(filters?: {
   currentUserRole: string;
   currentUserName: string;
   archivedCount: number;
+  staffEmployees?: { id: string; name: string; email: string }[];
 }> {
   try {
     const session = await getCurrentSession();
@@ -243,8 +248,9 @@ export async function getContractsAction(filters?: {
       total: mapped.length,
       medicalUnderway: mapped.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus)).length,
       needWekala: mapped.filter((c) => c.wekalaStatus === "need_wekala").length,
+      wekalaDone: mapped.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped").length,
       visaPending: mapped.filter((c) => c.visaStampingStatus === "pending").length,
-      visaStamped: mapped.filter((c) => c.visaStampingStatus === "visa_stamped").length,
+      visaStamped: mapped.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate).length,
       arrivalsThisWeek: mapped.filter((c) => c.arrivalDate && c.arrivalDate >= todayStr && c.arrivalDate <= sevenDaysLater).length,
     };
 
@@ -254,8 +260,12 @@ export async function getContractsAction(filters?: {
 
     if (tab === "medical") {
       filtered = mapped.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus));
-    } else if (tab === "wekala") {
+    } else if (tab === "wekala" || tab === "need_wekala") {
       filtered = mapped.filter((c) => c.wekalaStatus === "need_wekala");
+    } else if (tab === "wekala_done") {
+      filtered = mapped.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped");
+    } else if (tab === "visa_stamped") {
+      filtered = mapped.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate);
     } else if (tab === "stamping") {
       filtered = mapped.filter((c) => c.visaStampingStatus === "pending" || c.visaStampingStatus === "visa_stamped");
     } else if (tab === "flights") {
@@ -276,6 +286,38 @@ export async function getContractsAction(filters?: {
       );
     }
 
+    // Filter by employee
+    if (filters?.employeeId && filters.employeeId !== "all") {
+      if (filters.employeeId === "mine") {
+        filtered = filtered.filter(
+          (c) =>
+            (currentUserId && c.assignedEmployee?.id === currentUserId) ||
+            (currentUserName && c.assignedEmployee?.name?.includes(currentUserName))
+        );
+      } else {
+        filtered = filtered.filter(
+          (c) =>
+            c.assignedEmployee?.id === filters.employeeId ||
+            c.assignedEmployee?.name === filters.employeeId
+        );
+      }
+    }
+
+    // Filter by action stage
+    if (filters?.actionStage && filters.actionStage !== "all") {
+      if (filters.actionStage === "wekala_done") {
+        filtered = filtered.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped");
+      } else if (filters.actionStage === "visa_stamped") {
+        filtered = filtered.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate);
+      } else if (filters.actionStage === "need_wekala") {
+        filtered = filtered.filter((c) => c.wekalaStatus === "need_wekala");
+      } else if (filters.actionStage === "medical") {
+        filtered = filtered.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus));
+      } else if (filters.actionStage === "flight_booked") {
+        filtered = filtered.filter((c) => c.travelDate !== null || c.arrivalDate !== null);
+      }
+    }
+
     // Filter by search query
     if (filters?.searchQuery) {
       const q = filters.searchQuery.toLowerCase().trim();
@@ -291,8 +333,25 @@ export async function getContractsAction(filters?: {
         (c.agency?.nameEn && c.agency.nameEn.toLowerCase().includes(q)) ||
         (c.agency?.country && c.agency.country.toLowerCase().includes(q)) ||
         c.visaNumber.includes(q) ||
-        (c.musanedContractNumber && c.musanedContractNumber.includes(q))
+        (c.musanedContractNumber && c.musanedContractNumber.includes(q)) ||
+        (c.assignedEmployee?.name && c.assignedEmployee.name.toLowerCase().includes(q))
       );
+    }
+
+    // Query staff employees for filter options
+    let staffEmployees: { id: string; name: string; email: string }[] = [];
+    try {
+      staffEmployees = await db
+        .select({ id: users.id, name: users.name, email: users.email })
+        .from(users)
+        .where(
+          and(
+            or(eq(users.role, "admin"), eq(users.role, "employee")),
+            eq(users.isActive, true)
+          )
+        );
+    } catch {
+      // Fallback: silently ignore if table not accessible
     }
 
     return {
@@ -302,12 +361,13 @@ export async function getContractsAction(filters?: {
       currentUserRole,
       currentUserName,
       archivedCount,
+      staffEmployees,
     };
   } catch (error: any) {
     console.error("Failed to fetch operations contracts:", error);
     return {
       contracts: [],
-      stats: { total: 0, medicalUnderway: 0, needWekala: 0, visaPending: 0, visaStamped: 0, arrivalsThisWeek: 0 },
+      stats: { total: 0, medicalUnderway: 0, needWekala: 0, wekalaDone: 0, visaPending: 0, visaStamped: 0, arrivalsThisWeek: 0 },
       currentUserId: "",
       currentUserRole: "admin",
       currentUserName: "",
@@ -1107,5 +1167,225 @@ export async function getArchivedContractsAction(filters?: {
     };
   }
 }
+
+// ==========================================
+// 12. Create Direct Hire Contract (استقدام بالاسم وتفريغ العميل ونقل لمسار مساند)
+// ==========================================
+export async function createDirectHireContractAction(workerId: string): Promise<{
+  success: boolean;
+  contractId?: string;
+  error?: string;
+}> {
+  try {
+    const session = await getCurrentSession();
+    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+      return { success: false, error: "غير مصرح لك بإنشاء عقود استقدام بالاسم" };
+    }
+
+    const [worker] = await db
+      .select()
+      .from(workerCvs)
+      .where(eq(workerCvs.id, workerId))
+      .limit(1);
+
+    if (!worker) {
+      return { success: false, error: "تعذر العثور على سجل العاملة" };
+    }
+
+    const now = new Date();
+    const todayStr = now.toISOString().split("T")[0];
+
+    // Generate safe unique placeholder data for blank client
+    const randDigits = Math.floor(10000000 + Math.random() * 90000000).toString();
+    const placeholderNationalId = `10${randDigits}`;
+    const placeholderPhone = `05${randDigits}`;
+    const placeholderVisa = `20${randDigits}`;
+
+    // Create a new blank placeholder client record so employee/admin can edit it
+    const [newClient] = await db
+      .insert(clients)
+      .values({
+        fullName: "بانتظار تسجيل بيانات العميل",
+        nationalId: placeholderNationalId,
+        primaryPhone: placeholderPhone,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: clients.id });
+
+    // Check if worker already has a contract record in recruitmentContracts
+    const [existingContract] = await db
+      .select({ id: recruitmentContracts.id, isArchived: recruitmentContracts.isArchived })
+      .from(recruitmentContracts)
+      .where(eq(recruitmentContracts.workerCvId, workerId))
+      .limit(1);
+
+    let targetContractId = existingContract?.id;
+
+    if (existingContract) {
+      // Re-open from archive to active operations and reset tracking with blank client
+      await db
+        .update(recruitmentContracts)
+        .set({
+          clientId: newClient.id,
+          contractDate: todayStr,
+          visaNumber: placeholderVisa,
+          arrivalCity: "عنيزة - القصيم",
+          musanedContractNumber: null,
+          intermediaryNumber: null,
+          medicalStatus: "unspecified",
+          trainingStatusId: null,
+          wekalaStatus: "unspecified",
+          wekalaNumber: null,
+          visaStampingStatus: "unspecified",
+          travelDate: null,
+          arrivalDate: null,
+          arrivalTime: null,
+          arrivalAirport: null,
+          isArchived: false,
+          archivedAt: null,
+          arrivalConfirmedAt: null,
+          archiveReason: null,
+          assignedEmployeeId: session.id,
+          updatedAt: now,
+        })
+        .where(eq(recruitmentContracts.id, existingContract.id));
+    } else {
+      // Insert new contract
+      const [newContract] = await db
+        .insert(recruitmentContracts)
+        .values({
+          clientId: newClient.id,
+          workerCvId: worker.id,
+          contractDate: todayStr,
+          visaNumber: placeholderVisa,
+          arrivalCity: "عنيزة - القصيم",
+          assignedEmployeeId: session.id,
+          medicalStatus: "unspecified",
+          wekalaStatus: "unspecified",
+          visaStampingStatus: "unspecified",
+          isArchived: false,
+        })
+        .returning({ id: recruitmentContracts.id });
+
+      targetContractId = newContract.id;
+    }
+
+    // Auto-enrich worker's workExperience with Ex-KSA if not already present
+    let enrichedExp: any[] = Array.isArray(worker.workExperience) ? worker.workExperience : [];
+    const hasKsaExp = enrichedExp.some((e) => 
+      e.country?.includes("السعودية") || e.country?.toLowerCase()?.includes("saudi") || e.country?.toLowerCase()?.includes("ksa")
+    );
+    if (!hasKsaExp) {
+      enrichedExp = [
+        {
+          country: "المملكة العربية السعودية",
+          position: "عاملة منزلية ورعاية منزلية",
+          durationYears: 2,
+          notes: "عقد استقدام سابق منتهي بنجاح (Ex-KSA)",
+        },
+        ...enrichedExp,
+      ];
+    }
+
+    // Mark worker as contracted and update experience
+    await db
+      .update(workerCvs)
+      .set({
+        status: "contracted",
+        workExperience: enrichedExp,
+        profession: worker.profession?.includes("السعودية") 
+          ? worker.profession 
+          : "عاملة منزلية (خبرة سابقة في السعودية)",
+        updatedAt: now,
+      })
+      .where(eq(workerCvs.id, workerId));
+
+    revalidatePath("/admin/operations");
+    revalidatePath("/admin/operations/archive");
+    revalidatePath("/admin/workers");
+    revalidatePath("/admin");
+
+    return { success: true, contractId: targetContractId };
+  } catch (error: any) {
+    console.error("createDirectHireContractAction error:", error);
+    return { success: false, error: error?.message || "فشل إنشاء عقد الاستقدام بالاسم" };
+  }
+}
+
+// ==========================================
+// 13. Remove Worker from Contract / Cancel Contract
+// ==========================================
+export async function removeContractWorkerAction(
+  contractId: string,
+  options?: {
+    deleteWorkerPermanently?: boolean;
+    reason?: string;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const session = await getCurrentSession();
+    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+      return { success: false, error: "غير مصرح لك بحذف أو تحرير العاملة من العقد" };
+    }
+
+    const [contract] = await db
+      .select({
+        id: recruitmentContracts.id,
+        workerCvId: recruitmentContracts.workerCvId,
+        serialNumber: recruitmentContracts.serialNumber,
+      })
+      .from(recruitmentContracts)
+      .where(eq(recruitmentContracts.id, contractId))
+      .limit(1);
+
+    if (!contract) {
+      return { success: false, error: "تعذر العثور على العقد المطلوب" };
+    }
+
+    const workerId = contract.workerCvId;
+
+    // 1. Delete the recruitment contract first
+    await db
+      .delete(recruitmentContracts)
+      .where(eq(recruitmentContracts.id, contractId));
+
+    // 2. Handle worker CV
+    if (options?.deleteWorkerPermanently) {
+      if (session.role !== "admin") {
+        return { success: false, error: "فقط مدير النظام (الأدمن) يمكنه حذف السيرة الذاتية نهائياً" };
+      }
+      // Delete any associated booking requests first to satisfy FK constraint
+      await db
+        .delete(bookingRequests)
+        .where(eq(bookingRequests.workerCvId, workerId));
+
+      await db
+        .delete(workerCvs)
+        .where(eq(workerCvs.id, workerId));
+    } else {
+      // Revert worker status to published so she is available for new bookings
+      await db
+        .update(workerCvs)
+        .set({
+          status: "published",
+          updatedAt: new Date(),
+        })
+        .where(eq(workerCvs.id, workerId));
+    }
+
+    revalidatePath("/admin/operations");
+    revalidatePath("/admin/operations/archive");
+    revalidatePath("/admin/workers");
+    revalidatePath("/admin");
+    revalidatePath("/workers");
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("removeContractWorkerAction error:", error);
+    return { success: false, error: error?.message || "فشل حذف أو تحرير العاملة" };
+  }
+}
+
 
 

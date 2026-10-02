@@ -152,6 +152,9 @@ export async function getAdminAgenciesAction(): Promise<{
         arrivalDate: recruitmentContracts.arrivalDate,
         travelDate: recruitmentContracts.travelDate,
         trainingStatusId: recruitmentContracts.trainingStatusId,
+        isArchived: recruitmentContracts.isArchived,
+        archiveReason: recruitmentContracts.archiveReason,
+        arrivalConfirmedAt: recruitmentContracts.arrivalConfirmedAt,
       })
       .from(recruitmentContracts);
 
@@ -177,6 +180,8 @@ export async function getAdminAgenciesAction(): Promise<{
     let totalArrivalDaysAccum = 0;
     let totalArrivalCount = 0;
 
+    const nowTime = Date.now();
+
     for (const agency of allAgencies) {
       // Ensure training stages exist for this agency
       let agencyStages = allTrainingStages.filter(
@@ -195,19 +200,107 @@ export async function getAdminAgenciesAction(): Promise<{
       const candidatesCount = agencyWorkers.length;
       totalCandidatesAll += candidatesCount;
 
+      // Available CVs (published or approved_ready, not contracted or reserved)
+      const availableCvsCount = agencyWorkers.filter(
+        (w) => w.status === "published" || w.status === "approved_ready"
+      ).length;
+
+      let totalContractsCount = 0;
       let activeContractsCount = 0;
+      let under60DaysCount = 0;
+      let between60And90DaysCount = 0;
+      let over90DaysCount = 0;
+
+      let arrivedContractsCount = 0;
+      let arrivedContractsWithDurationCount = 0;
+      let agencyArrivalDaysAccum = 0;
+
+      let workRefusalCount = 0;
+
       let agencyFitCount = 0;
       let agencyMedicalCount = 0;
-      let agencyArrivalDaysAccum = 0;
-      let agencyArrivalCount = 0;
       let inTrainingCount = 0;
       let readyForFlightCount = 0;
 
       for (const w of agencyWorkers) {
         const contract = workerContractMap.get(w.id);
+
+        // Check refusal of work (نسبة وعدد حالات رفض العمل)
+        const reasonLower = (contract?.archiveReason || "").toLowerCase();
+        const isRefusal =
+          reasonLower.includes("رفض") ||
+          reasonLower.includes("refus") ||
+          reasonLower.includes("هروب") ||
+          w.status === "rejected";
+
+        if (isRefusal) {
+          workRefusalCount++;
+        }
+
         if (contract) {
-          activeContractsCount++;
+          totalContractsCount++;
           totalContractsAll++;
+
+          const arrivalRaw = contract.arrivalConfirmedAt || contract.arrivalDate;
+          const arrivalTime = arrivalRaw ? new Date(arrivalRaw).getTime() : NaN;
+          const isArrived = Boolean(
+            (contract.isArchived && (contract.arrivalConfirmedAt || contract.arrivalDate || contract.travelDate)) ||
+            (!isNaN(arrivalTime) && arrivalTime <= nowTime) ||
+            contract.archiveReason?.includes("وصول")
+          );
+
+          if (isArrived) {
+            arrivedContractsCount++;
+
+            // Calculate arrival duration: days between contractDate and arrivalDate
+            if (contract.contractDate) {
+              const start = new Date(contract.contractDate).getTime();
+              const end = !isNaN(arrivalTime) ? arrivalTime : (contract.travelDate ? new Date(contract.travelDate).getTime() : NaN);
+              if (!isNaN(start) && !isNaN(end) && end >= start) {
+                const days = Math.round((end - start) / (1000 * 60 * 60 * 24));
+                if (days >= 0 && days < 365) {
+                  agencyArrivalDaysAccum += days;
+                  arrivedContractsWithDurationCount++;
+                  totalArrivalDaysAccum += days;
+                  totalArrivalCount++;
+                }
+              }
+            }
+          }
+
+          // Active contracts tracking (not archived and not arrived)
+          if (!contract.isArchived && !isArrived) {
+            activeContractsCount++;
+
+            // Elapsed duration since contractDate
+            if (contract.contractDate) {
+              const start = new Date(contract.contractDate).getTime();
+              if (!isNaN(start)) {
+                const elapsedDays = Math.max(0, Math.floor((nowTime - start) / (1000 * 60 * 60 * 24)));
+                if (elapsedDays < 60) {
+                  under60DaysCount++;
+                } else if (elapsedDays <= 90) {
+                  between60And90DaysCount++;
+                } else {
+                  over90DaysCount++;
+                }
+              } else {
+                under60DaysCount++;
+              }
+            } else {
+              under60DaysCount++;
+            }
+
+            // Training count
+            if (contract.trainingStatusId) {
+              inTrainingCount++;
+            }
+
+            // Ready for flight / Visa stamped
+            if (contract.visaStampingStatus === "visa_stamped" || contract.travelDate) {
+              readyForFlightCount++;
+            }
+          }
 
           // Medical check
           if (contract.medicalStatus && contract.medicalStatus !== "unspecified" && contract.medicalStatus !== "no_gcc") {
@@ -218,43 +311,22 @@ export async function getAdminAgenciesAction(): Promise<{
               totalFitCount++;
             }
           }
-
-          // Training count
-          if (contract.trainingStatusId) {
-            inTrainingCount++;
-          }
-
-          // Ready for flight / Visa stamped
-          if (contract.visaStampingStatus === "visa_stamped" || contract.travelDate) {
-            readyForFlightCount++;
-          }
-
-          // Arrival duration calculation
-          if (contract.contractDate && (contract.arrivalDate || contract.travelDate)) {
-            const start = new Date(contract.contractDate).getTime();
-            const end = new Date(contract.arrivalDate || contract.travelDate || "").getTime();
-            if (!isNaN(start) && !isNaN(end) && end > start) {
-              const days = Math.round((end - start) / (1000 * 60 * 60 * 24));
-              if (days > 10 && days < 180) {
-                agencyArrivalDaysAccum += days;
-                agencyArrivalCount++;
-                totalArrivalDaysAccum += days;
-                totalArrivalCount++;
-              }
-            }
-          }
         }
       }
 
-      // Fit rate calculation (fallback default 96% if no contracts yet)
+      // Calculations:
       const medicalFitRate = agencyMedicalCount > 0
         ? Math.round((agencyFitCount / agencyMedicalCount) * 100)
         : 96;
 
-      // Avg arrival days (fallback default 38 days)
-      const avgArrivalDays = agencyArrivalCount > 0
-        ? Math.round(agencyArrivalDaysAccum / agencyArrivalCount)
-        : 38;
+      const avgArrivalDays = arrivedContractsWithDurationCount > 0
+        ? Math.round(agencyArrivalDaysAccum / arrivedContractsWithDurationCount)
+        : 0;
+
+      const refusalDenominator = totalContractsCount > 0 ? totalContractsCount : candidatesCount;
+      const workRefusalRate = refusalDenominator > 0
+        ? Math.min(100, Math.round((workRefusalCount / refusalDenominator) * 100))
+        : 0;
 
       agencyItems.push({
         id: agency.id,
@@ -273,9 +345,17 @@ export async function getAdminAgenciesAction(): Promise<{
         createdAt: agency.createdAt ? new Date(agency.createdAt).toISOString() : new Date().toISOString(),
         updatedAt: agency.updatedAt ? new Date(agency.updatedAt).toISOString() : new Date().toISOString(),
         candidatesCount,
+        availableCvsCount,
         activeContractsCount,
-        medicalFitRate,
+        under60DaysCount,
+        between60And90DaysCount,
+        over90DaysCount,
+        arrivedContractsCount,
+        arrivedContractsWithDurationCount,
         avgArrivalDays,
+        workRefusalRate,
+        workRefusalCount,
+        medicalFitRate,
         inTrainingCount,
         readyForFlightCount,
         trainingStages: agencyStages.map((s) => ({

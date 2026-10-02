@@ -25,7 +25,7 @@ export default async function OperationsPage() {
   }
 
   const [
-    { contracts, stats, currentUserId, currentUserRole, currentUserName, archivedCount },
+    { contracts, stats, currentUserId, currentUserRole, currentUserName, archivedCount, staffEmployees },
     airportOptions,
     availableWorkersRes,
   ] = await Promise.all([
@@ -44,6 +44,7 @@ export default async function OperationsPage() {
       airportOptions={airportOptions}
       initialAvailableWorkers={availableWorkersRes.workers || []}
       initialArchivedCount={archivedCount}
+      initialStaffEmployees={staffEmployees || []}
     />
   );
 }

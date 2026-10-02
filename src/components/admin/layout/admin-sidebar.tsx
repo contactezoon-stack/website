@@ -28,7 +28,7 @@ import {
   Archive,
   Globe2,
 } from "lucide-react";
-import { UserRole, SessionUser } from "@/lib/auth/roles";
+import { UserRole, SessionUser, getModuleKeyForRoute } from "@/lib/auth/roles";
 import { logoutAction } from "@/lib/auth/actions";
 
 interface NavItem {
@@ -262,9 +262,15 @@ export function AdminSidebar({
       {/* ---------------- 2. Navigation Groups ---------------- */}
       <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5 scrollbar-thin">
         {NAV_GROUPS.map((group, groupIdx) => {
-          const visibleItems = group.items.filter((item) =>
-            item.roles.includes(user.role),
-          );
+          const visibleItems = group.items.filter((item) => {
+            if (user.permissions) {
+              const modKey = getModuleKeyForRoute(item.href);
+              if (modKey && user.permissions[modKey]) {
+                return Boolean(user.permissions[modKey].allowed);
+              }
+            }
+            return item.roles.includes(user.role);
+          });
 
           if (visibleItems.length === 0) return null;
 

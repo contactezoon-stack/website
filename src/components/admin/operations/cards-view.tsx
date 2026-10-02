@@ -207,52 +207,76 @@ export function OperationsCardsView({
                       <User className="w-3.5 h-3.5 text-[#207281]" />
                       <span>بيانات العميل والكفيل:</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setEditingClientContractId(c.id)}
-                      className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                      title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
-                    >
-                      <UserCog className="w-2.5 h-2.5" />
-                      <span>تغيير بيانات العميل</span>
-                    </button>
+                    {c.client.fullName !== "بانتظار تسجيل بيانات العميل" && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingClientContractId(c.id)}
+                        className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
+                        title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
+                      >
+                        <UserCog className="w-2.5 h-2.5" />
+                        <span>تغيير بيانات العميل</span>
+                      </button>
+                    )}
                   </div>
-                  <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
-                    <span className="text-slate-500 font-sans">
-                      الهوية الوطنية:
-                    </span>
-                    <span className="font-bold">{c.client.nationalId}</span>
-                  </div>
-                  {c.client.hijriBirthDate && (
-                    <div className="text-xs text-slate-700 flex items-center justify-between">
-                      <span className="text-slate-500">الميلاد الهجري:</span>
-                      <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200">
-                        {c.client.hijriBirthDate}
-                      </span>
+                  {c.client.fullName === "بانتظار تسجيل بيانات العميل" ? (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1.5">
+                      <div className="font-bold text-xs text-amber-900 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                        <span>بانتظار تسجيل بيانات العميل والتأشيرة</span>
+                      </div>
+                      <p className="text-[11px] text-amber-800 leading-tight">
+                        استقدام بالاسم: يرجى تسجيل بيانات الكفيل والتأشيرة لمتابعة المعاملة.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setEditingClientContractId(c.id)}
+                        className="w-full mt-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                      >
+                        <UserCog className="w-3.5 h-3.5" />
+                        <span>تعبئة بيانات العميل والتأشيرة</span>
+                      </button>
                     </div>
+                  ) : (
+                    <>
+                      <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
+                        <span className="text-slate-500 font-sans">
+                          الهوية الوطنية:
+                        </span>
+                        <span className="font-bold">{c.client.nationalId}</span>
+                      </div>
+                      {c.client.hijriBirthDate && (
+                        <div className="text-xs text-slate-700 flex items-center justify-between">
+                          <span className="text-slate-500">الميلاد الهجري:</span>
+                          <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200">
+                            {c.client.hijriBirthDate}
+                          </span>
+                        </div>
+                      )}
+                      <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
+                        <span className="text-slate-500 font-sans">
+                          الجوال الأساسي:
+                        </span>
+                        <span className="font-bold text-slate-900">
+                          {c.client.primaryPhone}
+                        </span>
+                      </div>
+                      {c.client.secondaryPhone && (
+                        <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
+                          <span className="text-slate-500 font-sans">
+                            جوال إضافي:
+                          </span>
+                          <span>{c.client.secondaryPhone}</span>
+                        </div>
+                      )}
+                      <div className="text-xs text-slate-700 flex items-center justify-between pt-1 border-t border-slate-200/60">
+                        <span className="text-slate-500">وجهة الوصول:</span>
+                        <span className="font-bold text-[#207281]">
+                          {c.arrivalCity || "—"}
+                        </span>
+                      </div>
+                    </>
                   )}
-                  <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
-                    <span className="text-slate-500 font-sans">
-                      الجوال الأساسي:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      {c.client.primaryPhone}
-                    </span>
-                  </div>
-                  {c.client.secondaryPhone && (
-                    <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
-                      <span className="text-slate-500 font-sans">
-                        جوال إضافي:
-                      </span>
-                      <span>{c.client.secondaryPhone}</span>
-                    </div>
-                  )}
-                  <div className="text-xs text-slate-700 flex items-center justify-between pt-1 border-t border-slate-200/60">
-                    <span className="text-slate-500">وجهة الوصول:</span>
-                    <span className="font-bold text-[#207281]">
-                      {c.arrivalCity || "—"}
-                    </span>
-                  </div>
                 </div>
               )}
 

@@ -1,8 +1,10 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { I18nProvider } from "@/i18n/context";
 import { SweetAlertContainer } from "@/components/ui/sweet-alert";
+import { RouteTopLoader } from "@/components/ui/route-top-loader";
 import "./globals.css";
 
 const bigVesta = localFont({
@@ -62,6 +64,9 @@ export default function RootLayout({
       <body
         className={`${bigVesta.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary`}
       >
+        <Suspense fallback={null}>
+          <RouteTopLoader />
+        </Suspense>
         <I18nProvider initialLocale="ar">
           {children}
           <SweetAlertContainer />

@@ -47,6 +47,7 @@ interface OperationsViewProps {
   airportOptions?: StatusItemConfig[];
   initialAvailableWorkers?: AvailableWorkerItem[];
   initialArchivedCount?: number;
+  initialStaffEmployees?: { id: string; name: string; email: string }[];
 }
 
 export function OperationsView({
@@ -58,6 +59,7 @@ export function OperationsView({
   airportOptions,
   initialAvailableWorkers = [],
   initialArchivedCount = 0,
+  initialStaffEmployees = [],
 }: OperationsViewProps) {
   const [contracts, setContracts] =
     useState<RecruitmentContractItem[]>(initialContracts);
@@ -77,6 +79,7 @@ export function OperationsView({
   const [selectedAgency, setSelectedAgency] = useState<string>("all");
   const [selectedNationality, setSelectedNationality] = useState<string>("all");
   const [selectedEmployee, setSelectedEmployee] = useState<string>("all");
+  const [selectedActionStage, setSelectedActionStage] = useState<string>("all");
   const [sortBy, setSortBy] = useState<
     "date_desc" | "date_asc" | "agency" | "nationality" | "musaned_urgency" | "client_name" | "employee"
   >("date_desc");
@@ -223,6 +226,15 @@ export function OperationsView({
   const employeeFilterOptions: FilterOption[] = useMemo(() => {
     const map = new Map<string, { id: string; name: string; count: number }>();
 
+    // Seed from all available staff members
+    initialStaffEmployees?.forEach((emp) => {
+      map.set(emp.id, {
+        id: emp.id,
+        name: emp.name,
+        count: 0,
+      });
+    });
+
     contracts.forEach((c) => {
       if (c.assignedEmployee && c.assignedEmployee.name) {
         const key = c.assignedEmployee.id || c.assignedEmployee.name;
@@ -247,7 +259,7 @@ export function OperationsView({
       },
       {
         value: "mine",
-        label: `طلباتي فقط (${currentUserName || "حسابي"})`,
+        label: `⭐ طلباتي فقط (${currentUserName || "حسابي"})`,
         count: myRequestsCount,
       },
     ];
@@ -266,7 +278,17 @@ export function OperationsView({
     });
 
     return opts;
-  }, [contracts, currentUserId, currentUserName, myRequestsCount]);
+  }, [contracts, currentUserId, currentUserName, myRequestsCount, initialStaffEmployees]);
+
+  // Operational action stage filter options
+  const actionStageOptions: FilterOption[] = useMemo(() => [
+    { value: "all", label: "كافة مراحل الإجراءات", count: contracts.length },
+    { value: "wekala_done", label: "📋 تمت الوكالة (بانتظار ختم التأشيرة)", count: contracts.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped").length },
+    { value: "visa_stamped", label: "🛂 تم ختم التأشيرة (بانتظار التذاكر)", count: contracts.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate).length },
+    { value: "need_wekala", label: "⏳ مطلوب إصدار وكالة", count: contracts.filter((c) => c.wekalaStatus === "need_wekala").length },
+    { value: "medical", label: "🩺 فحص طبي قيد المتابعة", count: contracts.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus)).length },
+    { value: "flights", label: "✈️ تم حجز الرحلة وموعد الوصول", count: contracts.filter((c) => c.arrivalDate !== null || c.travelDate !== null).length },
+  ], [contracts]);
 
   const sortFilterOptions: FilterOption[] = useMemo(
     () => [
@@ -281,7 +303,7 @@ export function OperationsView({
     []
   );
 
-  // Filtered & Sorted contracts based on Employee, Agency, Nationality, and Sort order
+  // Filtered & Sorted contracts based on Employee, Action Stage, Agency, Nationality, and Sort order
   const displayedContracts = useMemo(() => {
     let list = [...contracts];
 
@@ -298,6 +320,19 @@ export function OperationsView({
           c.assignedEmployee?.id === selectedEmployee ||
           c.assignedEmployee?.name === selectedEmployee
       );
+    }
+
+    // Filter by Action Stage
+    if (selectedActionStage === "wekala_done") {
+      list = list.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped");
+    } else if (selectedActionStage === "visa_stamped") {
+      list = list.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate);
+    } else if (selectedActionStage === "need_wekala") {
+      list = list.filter((c) => c.wekalaStatus === "need_wekala");
+    } else if (selectedActionStage === "medical") {
+      list = list.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus));
+    } else if (selectedActionStage === "flights") {
+      list = list.filter((c) => c.arrivalDate !== null || c.travelDate !== null);
     }
 
     // Filter by Agency
@@ -351,7 +386,7 @@ export function OperationsView({
     });
 
     return list;
-  }, [contracts, selectedEmployee, selectedAgency, selectedNationality, sortBy, currentUserId, currentUserName]);
+  }, [contracts, selectedEmployee, selectedActionStage, selectedAgency, selectedNationality, sortBy, currentUserId, currentUserName]);
 
   // Refresh data from server
   const refreshData = () => {
@@ -671,6 +706,9 @@ export function OperationsView({
         onEmployeeChange={setSelectedEmployee}
         employeeOptions={employeeFilterOptions}
         myRequestsCount={myRequestsCount}
+        selectedActionStage={selectedActionStage}
+        onActionStageChange={setSelectedActionStage}
+        actionStageOptions={actionStageOptions}
         sortBy={sortBy}
         onSortByChange={(val) => setSortBy(val as any)}
         sortOptions={sortFilterOptions}
@@ -678,6 +716,7 @@ export function OperationsView({
           setSelectedAgency("all");
           setSelectedNationality("all");
           setSelectedEmployee("all");
+          setSelectedActionStage("all");
           setSortBy("date_desc");
         }}
         displayedCount={displayedContracts.length}
@@ -897,13 +936,13 @@ export function OperationsView({
         contract={contractToReassign}
         preloadedWorkers={availableWorkers}
         onClose={() => setContractToReassign(null)}
-        onSuccess={() => {
+        onSuccess={(customMsg?: string) => {
           if (contractToReassign) {
             setUnreadContractIds((prev) => new Set(prev).add(contractToReassign.id));
           }
           setFeedback({
             type: "success",
-            text: "تم استبدال وتعيين العاملة الجديدة للعقد بنجاح ✓",
+            text: customMsg || "تم استبدال وتعيين العاملة الجديدة للعقد بنجاح ✓",
           });
           refreshData();
           getAvailableWorkersForContractAction().then((res) => {

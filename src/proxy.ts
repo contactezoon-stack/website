@@ -46,8 +46,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. فحص الصلاحيات بحسب الدور (Role Guard)
-  const isAllowed = isRouteAllowedForRole(pathname, user.role);
+  // 4. فحص الصلاحيات بحسب الدور والصلاحيات الفردية المخصصة (Granular & Role Guard)
+  const isAllowed = isRouteAllowedForRole(pathname, user.role, user.permissions);
   if (!isAllowed) {
     // توجيه المستخدم لصفحة غير مصرح له أو لصفحته الافتراضية
     const unauthorizedUrl = new URL("/admin/unauthorized", request.url);

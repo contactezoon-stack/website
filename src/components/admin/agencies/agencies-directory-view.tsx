@@ -571,21 +571,31 @@ export function AgenciesDirectoryView({
                       </div>
                     </div>
 
-                    {agency.isBlocked ? (
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
-                        <Ban className="w-3.5 h-3.5 text-rose-600" />
-                        محظور
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 rounded-full border border-teal-200/60 dark:border-teal-800/40 flex items-center gap-1"
+                        title="نسبة اللياقة الطبية"
+                      >
+                        <Stethoscope className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+                        {agency.medicalFitRate}% لياقة
                       </span>
-                    ) : agency.isVerified ? (
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        موثق بمساند
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 px-2 py-0.5 rounded-full">
-                        قيد التدقيق
-                      </span>
-                    )}
+
+                      {agency.isBlocked ? (
+                        <span className="flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
+                          <Ban className="w-3.5 h-3.5 text-rose-600" />
+                          محظور
+                        </span>
+                      ) : agency.isVerified ? (
+                        <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          موثق بمساند
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 px-2 py-0.5 rounded-full">
+                          قيد التدقيق
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
@@ -661,30 +671,108 @@ export function AgenciesDirectoryView({
                     </div>
                   </div>
 
-                  {/* 4 Mini KPIs */}
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                      <div className="text-xs text-slate-400">الكوادر</div>
-                      <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
-                        {agency.candidatesCount}
+                  {/* Agency Operational Statistics */}
+                  <div className="space-y-2.5">
+                    {/* Row 1: Top 4 KPI Cards */}
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      {/* 1. السير المتاحة */}
+                      <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 flex flex-col justify-between">
+                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">السير المتاحة</div>
+                        <div className="text-base font-black text-slate-900 dark:text-white my-0.5">
+                          {agency.availableCvsCount ?? 0}
+                        </div>
+                        <div className="text-[9px] text-slate-400 leading-none">
+                          من {agency.candidatesCount} سيرة
+                        </div>
+                      </div>
+
+                      {/* 2. العقود الواصلة */}
+                      <div className="p-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40 flex flex-col justify-between">
+                        <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">عقود واصلة</div>
+                        <div className="text-base font-black text-emerald-700 dark:text-emerald-300 my-0.5">
+                          {agency.arrivedContractsCount ?? 0}
+                        </div>
+                        <div className="text-[9px] text-emerald-600/70 dark:text-emerald-400/60 leading-none">
+                          مكتمل الوصول
+                        </div>
+                      </div>
+
+                      {/* 3. متوسط أيام الوصول / عدد العقود */}
+                      <div className="p-2 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 flex flex-col justify-between">
+                        <div className="text-[11px] font-medium text-blue-700 dark:text-blue-400">متوسط الوصول</div>
+                        <div className="text-base font-black text-blue-700 dark:text-blue-300 my-0.5">
+                          {agency.avgArrivalDays > 0 ? `${agency.avgArrivalDays} يوم` : "—"}
+                        </div>
+                        <div
+                          className="text-[9px] text-blue-600/70 dark:text-blue-400/60 leading-none"
+                          title="محسوب بين تاريخ إبرام العقد وتاريخ الوصول الفعلي"
+                        >
+                          {agency.arrivedContractsWithDurationCount > 0
+                            ? `محسوب لـ ${agency.arrivedContractsWithDurationCount} عقد`
+                            : "لا توجد عقود"}
+                        </div>
+                      </div>
+
+                      {/* 4. نسبة رفض العمل */}
+                      <div
+                        className={`p-2 rounded-xl border flex flex-col justify-between ${
+                          (agency.workRefusalRate ?? 0) > 10
+                            ? "bg-rose-50/60 dark:bg-rose-950/30 border-rose-100 dark:border-rose-900/40 text-rose-700 dark:text-rose-400"
+                            : "bg-slate-50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800/80 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        <div className="text-[11px] font-medium">رفض العمل</div>
+                        <div
+                          className={`text-base font-black my-0.5 ${
+                            (agency.workRefusalRate ?? 0) > 0
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-slate-800 dark:text-white"
+                          }`}
+                        >
+                          {agency.workRefusalRate ?? 0}%
+                        </div>
+                        <div className="text-[9px] text-slate-400 leading-none">
+                          {agency.workRefusalCount ?? 0} حالة رفض
+                        </div>
                       </div>
                     </div>
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                      <div className="text-xs text-slate-400">العقود</div>
-                      <div className="text-sm font-black text-purple-600 dark:text-purple-400 mt-0.5">
-                        {agency.activeContractsCount}
+
+                    {/* Row 2: Active Contracts Pipeline (العقود السارية وفتراتها) */}
+                    <div className="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                          <Clock className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                          العقود السارية قيد التنفيذ:
+                        </span>
+                        <span className="text-xs font-black px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
+                          {agency.activeContractsCount ?? 0} عقد
+                        </span>
                       </div>
-                    </div>
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                      <div className="text-xs text-slate-400">اللياقة</div>
-                      <div className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
-                        {agency.medicalFitRate}%
-                      </div>
-                    </div>
-                    <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-                      <div className="text-xs text-slate-400">الوصول</div>
-                      <div className="text-sm font-black text-amber-600 dark:text-amber-400 mt-0.5">
-                        ~{agency.avgArrivalDays}ي
+
+                      <div className="grid grid-cols-3 gap-1.5 text-center">
+                        {/* Under 60 days */}
+                        <div className="py-1 px-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/50">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">أقل من 60 يوم</div>
+                          <div className="text-xs font-black text-emerald-800 dark:text-emerald-200 mt-0.5">
+                            {agency.under60DaysCount ?? 0}
+                          </div>
+                        </div>
+
+                        {/* 60 to 90 days */}
+                        <div className="py-1 px-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/50">
+                          <div className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">60 إلى 90 يوم</div>
+                          <div className="text-xs font-black text-amber-800 dark:text-amber-200 mt-0.5">
+                            {agency.between60And90DaysCount ?? 0}
+                          </div>
+                        </div>
+
+                        {/* Over 90 days */}
+                        <div className="py-1 px-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200/60 dark:border-rose-900/50">
+                          <div className="text-[10px] text-rose-700 dark:text-rose-400 font-medium">تجاوزت 90 يوم</div>
+                          <div className="text-xs font-black text-rose-800 dark:text-rose-200 mt-0.5">
+                            {agency.over90DaysCount ?? 0}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -794,11 +882,12 @@ export function AgenciesDirectoryView({
                 <tr>
                   <th className="p-3.5">الدولة</th>
                   <th className="p-3.5">اسم المكتب الخارجي</th>
-                  <th className="p-3.5">المسؤول وجهات الاتصال</th>
-                  <th className="p-3.5 text-center">الكوادر</th>
-                  <th className="p-3.5 text-center">العقود</th>
+                  <th className="p-3.5">المسؤول والتواصل</th>
+                  <th className="p-3.5 text-center">السير المتاحة</th>
+                  <th className="p-3.5 text-center">العقود السارية</th>
+                  <th className="p-3.5 text-center">الواصلة وسرعة الوصول</th>
+                  <th className="p-3.5 text-center">رفض العمل</th>
                   <th className="p-3.5 text-center">اللياقة</th>
-                  <th className="p-3.5 text-center">متوسط الوصول</th>
                   <th className="p-3.5 text-center">الحالة</th>
                   <th className="p-3.5 text-center">الإجراءات</th>
                 </tr>
@@ -847,17 +936,65 @@ export function AgenciesDirectoryView({
                           </a>
                         </div>
                       </td>
-                      <td className="p-3.5 text-center font-bold text-slate-900 dark:text-white">
-                        {agency.candidatesCount}
+                      {/* السير المتاحة */}
+                      <td className="p-3.5 text-center">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {agency.availableCvsCount} متاحة
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          من {agency.candidatesCount} إجمالي
+                        </div>
                       </td>
-                      <td className="p-3.5 text-center font-bold text-purple-600">
-                        {agency.activeContractsCount}
+
+                      {/* العقود السارية وفتراتها */}
+                      <td className="p-3.5 text-center">
+                        <div className="font-bold text-purple-600 dark:text-purple-400">
+                          {agency.activeContractsCount} ساري
+                        </div>
+                        <div className="text-[10px] flex items-center justify-center gap-1.5 mt-0.5">
+                          <span className="text-emerald-600 font-semibold" title="أقل من 60 يوم">
+                            {agency.under60DaysCount} (&lt;60ي)
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600">•</span>
+                          <span className="text-amber-600 font-semibold" title="60 - 90 يوم">
+                            {agency.between60And90DaysCount} (60-90ي)
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600">•</span>
+                          <span className="text-rose-600 font-semibold" title="تجاوزت 90 يوم">
+                            {agency.over90DaysCount} (&gt;90ي)
+                          </span>
+                        </div>
                       </td>
-                      <td className="p-3.5 text-center font-bold text-emerald-600">
+
+                      {/* العقود الواصلة ومتوسط الوصول */}
+                      <td className="p-3.5 text-center">
+                        <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {agency.arrivedContractsCount} واصل
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                          {agency.avgArrivalDays > 0 ? `${agency.avgArrivalDays} يوم` : "—"}
+                        </div>
+                      </td>
+
+                      {/* نسبة رفض العمل */}
+                      <td className="p-3.5 text-center">
+                        <div
+                          className={`font-bold ${
+                            agency.workRefusalRate > 10
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-slate-700 dark:text-slate-300"
+                          }`}
+                        >
+                          {agency.workRefusalRate}%
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {agency.workRefusalCount} حالة
+                        </div>
+                      </td>
+
+                      {/* اللياقة */}
+                      <td className="p-3.5 text-center font-bold text-teal-600 dark:text-teal-400">
                         {agency.medicalFitRate}%
-                      </td>
-                      <td className="p-3.5 text-center font-medium text-slate-600 dark:text-slate-300">
-                        {agency.avgArrivalDays} يوم
                       </td>
                       <td className="p-3.5 text-center">
                         {agency.isBlocked ? (

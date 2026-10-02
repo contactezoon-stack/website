@@ -201,6 +201,24 @@ export function OperationsTableView({
                       onSave={onUpdateClientDetails}
                       onCancel={() => setEditingClientContractId(null)}
                     />
+                  ) : c.client.fullName === "بانتظار تسجيل بيانات العميل" ? (
+                    <div className="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 text-amber-950 space-y-2 shadow-xs min-w-[240px]">
+                      <div className="flex items-center gap-1.5 font-black text-xs text-amber-900">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0 inline-block" />
+                        <span>بانتظار تسجيل بيانات العميل والتأشيرة</span>
+                      </div>
+                      <p className="text-[11px] text-amber-800 leading-relaxed font-medium">
+                        تم استقدام العاملة بالاسم من الأرشيف. البيانات مفرغة حالياً لتعبئتها من قبل الموظف أو الإدارة.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setEditingClientContractId(c.id)}
+                        className="w-full px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
+                      >
+                        <UserCog className="w-3.5 h-3.5" />
+                        <span>تعبئة بيانات العميل والتأشيرة الآن</span>
+                      </button>
+                    </div>
                   ) : (
                     <>
                       <div className="font-black text-slate-900 text-sm">

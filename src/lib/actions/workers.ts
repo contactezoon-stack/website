@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { workerCvs, agencies, users, recruitmentCountries } from "@/db/schema";
+import { workerCvs, agencies, users, recruitmentCountries, recruitmentContracts } from "@/db/schema";
 import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { WorkerCV } from "@/types/worker";
@@ -443,25 +443,23 @@ export interface CreateWorkerInput {
   monthlySalary?: number;
   status?: string;
   adminNotes?: string;
+  rehireWorkerId?: string; // في حال إعادة استقدام وتفعيل سيرة لعاملة مستقدمة سابقاً
 }
 
 // ==========================================
-// 2. Check Passport Duplicate Action (التحقق الفوري من عدم تكرار رقم الجواز)
+// 2. Check Passport Duplicate Action (التحقق الفوري مع دعم إعادة الاستقدام الذكية)
 // ==========================================
 export async function checkPassportDuplicateAction(
   passportNumber: string,
   excludeWorkerId?: string
 ): Promise<{
   isDuplicate: boolean;
+  canRehire?: boolean;
+  isActiveContract?: boolean;
   message?: string;
-  worker?: {
-    id: string;
-    referenceCode: string;
-    fullNameAr: string | null;
-    fullNameEn: string;
-    nationality: string;
-    status: string;
-  };
+  worker?: any;
+  previousContractsCount?: number;
+  lastContractNumber?: string | null;
 }> {
   try {
     const cleanPassport = (passportNumber || "").trim().toUpperCase().replace(/[\s-]/g, "");
@@ -485,10 +483,42 @@ export async function checkPassportDuplicateAction(
       .select({
         id: workerCvs.id,
         referenceCode: workerCvs.referenceCode,
+        agencyId: workerCvs.agencyId,
         fullNameAr: workerCvs.fullNameAr,
         fullNameEn: workerCvs.fullNameEn,
         nationality: workerCvs.nationality,
         status: workerCvs.status,
+        dateOfBirth: workerCvs.dateOfBirth,
+        age: workerCvs.age,
+        passportNumber: workerCvs.passportNumber,
+        workerNationalId: workerCvs.workerNationalId,
+        cityOfOrigin: workerCvs.cityOfOrigin,
+        gender: workerCvs.gender,
+        religion: workerCvs.religion,
+        maritalStatus: workerCvs.maritalStatus,
+        numberOfKids: workerCvs.numberOfKids,
+        heightCm: workerCvs.heightCm,
+        weightKg: workerCvs.weightKg,
+        educationLevel: workerCvs.educationLevel,
+        personalPhotoUrl: workerCvs.personalPhotoUrl,
+        standingPhotoUrl: workerCvs.standingPhotoUrl,
+        passportPhotoUrl: workerCvs.passportPhotoUrl,
+        videoUrl: workerCvs.videoUrl,
+        arabicLevel: workerCvs.arabicLevel,
+        englishLevel: workerCvs.englishLevel,
+        skillChildCare: workerCvs.skillChildCare,
+        skillElderlyCare: workerCvs.skillElderlyCare,
+        skillCooking: workerCvs.skillCooking,
+        skillDesireToLearnCooking: workerCvs.skillDesireToLearnCooking,
+        skillCleaning: workerCvs.skillCleaning,
+        skillWashingIroning: workerCvs.skillWashingIroning,
+        skillInfantsCare: workerCvs.skillInfantsCare,
+        skillSpecialNeedsCare: workerCvs.skillSpecialNeedsCare,
+        workExperience: workerCvs.workExperience,
+        profession: workerCvs.profession,
+        recruitmentPrice: workerCvs.recruitmentPrice,
+        monthlySalary: workerCvs.monthlySalary,
+        adminNotes: workerCvs.adminNotes,
       })
       .from(workerCvs)
       .where(and(...whereConditions))
@@ -496,10 +526,71 @@ export async function checkPassportDuplicateAction(
 
     if (existing) {
       const name = existing.fullNameAr || existing.fullNameEn;
+
+      // Check linked contracts in recruitmentContracts
+      const contracts = await db
+        .select({
+          id: recruitmentContracts.id,
+          musanedContractNumber: recruitmentContracts.musanedContractNumber,
+          isArchived: recruitmentContracts.isArchived,
+          contractDate: recruitmentContracts.contractDate,
+          arrivalDate: recruitmentContracts.arrivalDate,
+        })
+        .from(recruitmentContracts)
+        .where(eq(recruitmentContracts.workerCvId, existing.id));
+
+      const hasActiveContract = contracts.some((c) => !c.isArchived);
+      const isReserved = existing.status === "reserved";
+
+      // 1. Worker is currently on an active contract or reserved for a client
+      if (hasActiveContract || isReserved) {
+        const activeContract = contracts.find((c) => !c.isArchived);
+        const contractNum = activeContract?.musanedContractNumber || "ساري";
+        return {
+          isDuplicate: true,
+          canRehire: false,
+          isActiveContract: true,
+          message: `العاملة "${name}" على رأس العمل حالياً بموجب عقد ساري رقم [${contractNum}] أو محجوزة لعميل. لا يمكن استقدامها حتى إنهاء وأرشفة العقد الحالي.`,
+          worker: existing,
+          previousContractsCount: contracts.length,
+          lastContractNumber: activeContract?.musanedContractNumber || null,
+        };
+      }
+
+      // 2. Truly a previously recruited worker returning home:
+      // Must have at least one previous contract that completed/archived OR worker status is explicitly 'archived'
+      const isTrulyPreviouslyRecruited = contracts.length > 0 && !hasActiveContract;
+      const isArchivedWorker = existing.status === "archived";
+
+      if (isTrulyPreviouslyRecruited || isArchivedWorker) {
+        return {
+          isDuplicate: true,
+          canRehire: true,
+          isActiveContract: false,
+          message: `تم التعرف على العاملة "${name}" (مستقدمة سابقاً في النظام وانتهى عقدها). يمكنك إعادة تفعيل سيرتها وترقيتها لخبرة سابقة في السعودية (Ex-KSA) أو استقدامها بالاسم.`,
+          worker: existing,
+          previousContractsCount: contracts.length,
+          lastContractNumber: contracts[0]?.musanedContractNumber || null,
+        };
+      }
+
+      // 3. Otherwise: Worker is an existing candidate already in the system (e.g. published, draft, pending review, approved ready)
+      // She was NEVER contracted before! She is currently listed in the database!
+      // This is a direct DUPLICATE and MUST BE BLOCKED!
+      let statusLabel = "متاحة للعرض والطلب";
+      if (existing.status === "pending_admin_review") statusLabel = "تحت المراجعة والتدقيق";
+      else if (existing.status === "draft") statusLabel = "مسودة غير منشورة";
+      else if (existing.status === "approved_ready") statusLabel = "معتمدة وجاهزة للتعاقد";
+      else if (existing.status === "rejected") statusLabel = "مرفوضة مسبقاً";
+
       return {
         isDuplicate: true,
-        message: `رقم جواز السفر (${cleanPassport}) مسجل مسبقاً باسم العاملة "${name}" (الكود المرجعي: ${existing.referenceCode}). يمنع النظام تكرار السيرة الذاتية لنفس الجواز.`,
+        canRehire: false,
+        isActiveContract: false,
+        message: `رقم جواز السفر (${cleanPassport}) مسجل مسبقاً في النظام باسم العاملة "${name}" بالرمز المرجعي [${existing.referenceCode}] وحالتها حالياً (${statusLabel}). يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`,
         worker: existing,
+        previousContractsCount: 0,
+        lastContractNumber: null,
       };
     }
 
@@ -526,6 +617,152 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
       return { success: false, error: "رقم جواز السفر إلزامي ومطلوب لإنشاء السيرة الذاتية" };
     }
 
+    // Determine initial status based on user role:
+    // Admin & Employee => Published directly ("متاح للعرض دغري")
+    // External Agency => Under review ("تحت المراجعة / بانتظار الاعتماد")
+    let initialStatus: any = "pending_admin_review";
+    if (user?.role === "admin" || user?.role === "employee") {
+      initialStatus = input.status || "published";
+    }
+
+    // Assign agency: if agency user, strictly lock to their agency
+    let targetAgencyId = input.agencyId;
+    if (user?.role === "external_agency") {
+      const myAgency = agenciesList.find((a) => a.id === user.agencyId) || 
+                       agenciesList.find((a) => a.countryCode === "PH") || 
+                       agenciesList[0];
+      targetAgencyId = myAgency?.id;
+    } else if (!targetAgencyId || targetAgencyId === "") {
+      const matchAgency = agenciesList.find((a) =>
+        input.nationality.toLowerCase().includes(a.countryCode.toLowerCase())
+      ) || agenciesList[0];
+      targetAgencyId = matchAgency?.id;
+    }
+
+    if (!targetAgencyId) {
+      return { success: false, error: "تعذر تعيين مكتب التعاقد الخارجي" };
+    }
+
+    // Parse and sanitize numeric integer fields safely
+    let safeHeightCm: number | null = null;
+    if (input.heightCm !== undefined && input.heightCm !== null && String(input.heightCm).trim() !== "") {
+      const parsedH = parseFloat(String(input.heightCm));
+      if (!isNaN(parsedH) && parsedH > 0) {
+        safeHeightCm = parsedH < 10 ? Math.round(parsedH * 30.48) : Math.round(parsedH);
+      }
+    }
+
+    let safeWeightKg: number | null = null;
+    if (input.weightKg !== undefined && input.weightKg !== null && String(input.weightKg).trim() !== "") {
+      const parsedW = parseFloat(String(input.weightKg));
+      if (!isNaN(parsedW) && parsedW > 0) {
+        safeWeightKg = Math.round(parsedW);
+      }
+    }
+
+    const verifiedUserId = user?.id ? await ensureUserExistsInDb(user) : null;
+
+    // ==========================================
+    // مسار إعادة الاستقدام لعاملة مستقدمة سابقاً (Re-hire Mode)
+    // ==========================================
+    if (input.rehireWorkerId) {
+      const [existingForRehire] = await db
+        .select()
+        .from(workerCvs)
+        .where(eq(workerCvs.id, input.rehireWorkerId))
+        .limit(1);
+
+      if (!existingForRehire) {
+        return { success: false, error: "تعذر العثور على سجل العاملة المطلوب إعادة استقدامها" };
+      }
+
+      // Check if passport changed and if new passport belongs to someone else
+      if (cleanPassport !== existingForRehire.passportNumber) {
+        const [conflict] = await db
+          .select({ id: workerCvs.id })
+          .from(workerCvs)
+          .where(and(eq(workerCvs.passportNumber, cleanPassport), sql`${workerCvs.id} != ${input.rehireWorkerId}`))
+          .limit(1);
+
+        if (conflict) {
+          return { success: false, error: `رقم الجواز الجديد (${cleanPassport}) مستخدم بالفعل لعاملة أخرى في النظام` };
+        }
+      }
+
+      // Auto-enrich work experience with Saudi Arabia (Ex-KSA)
+      let enrichedExp: any[] = Array.isArray(input.workExperience) ? input.workExperience : [];
+      const hasKsaExp = enrichedExp.some((e) => 
+        e.country?.includes("السعودية") || e.country?.toLowerCase()?.includes("saudi") || e.country?.toLowerCase()?.includes("ksa")
+      );
+      if (!hasKsaExp) {
+        enrichedExp = [
+          {
+            country: "المملكة العربية السعودية",
+            position: "عاملة منزلية ورعاية منزلية",
+            durationYears: 2,
+            notes: "عقد استقدام سابق منتهي بنجاح (Ex-KSA)",
+          },
+          ...enrichedExp,
+        ];
+      }
+
+      await db
+        .update(workerCvs)
+        .set({
+          agencyId: targetAgencyId,
+          status: initialStatus,
+          fullNameAr: input.fullNameAr || input.fullNameEn,
+          fullNameEn: input.fullNameEn,
+          passportNumber: cleanPassport,
+          workerNationalId: input.workerNationalId || null,
+          dateOfBirth: input.dateOfBirth || null,
+          age: Math.round(Number(input.age) || 25),
+          cityOfOrigin: input.cityOfOrigin || null,
+          nationality: input.nationality,
+          gender: input.gender || "female",
+          religion: input.religion,
+          maritalStatus: input.maritalStatus,
+          numberOfKids: Math.round(Number(input.numberOfKids || 0)),
+          heightCm: safeHeightCm,
+          weightKg: safeWeightKg,
+          educationLevel: input.educationLevel || "ثانوية عامة",
+          personalPhotoUrl: input.personalPhotoUrl,
+          standingPhotoUrl: input.standingPhotoUrl || input.personalPhotoUrl,
+          passportPhotoUrl: input.passportPhotoUrl || null,
+          videoUrl: input.videoUrl || null,
+          arabicLevel: input.arabicLevel,
+          englishLevel: input.englishLevel,
+          skillChildCare: !!input.skillChildCare,
+          skillElderlyCare: !!input.skillElderlyCare,
+          skillCooking: !!input.skillCooking,
+          skillDesireToLearnCooking: input.skillDesireToLearnCooking !== false,
+          skillCleaning: input.skillCleaning !== false,
+          skillWashingIroning: input.skillWashingIroning !== false,
+          skillInfantsCare: !!input.skillInfantsCare,
+          skillSpecialNeedsCare: !!input.skillSpecialNeedsCare,
+          workExperience: enrichedExp,
+          profession: input.profession || "عاملة منزلية (خبرة سابقة في السعودية)",
+          recruitmentPrice: input.recruitmentPrice ? String(input.recruitmentPrice) : "13500.00",
+          monthlySalary: input.monthlySalary ? String(input.monthlySalary) : "1500.00",
+          adminNotes: input.adminNotes ? `${input.adminNotes} | إعادة استقدام` : "إعادة استقدام وترقية (Ex-KSA)",
+          reviewedByUserId: initialStatus === "published" ? verifiedUserId : null,
+          reviewedAt: initialStatus === "published" ? new Date() : null,
+          publishedAt: initialStatus === "published" ? new Date() : existingForRehire.publishedAt,
+          updatedAt: new Date(),
+        })
+        .where(eq(workerCvs.id, input.rehireWorkerId));
+
+      revalidatePath("/admin/workers");
+      revalidatePath("/workers");
+      revalidatePath("/admin/operations");
+
+      return {
+        success: true,
+        workerId: existingForRehire.id,
+        referenceCode: existingForRehire.referenceCode,
+      };
+    }
+
     // Pre-check for duplicate passport in database (منع التكرار قطعياً بناءً على رقم الجواز)
     const [existingCv] = await db
       .select({
@@ -550,60 +787,14 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
       const workerName = existingCv.fullNameAr || existingCv.fullNameEn || "غير محدد";
       return {
         success: false,
-        error: `رقم جواز السفر (${cleanPassport}) مسجل مسبقاً في النظام باسم العاملة (${workerName}) برقم مرجعي [${existingCv.referenceCode}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز.`,
+        error: `رقم جواز السفر (${cleanPassport}) مسجل مسبقاً في النظام باسم العاملة (${workerName}) برقم مرجعي [${existingCv.referenceCode}]. يمنع منعاً باتاً تكرار السير الذاتية لنفس الجواز. يمكنك استخدام خيار "إعادة الاستقدام" لتحديث ملفها.`,
       };
-    }
-
-    // Assign agency: if agency user, strictly lock to their agency
-    let targetAgencyId = input.agencyId;
-    if (user?.role === "external_agency") {
-      const myAgency = agenciesList.find((a) => a.id === user.agencyId) || 
-                       agenciesList.find((a) => a.countryCode === "PH") || 
-                       agenciesList[0];
-      targetAgencyId = myAgency?.id;
-    } else if (!targetAgencyId || targetAgencyId === "") {
-      const matchAgency = agenciesList.find((a) =>
-        input.nationality.toLowerCase().includes(a.countryCode.toLowerCase())
-      ) || agenciesList[0];
-      targetAgencyId = matchAgency?.id;
-    }
-
-    if (!targetAgencyId) {
-      return { success: false, error: "تعذر تعيين مكتب التعاقد الخارجي" };
     }
 
     // Generate unique reference code e.g. KFR-PH-8291
     const natCode = input.nationality.slice(0, 2).toUpperCase();
     const randNum = Math.floor(1000 + Math.random() * 9000);
     const referenceCode = `KFR-${natCode}-${randNum}`;
-
-    // Determine initial status based on user role:
-    // Admin & Employee => Published directly ("متاح للعرض دغري")
-    // External Agency => Under review ("تحت المراجعة / بانتظار الاعتماد")
-    let initialStatus: any = "pending_admin_review";
-    if (user?.role === "admin" || user?.role === "employee") {
-      initialStatus = input.status || "published";
-    }
-
-    // Parse and sanitize numeric integer fields safely
-    let safeHeightCm: number | null = null;
-    if (input.heightCm !== undefined && input.heightCm !== null && String(input.heightCm).trim() !== "") {
-      const parsedH = parseFloat(String(input.heightCm));
-      if (!isNaN(parsedH) && parsedH > 0) {
-        // If input in feet (e.g. 5.2 feet), convert to cm: 5.2 * 30.48 ≈ 158cm
-        safeHeightCm = parsedH < 10 ? Math.round(parsedH * 30.48) : Math.round(parsedH);
-      }
-    }
-
-    let safeWeightKg: number | null = null;
-    if (input.weightKg !== undefined && input.weightKg !== null && String(input.weightKg).trim() !== "") {
-      const parsedW = parseFloat(String(input.weightKg));
-      if (!isNaN(parsedW) && parsedW > 0) {
-        safeWeightKg = Math.round(parsedW);
-      }
-    }
-
-    const verifiedUserId = user?.id ? await ensureUserExistsInDb(user) : null;
 
     const [inserted] = await db
       .insert(workerCvs)

@@ -15,6 +15,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { RecruitmentContractItem } from "@/lib/actions/operations";
+import { HijriDatePicker } from "@/components/ui/hijri-date-picker";
 
 interface InlineClientEditorProps {
   contract: RecruitmentContractItem;
@@ -39,15 +40,16 @@ export function InlineClientEditor({
   onSave,
   onCancel,
 }: InlineClientEditorProps) {
-  const [fullName, setFullName] = useState(contract.client.fullName || "");
-  const [nationalId, setNationalId] = useState(contract.client.nationalId || "");
+  const isPlaceholderClient = contract.client.fullName === "بانتظار تسجيل بيانات العميل";
+  const [fullName, setFullName] = useState(isPlaceholderClient ? "" : (contract.client.fullName || ""));
+  const [nationalId, setNationalId] = useState(isPlaceholderClient ? "" : (contract.client.nationalId || ""));
   const [hijriBirthDate, setHijriBirthDate] = useState(
     contract.client.hijriBirthDate || ""
   );
-  const [visaNumber, setVisaNumber] = useState(contract.visaNumber || "");
+  const [visaNumber, setVisaNumber] = useState(isPlaceholderClient ? "" : (contract.visaNumber || ""));
   const [arrivalCity, setArrivalCity] = useState(contract.arrivalCity || "القصيم");
   const [primaryPhone, setPrimaryPhone] = useState(
-    contract.client.primaryPhone || ""
+    isPlaceholderClient ? "" : (contract.client.primaryPhone || "")
   );
   const [secondaryPhone, setSecondaryPhone] = useState(
     contract.client.secondaryPhone || ""
@@ -122,7 +124,7 @@ export function InlineClientEditor({
       <div className="flex items-center justify-between border-b border-amber-200/70 pb-2">
         <div className="flex items-center gap-1.5 font-black text-amber-900 text-xs">
           <UserCog className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>تعديل بيانات العميل والتأشيرة</span>
+          <span>{isPlaceholderClient ? "تسجيل بيانات العميل والتأشيرة" : "تعديل بيانات العميل والتأشيرة"}</span>
         </div>
         <button
           type="button"
@@ -134,6 +136,12 @@ export function InlineClientEditor({
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {isPlaceholderClient && (
+        <div className="p-2 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-900 text-[11px] leading-tight font-medium">
+          عقد استقدام بالاسم: الحقول فارغة لتسجيل بيانات الكفيل الجديد ورقم التأشيرة لمتابعة مسار مساند.
+        </div>
+      )}
 
       {/* Error Message */}
       {error && (
@@ -179,12 +187,10 @@ export function InlineClientEditor({
             <Calendar className="w-3 h-3 text-slate-400" />
             <span>الميلاد هجري:</span>
           </label>
-          <input
-            type="text"
+          <HijriDatePicker
             value={hijriBirthDate}
-            onChange={(e) => setHijriBirthDate(e.target.value)}
+            onChange={(val) => setHijriBirthDate(val)}
             placeholder="1405/08/12هـ"
-            className="w-full text-[11px] font-mono px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
       </div>

@@ -9,7 +9,7 @@ interface OperationsStatsCardsProps {
 
 export function OperationsStatsCards({ stats }: OperationsStatsCardsProps) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div className="text-xs font-bold text-slate-500 mb-1">
           إجمالي العقود النشطة
@@ -48,6 +48,18 @@ export function OperationsStatsCards({ stats }: OperationsStatsCardsProps) {
 
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div className="text-xs font-bold text-slate-500 mb-1">
+          تمت الوكالة
+        </div>
+        <div className="text-2xl sm:text-3xl font-black text-purple-600 font-mono">
+          {stats.wekalaDone}
+        </div>
+        <div className="text-[11px] text-purple-600/80 mt-1">
+          بانتظار ختم التأشيرة
+        </div>
+      </div>
+
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="text-xs font-bold text-slate-500 mb-1">
           تأشيرات مختومة
         </div>
         <div className="text-2xl sm:text-3xl font-black text-emerald-600 font-mono">
@@ -58,7 +70,7 @@ export function OperationsStatsCards({ stats }: OperationsStatsCardsProps) {
         </div>
       </div>
 
-      <div className="col-span-2 lg:col-span-1 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div className="text-xs font-bold text-slate-500 mb-1">
           رحلات تصل هذا الأسبوع
         </div>
