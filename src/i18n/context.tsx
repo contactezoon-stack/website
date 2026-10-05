@@ -29,6 +29,21 @@ export function I18nProvider({
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
+  // Sync from cookie or localStorage on initial client mount if different
+  useEffect(() => {
+    try {
+      const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]+)/);
+      const cookieLocale = match ? (match[1] as Locale) : null;
+      const localLocale = (localStorage.getItem("NEXT_LOCALE") as Locale) || null;
+      const target = (localLocale || cookieLocale) as Locale | null;
+      if (target && (target === "ar" || target === "en") && target !== locale) {
+        setLocaleState(target);
+        document.documentElement.lang = target;
+        document.documentElement.dir = localeDirections[target];
+      }
+    } catch {}
+  }, []);
+
   const direction = localeDirections[locale];
   const t = dictionaries[locale];
 
@@ -36,7 +51,9 @@ export function I18nProvider({
     setLocaleState(newLocale);
     document.documentElement.lang = newLocale;
     document.documentElement.dir = localeDirections[newLocale];
-    // حفظ التفضيل في الكوكي ليبقى العميل في لغته المفضلة
+    try {
+      localStorage.setItem("NEXT_LOCALE", newLocale);
+    } catch {}
     document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000; SameSite=Lax`;
   }
 

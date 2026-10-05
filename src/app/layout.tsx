@@ -49,15 +49,23 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+import { cookies } from "next/headers";
+import { defaultLocale, type Locale, localeDirections } from "@/i18n/config";
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const rawLocale = cookieStore.get("NEXT_LOCALE")?.value;
+  const initialLocale: Locale = rawLocale === "en" ? "en" : defaultLocale;
+  const initialDir = localeDirections[initialLocale];
+
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={initialLocale}
+      dir={initialDir}
       className={`${bigVesta.variable} ${plusJakarta.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -67,7 +75,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <RouteTopLoader />
         </Suspense>
-        <I18nProvider initialLocale="ar">
+        <I18nProvider initialLocale={initialLocale}>
           {children}
           <SweetAlertContainer />
         </I18nProvider>

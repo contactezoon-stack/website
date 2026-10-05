@@ -60,7 +60,10 @@ export const WorkerCard = React.memo(function WorkerCard({
   const displayProfession =
     locale === "en" ? worker.professionEn : worker.professionAr;
 
-  const whatsappMessage = `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}).`;
+  const whatsappMessage =
+    locale === "en"
+      ? `Hello Kafaa Recruitment, I would like to inquire about and book candidate (${worker.fullNameEn || worker.fullNameAr}) code [${worker.referenceCode}] from (${worker.nationalityEn || worker.nationalityAr}).`
+      : `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}).`;
   const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
     whatsappMessage,
   )}`;
@@ -145,7 +148,7 @@ export const WorkerCard = React.memo(function WorkerCard({
     type: "cv_sheet" | "image";
     url?: string;
     title: string;
-  }> = [{ type: "cv_sheet", title: "السيرة الذاتية الرسمية" }];
+  }> = [{ type: "cv_sheet", title: locale === "en" ? "Official CV Sheet" : "السيرة الذاتية الرسمية" }];
 
   if (
     worker.standingPhotoUrl &&
@@ -154,7 +157,7 @@ export const WorkerCard = React.memo(function WorkerCard({
     slides.push({
       type: "image",
       url: worker.standingPhotoUrl,
-      title: "صورة الوقوف الكاملة",
+      title: locale === "en" ? "Full-body Photo" : "صورة الوقوف الكاملة",
     });
   }
 
@@ -162,7 +165,7 @@ export const WorkerCard = React.memo(function WorkerCard({
     slides.push({
       type: "image",
       url: worker.personalPhotoUrl,
-      title: "صورة الوجه الشخصية",
+      title: locale === "en" ? "Personal Portrait" : "صورة الوجه الشخصية",
     });
   }
 
@@ -218,7 +221,11 @@ export const WorkerCard = React.memo(function WorkerCard({
               onClick={() => setShowCvModal(true)}
               dir="ltr"
               className="w-full h-full flex flex-row overflow-hidden cursor-pointer"
-              title="انقر لتكبير وطباعة السيرة الذاتية الرسمية"
+              title={
+                locale === "en"
+                  ? "Click to view and print official CV"
+                  : "انقر لتكبير وطباعة السيرة الذاتية الرسمية"
+              }
             >
               {/* Left Column (Teal/Navy Sidebar) */}
               <div
@@ -254,14 +261,14 @@ export const WorkerCard = React.memo(function WorkerCard({
                   {/* Monthly Salary */}
                   <div className="w-full flex flex-col items-center">
                     <span className="text-[7.5px] sm:text-[8px] text-white/80 font-bold block mb-0.5">
-                      الراتب الشهري
+                      {locale === "en" ? "Monthly Salary" : "الراتب الشهري"}
                     </span>
                     <div className="text-[11px] sm:text-xs font-black text-[#ffe082] leading-tight font-sans whitespace-nowrap">
                       {worker.monthlySalary
                         ? worker.monthlySalary.toLocaleString()
                         : "1,500"}{" "}
                       <span className="text-[8px] font-bold text-white">
-                        ر.س
+                        {locale === "en" ? "SAR" : "ر.س"}
                       </span>
                     </div>
                   </div>
@@ -271,10 +278,10 @@ export const WorkerCard = React.memo(function WorkerCard({
                   {/* Contract */}
                   <div className="w-full flex flex-col items-center">
                     <span className="text-[7.5px] sm:text-[8px] text-white/80 font-bold block mb-0.5">
-                      مدة التعاقد
+                      {locale === "en" ? "Contract" : "مدة التعاقد"}
                     </span>
                     <div className="text-[9.5px] sm:text-[10px] font-bold text-white whitespace-nowrap">
-                      سنتان
+                      {locale === "en" ? "2 Years" : "سنتان"}
                     </div>
                   </div>
                 </div>
@@ -289,14 +296,14 @@ export const WorkerCard = React.memo(function WorkerCard({
                     />
                   </div>
                   <span className="text-[7px] font-bold text-white/90 mt-0.5 tracking-tight whitespace-nowrap">
-                    مسح السيرة
+                    {locale === "en" ? "Scan CV" : "مسح السيرة"}
                   </span>
                 </div>
               </div>
 
-              {/* Right Column (Tabular Info) with dir="rtl" */}
+              {/* Right Column (Tabular Info) with dynamic dir */}
               <div
-                dir="rtl"
+                dir={locale === "en" ? "ltr" : "rtl"}
                 className="w-[70%] sm:w-[69%] p-2.5 sm:p-3 bg-white flex flex-col justify-between text-start"
               >
                 <div>
@@ -314,22 +321,24 @@ export const WorkerCard = React.memo(function WorkerCard({
                       </div>
                       <div className="flex flex-col">
                         <span className="text-[10px] sm:text-[11px] font-black text-[#0a2c3d] leading-none">
-                          كـفـاءة للإستـقـدام
+                          {locale === "en" ? "Kafaa Recruitment" : "كـفـاءة للإستـقـدام"}
                         </span>
                         <span className="text-[7px] text-[#207281] font-bold leading-tight mt-0.5">
-                          ترخيص مساند: 4027836
+                          {locale === "en" ? "Musaned Lic: 4027836" : "ترخيص مساند: 4027836"}
                         </span>
                       </div>
                     </div>
 
-                    {/* Underneath Logo: Candidate Name - FULLY VISIBLE, no ellipsis/cut off */}
+                    {/* Underneath Logo: Candidate Name */}
                     <div className="mt-1">
                       <h4 className="font-black text-xs sm:text-[13px] text-slate-900 uppercase tracking-tight font-sans leading-snug break-words">
                         {worker.fullNameEn}
                       </h4>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                         <span className="text-[8.5px] sm:text-[9px] font-extrabold text-[#966f33]">
-                          {worker.professionAr || "عاملة منزلية"}
+                          {locale === "en"
+                            ? (worker.professionEn || "Domestic Worker")
+                            : (worker.professionAr || "عاملة منزلية")}
                         </span>
                         {worker.fullNameAr && (
                           <>
@@ -348,22 +357,24 @@ export const WorkerCard = React.memo(function WorkerCard({
                     <div className="flex items-center gap-1 mb-1">
                       <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
                       <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
-                        البيانات الشخصية
+                        {locale === "en" ? "Personal Information" : "البيانات الشخصية"}
                       </span>
                     </div>
 
                     <div className="bg-[#f8fafb] rounded-lg border border-slate-200/80 p-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[8px] sm:text-[8.5px]">
                       <div>
                         <span className="text-slate-400 block text-[7px]">
-                          الجنسية
+                          {locale === "en" ? "Nationality" : "الجنسية"}
                         </span>
                         <span className="font-extrabold text-[#0a2c3d] truncate block">
-                          {worker.nationalityAr}
+                          {locale === "en"
+                            ? (worker.nationalityEn || worker.nationality)
+                            : worker.nationalityAr}
                         </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[7px]">
-                          الديانة
+                          {locale === "en" ? "Religion" : "الديانة"}
                         </span>
                         <span className="font-bold text-[#0a2c3d] truncate block">
                           {religionDisplay}
@@ -371,15 +382,15 @@ export const WorkerCard = React.memo(function WorkerCard({
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[7px]">
-                          السن
+                          {locale === "en" ? "Age" : "السن"}
                         </span>
                         <span className="font-bold text-[#0a2c3d]">
-                          {worker.age} سنة
+                          {worker.age} {locale === "en" ? "Years" : "سنة"}
                         </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[7px]">
-                          الحالة
+                          {locale === "en" ? "Marital" : "الحالة"}
                         </span>
                         <span className="font-bold text-[#0a2c3d]">
                           {maritalDisplay}
@@ -387,18 +398,18 @@ export const WorkerCard = React.memo(function WorkerCard({
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[7px]">
-                          الطول
+                          {locale === "en" ? "Height" : "الطول"}
                         </span>
                         <span className="font-bold text-[#0a2c3d]">
-                          {worker.heightCm ? `${worker.heightCm} سم` : "-"}
+                          {worker.heightCm ? `${worker.heightCm} ${locale === "en" ? "cm" : "سم"}` : "-"}
                         </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block text-[7px]">
-                          الوزن
+                          {locale === "en" ? "Weight" : "الوزن"}
                         </span>
                         <span className="font-bold text-[#0a2c3d]">
-                          {worker.weightKg ? `${worker.weightKg} كجم` : "-"}
+                          {worker.weightKg ? `${worker.weightKg} ${locale === "en" ? "kg" : "كجم"}` : "-"}
                         </span>
                       </div>
                     </div>
@@ -409,14 +420,14 @@ export const WorkerCard = React.memo(function WorkerCard({
                     <div className="flex items-center gap-1 mb-1">
                       <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
                       <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
-                        وثيقة السفر
+                        {locale === "en" ? "Travel Document" : "وثيقة السفر"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5 text-[8px] sm:text-[8.5px]">
                       <div className="bg-[#f0f6f6] border border-[#d5e7e8] rounded-md p-1 sm:p-1.5 text-center">
                         <span className="text-[#207281] text-[7px] block font-bold">
-                          رقم الجواز
+                          {locale === "en" ? "Passport No." : "رقم الجواز"}
                         </span>
                         <span className="font-black text-[#0a2c3d] font-mono block truncate text-[8.5px] sm:text-[9px]">
                           {worker.passportNumber}
@@ -424,10 +435,12 @@ export const WorkerCard = React.memo(function WorkerCard({
                       </div>
                       <div className="bg-[#f0f6f6] border border-[#d5e7e8] rounded-md p-1 sm:p-1.5 text-center">
                         <span className="text-[#207281] text-[7px] block font-bold">
-                          مكان القدوم
+                          {locale === "en" ? "Origin" : "مكان القدوم"}
                         </span>
                         <span className="font-bold text-slate-800 block truncate text-[8.5px] sm:text-[9px]">
-                          {worker.cityOfOriginAr || worker.nationalityAr}
+                          {locale === "en"
+                            ? (worker.cityOfOriginEn || worker.nationalityEn || worker.nationality)
+                            : (worker.cityOfOriginAr || worker.nationalityAr)}
                         </span>
                       </div>
                     </div>
@@ -438,34 +451,34 @@ export const WorkerCard = React.memo(function WorkerCard({
                     <div className="flex items-center gap-1 mb-1">
                       <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
                       <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
-                        المهارات الأساسية
+                        {locale === "en" ? "Core Skills" : "المهارات الأساسية"}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap gap-1">
                       {worker.skills?.cleaning && (
                         <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
-                          ✓ تنظيف
+                          ✓ {locale === "en" ? "Cleaning" : "تنظيف"}
                         </span>
                       )}
                       {worker.skills?.washingIroning && (
                         <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
-                          ✓ غسيل وكي
+                          ✓ {locale === "en" ? "Laundry" : "غسيل وكي"}
                         </span>
                       )}
                       {worker.skills?.cooking && (
                         <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
-                          ✓ طبخ
+                          ✓ {locale === "en" ? "Cooking" : "طبخ"}
                         </span>
                       )}
                       {worker.skills?.childCare && (
                         <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
-                          ✓ أطفال
+                          ✓ {locale === "en" ? "Childcare" : "أطفال"}
                         </span>
                       )}
                       {worker.skills?.elderlyCare && (
                         <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[7.5px] font-bold">
-                          ✓ كبار سن
+                          ✓ {locale === "en" ? "Elderly Care" : "كبار سن"}
                         </span>
                       )}
                     </div>
@@ -474,7 +487,9 @@ export const WorkerCard = React.memo(function WorkerCard({
 
                 {/* Footer in mini card */}
                 <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[7px] text-slate-400">
-                  <span>كفاءة للإستقدام (4027836)</span>
+                  <span>
+                    {locale === "en" ? "Kafaa Recruitment (4027836)" : "كفاءة للإستقدام (4027836)"}
+                  </span>
                   <span className="font-mono font-bold text-[#207281]">
                     {worker.referenceCode}
                   </span>
