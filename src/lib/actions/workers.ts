@@ -6,6 +6,7 @@ import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { WorkerCV } from "@/types/worker";
 import { getCurrentSession } from "@/lib/auth/session";
+import { resolveNationality } from "@/lib/utils/nationality";
 
 // ==========================================
 // Default Seed Agencies for the 6 Approved Countries
@@ -79,6 +80,21 @@ const DEFAULT_AGENCIES = [
   },
 ];
 
+// ==========================================
+// In-Memory Agency Cache to Prevent Redundant DB Hits
+// ==========================================
+let cachedDefaultAgencies: { 
+  id: string; 
+  countryCode: string; 
+  nameAr: string; 
+  nameEn?: string; 
+  country?: string; 
+}[] | null = null;
+
+export async function invalidateAgenciesCache(): Promise<void> {
+  cachedDefaultAgencies = null;
+}
+
 export async function ensureDefaultAgencies(): Promise<{ 
   id: string; 
   countryCode: string; 
@@ -86,26 +102,33 @@ export async function ensureDefaultAgencies(): Promise<{
   nameEn?: string; 
   country?: string; 
 }[]> {
+  if (cachedDefaultAgencies && cachedDefaultAgencies.length > 0) {
+    return cachedDefaultAgencies;
+  }
   try {
     const existing = await db.select().from(agencies);
     if (existing.length === 0) {
       const inserted = await db.insert(agencies).values(DEFAULT_AGENCIES).returning();
-      return inserted.map((a) => ({ 
+      const mapped = inserted.map((a) => ({ 
         id: a.id, 
         countryCode: a.countryCode, 
         nameAr: a.nameAr,
         nameEn: a.nameEn,
         country: a.country
       }));
+      cachedDefaultAgencies = mapped;
+      return mapped;
     }
     const activeAgencies = existing.filter((a) => !a.isBlocked);
-    return activeAgencies.map((a) => ({ 
+    const mapped = activeAgencies.map((a) => ({ 
       id: a.id, 
       countryCode: a.countryCode, 
       nameAr: a.nameAr,
       nameEn: a.nameEn,
       country: a.country
     }));
+    cachedDefaultAgencies = mapped;
+    return mapped;
   } catch (err) {
     console.error("Failed to query agencies:", err);
     return [];
@@ -166,11 +189,20 @@ export interface WorkerFiltersInput {
   profession?: string;
   religion?: string;
   agencyId?: string;
+  experience?: string;
+  maritalStatus?: string;
+  ageRange?: string;
+  sortBy?: string;
+  page?: number;
+  limit?: number;
 }
 
 export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
   workers: WorkerCV[];
   total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
   stats: {
     total: number;
     published: number;
@@ -182,8 +214,135 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
   try {
     const agencyList = await ensureDefaultAgencies();
 
-    // Query DB workers with agency join and recruitment countries
-    const [dbRows, allCountries] = await Promise.all([
+    // Check if database has 0 workers and seed initial realistic candidates
+    const countCheck = await db.select({ count: sql<number>`count(*)` }).from(workerCvs);
+    const initialCount = Number(countCheck[0]?.count || 0);
+    if (initialCount === 0 && agencyList.length > 0) {
+      await seedInitialWorkers(agencyList);
+    }
+
+    // Build SQL filtering conditions
+    const conditions: any[] = [];
+
+    // Search query (fullNameAr, fullNameEn, referenceCode, passportNumber, cityOfOrigin)
+    if (filters?.searchQuery?.trim()) {
+      const q = `%${filters.searchQuery.trim().toLowerCase()}%`;
+      conditions.push(
+        or(
+          ilike(workerCvs.fullNameAr, q),
+          ilike(workerCvs.fullNameEn, q),
+          ilike(workerCvs.referenceCode, q),
+          ilike(workerCvs.passportNumber, q),
+          ilike(workerCvs.cityOfOrigin, q)
+        )
+      );
+    }
+
+    // Status filter
+    if (filters?.status && filters.status !== "all") {
+      if (filters.status === "published") {
+        conditions.push(
+          or(
+            eq(workerCvs.status, "published"),
+            eq(workerCvs.status, "available" as any),
+            eq(workerCvs.status, "approved_ready" as any)
+          )
+        );
+      } else {
+        conditions.push(eq(workerCvs.status, filters.status as any));
+      }
+    }
+
+    // Nationality filter for all 6 approved countries
+    if (filters?.nationality && filters.nationality !== "all") {
+      const target = filters.nationality.toLowerCase().trim();
+      if (target === "philippines" || target === "ph") {
+        conditions.push(or(ilike(workerCvs.nationality, "%phil%"), ilike(workerCvs.nationality, "%فلبين%")));
+      } else if (target === "indonesia" || target === "id") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%indo%"),
+            ilike(workerCvs.nationality, "%إندونيسيا%"),
+            ilike(workerCvs.nationality, "%اندونيسيا%")
+          )
+        );
+      } else if (target === "srilanka" || target === "sri_lanka" || target === "lk") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%sri%"),
+            ilike(workerCvs.nationality, "%سيرلانكا%"),
+            ilike(workerCvs.nationality, "%سريلانكا%")
+          )
+        );
+      } else if (target === "ethiopia" || target === "et") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%eth%"),
+            ilike(workerCvs.nationality, "%إثيوبيا%"),
+            ilike(workerCvs.nationality, "%اثيوبيا%")
+          )
+        );
+      } else if (target === "kenya" || target === "ke") {
+        conditions.push(or(ilike(workerCvs.nationality, "%ken%"), ilike(workerCvs.nationality, "%كينيا%")));
+      } else if (target === "uganda" || target === "ug") {
+        conditions.push(or(ilike(workerCvs.nationality, "%uga%"), ilike(workerCvs.nationality, "%أوغندا%"), ilike(workerCvs.nationality, "%اوغندا%")));
+      } else {
+        conditions.push(ilike(workerCvs.nationality, `%${filters.nationality}%`));
+      }
+    }
+
+    // Religion filter
+    if (filters?.religion && filters.religion !== "all") {
+      conditions.push(eq(workerCvs.religion, filters.religion as any));
+    }
+
+    // Profession filter
+    if (filters?.profession && filters.profession !== "all") {
+      conditions.push(eq(workerCvs.profession, filters.profession));
+    }
+
+    // Agency filter
+    if (filters?.agencyId && filters.agencyId !== "all") {
+      conditions.push(eq(workerCvs.agencyId, filters.agencyId));
+    }
+
+    // Marital Status filter
+    if (filters?.maritalStatus && filters.maritalStatus !== "all") {
+      conditions.push(eq(workerCvs.maritalStatus, filters.maritalStatus as any));
+    }
+
+    // Age Range filter
+    if (filters?.ageRange && filters.ageRange !== "all") {
+      if (filters.ageRange === "21-29") {
+        conditions.push(and(sql`${workerCvs.age} >= 21`, sql`${workerCvs.age} <= 29`));
+      } else if (filters.ageRange === "30-39") {
+        conditions.push(and(sql`${workerCvs.age} >= 30`, sql`${workerCvs.age} <= 39`));
+      } else if (filters.ageRange === "40+") {
+        conditions.push(sql`${workerCvs.age} >= 40`);
+      }
+    }
+
+    // Sorting
+    let orderClauses: any[] = [desc(workerCvs.createdAt)];
+    if (filters?.sortBy === "featured") {
+      orderClauses = [desc(workerCvs.isFeatured), desc(workerCvs.createdAt)];
+    } else if (filters?.sortBy === "price_asc") {
+      orderClauses = [sql`${workerCvs.recruitmentPrice} ASC NULLS LAST`];
+    } else if (filters?.sortBy === "price_desc") {
+      orderClauses = [sql`${workerCvs.recruitmentPrice} DESC NULLS LAST`];
+    } else if (filters?.sortBy === "age_asc") {
+      orderClauses = [sql`${workerCvs.age} ASC NULLS LAST`];
+    }
+
+    // Pagination
+    const page = Math.max(1, Number(filters?.page) || 1);
+    const limit = filters?.limit ? Math.min(100, Math.max(1, Number(filters.limit))) : 50;
+    const offset = (page - 1) * limit;
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    // Run parallel DB queries: paginated rows, total matching count, countries & live stats
+    const [dbRows, countResult, allCountries, statsRows] = await Promise.all([
       db
         .select({
           worker: workerCvs,
@@ -192,64 +351,35 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
         })
         .from(workerCvs)
         .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
-        .orderBy(desc(workerCvs.createdAt)),
+        .where(whereClause)
+        .orderBy(...orderClauses)
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(workerCvs)
+        .where(whereClause),
       db.select().from(recruitmentCountries).catch(() => []),
+      db
+        .select({
+          total: sql<number>`count(*)`,
+          published: sql<number>`count(*) filter (where ${workerCvs.status} in ('published', 'available', 'approved_ready'))`,
+          pendingReview: sql<number>`count(*) filter (where ${workerCvs.status} = 'pending_admin_review')`,
+          reserved: sql<number>`count(*) filter (where ${workerCvs.status} = 'reserved')`,
+          contracted: sql<number>`count(*) filter (where ${workerCvs.status} = 'contracted')`,
+        })
+        .from(workerCvs)
+        .catch(() => []),
     ]);
 
-    // If database has 0 workers, seed initial realistic candidates
-    if (dbRows.length === 0 && agencyList.length > 0) {
-      await seedInitialWorkers(agencyList);
-      // Re-fetch after seed
-      return getWorkersAction(filters);
-    }
-
-    // Check if Indonesia or Sri Lanka are missing in the current list, seed them if needed
-    const hasIndonesia = dbRows.some((r) => r.worker.nationality.toLowerCase().includes("indo") || r.worker.nationality === "إندونيسيا");
-    const hasSriLanka = dbRows.some((r) => r.worker.nationality.toLowerCase().includes("sri") || r.worker.nationality === "سيرلانكا");
-    if ((!hasIndonesia || !hasSriLanka) && agencyList.length > 0) {
-      await seedMissingCountryWorkers(agencyList, !hasIndonesia, !hasSriLanka);
-      return getWorkersAction(filters);
-    }
-
-    // Map DB rows to unified WorkerCV interface for all 6 approved countries
+    // Map DB rows to unified WorkerCV interface using shared nationality resolution
     let mappedWorkers: WorkerCV[] = dbRows.map(({ worker, agencyNameAr, agencyNameEn }) => {
-      const n = (worker.nationality || "").toLowerCase();
-      let natCode = "ph";
-      let nationalityAr = "الفلبين";
-      let nationalityEn = "Philippines";
-      let flagEmoji = "🇵🇭";
-
-      if (n.includes("phil") || n.includes("فلبين")) {
-        natCode = "ph";
-        nationalityAr = "الفلبين";
-        nationalityEn = "Philippines";
-        flagEmoji = "🇵🇭";
-      } else if (n.includes("indo") || n.includes("إندونيسيا") || n.includes("اندونيسيا")) {
-        natCode = "id";
-        nationalityAr = "إندونيسيا";
-        nationalityEn = "Indonesia";
-        flagEmoji = "🇮🇩";
-      } else if (n.includes("sri") || n.includes("lanka") || n.includes("سيرلانكا") || n.includes("سريلانكا")) {
-        natCode = "lk";
-        nationalityAr = "سيرلانكا";
-        nationalityEn = "Sri Lanka";
-        flagEmoji = "🇱🇰";
-      } else if (n.includes("ethiop") || n.includes("إثيوبيا") || n.includes("اثيوبيا")) {
-        natCode = "et";
-        nationalityAr = "إثيوبيا";
-        nationalityEn = "Ethiopia";
-        flagEmoji = "🇪🇹";
-      } else if (n.includes("keny") || n.includes("كينيا")) {
-        natCode = "ke";
-        nationalityAr = "كينيا";
-        nationalityEn = "Kenya";
-        flagEmoji = "🇰🇪";
-      } else if (n.includes("ugan") || n.includes("أوغندا") || n.includes("اوغندا")) {
-        natCode = "ug";
-        nationalityAr = "أوغندا";
-        nationalityEn = "Uganda";
-        flagEmoji = "🇺🇬";
-      }
+      const natMeta = resolveNationality(worker.nationality || "");
+      const natCode = natMeta.code;
+      const nationalityAr = natMeta.nameAr;
+      const nationalityEn = natMeta.nameEn;
+      const flagEmoji = natMeta.flag;
+      const flag = natMeta.flagPath;
 
       // Resolve dynamic pricing from country settings (/admin/countries)
       const countryMatch = allCountries.find(
@@ -275,107 +405,92 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
       }
 
       return {
-          id: worker.id,
-          referenceCode: worker.referenceCode,
-          agencyId: worker.agencyId,
-          agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
-          fullNameAr: worker.fullNameAr || worker.fullNameEn,
-          fullNameEn: worker.fullNameEn,
-          passportNumber: worker.passportNumber,
-          workerNationalId: worker.workerNationalId || undefined,
-          dateOfBirth: worker.dateOfBirth || undefined,
-          age: worker.age,
-          nationality: worker.nationality,
-          nationalityAr,
-          nationalityEn,
-          flag: `/flags/${natCode}.svg`,
-          flagEmoji,
-          cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
-          cityOfOriginEn: worker.cityOfOrigin || "Not specified",
-          gender: (worker.gender as "female" | "male") || "female",
-          religion: (worker.religion as "muslim" | "non_muslim") || "non_muslim",
-          maritalStatus: (worker.maritalStatus as "single" | "married" | "divorced" | "widowed") || "single",
-          numberOfKids: worker.numberOfKids,
-          heightCm: worker.heightCm || undefined,
-          weightKg: worker.weightKg || undefined,
-          educationLevelAr: worker.educationLevel || "ثانوية عامة",
-          educationLevelEn: worker.educationLevel || "High School",
-          profession: worker.profession || "عاملة منزلية",
-          professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
-          professionEn: "Domestic Worker",
+        id: worker.id,
+        referenceCode: worker.referenceCode,
+        agencyId: worker.agencyId,
+        agencyName: agencyNameAr || agencyNameEn || "وكالة معتمدة",
+        fullNameAr: worker.fullNameAr || worker.fullNameEn,
+        fullNameEn: worker.fullNameEn,
+        passportNumber: worker.passportNumber,
+        workerNationalId: worker.workerNationalId || undefined,
+        dateOfBirth: worker.dateOfBirth || undefined,
+        age: worker.age,
+        nationality: worker.nationality,
+        nationalityAr,
+        nationalityEn,
+        flag,
+        flagEmoji,
+        cityOfOriginAr: worker.cityOfOrigin || "غير محدد",
+        cityOfOriginEn: worker.cityOfOrigin || "Not specified",
+        gender: (worker.gender as "female" | "male") || "female",
+        religion: (worker.religion as "muslim" | "non_muslim") || "non_muslim",
+        maritalStatus: (worker.maritalStatus as "single" | "married" | "divorced" | "widowed") || "single",
+        numberOfKids: worker.numberOfKids,
+        heightCm: worker.heightCm || undefined,
+        weightKg: worker.weightKg || undefined,
+        educationLevelAr: worker.educationLevel || "ثانوية عامة",
+        educationLevelEn: worker.educationLevel || "High School",
+        profession: worker.profession || "عاملة منزلية",
+        professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
+        professionEn: "Domestic Worker",
 
-          // 4 Media Items
-          personalPhotoUrl: worker.personalPhotoUrl,
-          standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl,
-          passportPhotoUrl: worker.passportPhotoUrl || "",
-          videoUrl: worker.videoUrl || undefined,
-          arabicLevel: worker.arabicLevel as any,
-          englishLevel: worker.englishLevel as any,
+        // Media items
+        personalPhotoUrl: worker.personalPhotoUrl,
+        standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl,
+        passportPhotoUrl: worker.passportPhotoUrl || "",
+        videoUrl: worker.videoUrl || undefined,
+        arabicLevel: worker.arabicLevel as any,
+        englishLevel: worker.englishLevel as any,
 
-          // Skills
-          skills: {
-            childCare: worker.skillChildCare,
-            elderlyCare: worker.skillElderlyCare,
-            cooking: worker.skillCooking,
-            desireToLearnCooking: worker.skillDesireToLearnCooking,
-            cleaning: worker.skillCleaning,
-            washingIroning: worker.skillWashingIroning,
-            infantsCare: worker.skillInfantsCare,
-            specialNeedsCare: worker.skillSpecialNeedsCare,
-          },
-          experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
-          experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
-          workExperience: (worker.workExperience as any[]) || [],
+        // Skills
+        skills: {
+          childCare: worker.skillChildCare,
+          elderlyCare: worker.skillElderlyCare,
+          cooking: worker.skillCooking,
+          desireToLearnCooking: worker.skillDesireToLearnCooking,
+          cleaning: worker.skillCleaning,
+          washingIroning: worker.skillWashingIroning,
+          infantsCare: worker.skillInfantsCare,
+          specialNeedsCare: worker.skillSpecialNeedsCare,
+        },
+        experienceType: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? "has_gcc_exp" : "first_timer",
+        experienceYears: (worker.workExperience && (worker.workExperience as any[]).length > 0) ? 2 : 0,
+        workExperience: (worker.workExperience as any[]) || [],
 
-          // Financials (Dynamically linked to countries)
-          monthlySalary: effectiveMonthlySalary,
-          recruitmentPrice: effectiveRecruitmentPrice,
-          musanedDurationDays: "30 - 45 يوم",
+        // Financials (Dynamically linked to countries)
+        monthlySalary: effectiveMonthlySalary,
+        recruitmentPrice: effectiveRecruitmentPrice,
+        musanedDurationDays: "30 - 45 يوم",
 
-          // Status
-          status: (worker.status as any) || "published",
-          isFeatured: worker.isFeatured,
-          medicalFit: true,
-          createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
-        };
-      });
+        // Status
+        status: (worker.status as any) || "published",
+        isFeatured: worker.isFeatured,
+        medicalFit: true,
+        createdAt: worker.createdAt ? new Date(worker.createdAt).toISOString() : new Date().toISOString(),
+      };
+    });
 
-    // Apply In-Memory / SQL Filters
-    if (filters?.searchQuery) {
-      const q = filters.searchQuery.toLowerCase().trim();
-      mappedWorkers = mappedWorkers.filter(
-        (w) =>
-          w.fullNameAr.toLowerCase().includes(q) ||
-          w.fullNameEn.toLowerCase().includes(q) ||
-          w.referenceCode.toLowerCase().includes(q) ||
-          w.passportNumber.toLowerCase().includes(q)
-      );
+    // In-memory experience filter fallback if requested
+    if (filters?.experience && filters.experience !== "all") {
+      mappedWorkers = mappedWorkers.filter((w) => w.experienceType === filters.experience);
     }
 
-    if (filters?.status && filters.status !== "all") {
-      mappedWorkers = mappedWorkers.filter((w) => w.status === filters.status);
-    }
-
-    if (filters?.nationality && filters.nationality !== "all") {
-      mappedWorkers = mappedWorkers.filter((w) => w.nationality.toLowerCase() === filters.nationality?.toLowerCase());
-    }
-
-    if (filters?.religion && filters.religion !== "all") {
-      mappedWorkers = mappedWorkers.filter((w) => w.religion === filters.religion);
-    }
-
-    // Compute live stats from all unfiltered DB rows
+    const total = Number(countResult[0]?.count || 0);
+    const statsRow = (statsRows as any[])?.[0] || {};
     const stats = {
-      total: dbRows.length,
-      published: dbRows.filter((r) => r.worker.status === "published" || (r.worker.status as string) === "available").length,
-      pendingReview: dbRows.filter((r) => r.worker.status === "pending_admin_review").length,
-      reserved: dbRows.filter((r) => r.worker.status === "reserved").length,
-      contracted: dbRows.filter((r) => r.worker.status === "contracted").length,
+      total: Number(statsRow.total || 0),
+      published: Number(statsRow.published || 0),
+      pendingReview: Number(statsRow.pendingReview || 0),
+      reserved: Number(statsRow.reserved || 0),
+      contracted: Number(statsRow.contracted || 0),
     };
 
     return {
       workers: mappedWorkers,
-      total: mappedWorkers.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       stats,
     };
   } catch (error) {
@@ -383,6 +498,9 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
     return {
       workers: [],
       total: 0,
+      page: 1,
+      limit: 50,
+      totalPages: 1,
       stats: { total: 0, published: 0, pendingReview: 0, reserved: 0, contracted: 0 },
     };
   }
@@ -1267,25 +1385,12 @@ export async function getWorkerByIdAction(idOrRef: string): Promise<WorkerCV | n
 
     if (dbRow.length > 0) {
       const { worker, agencyNameAr, agencyNameEn } = dbRow[0];
-      const n = (worker.nationality || "").toLowerCase();
-      let natCode = "ph";
-      let nationalityAr = "الفلبين";
-      let nationalityEn = "Philippines";
-      let flagEmoji = "🇵🇭";
-
-      if (n.includes("phil") || n.includes("فلبين")) {
-        natCode = "ph"; nationalityAr = "الفلبين"; nationalityEn = "Philippines"; flagEmoji = "🇵🇭";
-      } else if (n.includes("indo") || n.includes("إندونيسيا") || n.includes("اندونيسيا")) {
-        natCode = "id"; nationalityAr = "إندونيسيا"; nationalityEn = "Indonesia"; flagEmoji = "🇮🇩";
-      } else if (n.includes("sri") || n.includes("lanka") || n.includes("سيرلانكا") || n.includes("سريلانكا")) {
-        natCode = "lk"; nationalityAr = "سيرلانكا"; nationalityEn = "Sri Lanka"; flagEmoji = "🇱🇰";
-      } else if (n.includes("ethiop") || n.includes("إثيوبيا") || n.includes("اثيوبيا")) {
-        natCode = "et"; nationalityAr = "إثيوبيا"; nationalityEn = "Ethiopia"; flagEmoji = "🇪🇹";
-      } else if (n.includes("keny") || n.includes("كينيا")) {
-        natCode = "ke"; nationalityAr = "كينيا"; nationalityEn = "Kenya"; flagEmoji = "🇰🇪";
-      } else if (n.includes("ugan") || n.includes("أوغندا") || n.includes("اوغندا")) {
-        natCode = "ug"; nationalityAr = "أوغندا"; nationalityEn = "Uganda"; flagEmoji = "🇺🇬";
-      }
+      const natMeta = resolveNationality(worker.nationality || "");
+      const natCode = natMeta.code;
+      const nationalityAr = natMeta.nameAr;
+      const nationalityEn = natMeta.nameEn;
+      const flagEmoji = natMeta.flag;
+      const flag = natMeta.flagPath;
 
       // Resolve dynamic pricing from country settings (/admin/countries)
       const countryMatch = allCountries.find(

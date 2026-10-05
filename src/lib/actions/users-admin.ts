@@ -11,9 +11,8 @@ import type {
   CreateAdminUserInput,
   UpdateAdminUserInput,
 } from "@/types/user-admin";
-import { DEMO_STAFF_USERS, DEMO_USERS } from "@/lib/auth/session";
 import { getDefaultPermissionsForRole, UserCustomPermissions } from "@/lib/auth/roles";
-import { REPS, type CustomerRep } from "@/data/customer-reps";
+import { type CustomerRep } from "@/data/customer-reps";
 import { cleanDigits, formatWhatsAppNumber, formatDisplayPhone } from "@/lib/utils";
 
 // ==========================================
@@ -32,53 +31,8 @@ export async function getAdminUsersAction(): Promise<{
       throw new Error("غير مصرح لك بالوصول. صفحة فريق العمل والصلاحيات تتطلب صلاحيات المدير العام (Admin).");
     }
 
-    // Query existing agency IDs to ensure foreign key safety
+    // Query existing agency IDs to map agency details
     const existingAgencies = await db.select({ id: agencies.id }).from(agencies);
-    const validAgencyIds = new Set(existingAgencies.map((a) => a.id));
-    const defaultAgencyId = existingAgencies.length > 0 ? existingAgencies[0].id : null;
-
-    // Ensure all demo staff & client users exist with credentials
-    const allDemoUsers = [...DEMO_STAFF_USERS, DEMO_USERS.client];
-    for (const staff of allDemoUsers) {
-      const resolvedAgencyId =
-        staff.agencyId && validAgencyIds.has(staff.agencyId)
-          ? staff.agencyId
-          : staff.role === "external_agency" && defaultAgencyId
-          ? defaultAgencyId
-          : null;
-
-      await db
-        .insert(users)
-        .values({
-          id: staff.id,
-          name: staff.name,
-          email: staff.email.toLowerCase(),
-          role: staff.role as any,
-          agencyId: resolvedAgencyId,
-          isActive: true,
-        })
-        .onConflictDoNothing();
-
-      // Ensure credential record exists in accounts
-      const existingAccount = await db
-        .select({ id: accounts.id })
-        .from(accounts)
-        .where(eq(accounts.userId, staff.id))
-        .limit(1);
-
-      if (existingAccount.length === 0) {
-        await db
-          .insert(accounts)
-          .values({
-            id: `acc_${staff.id}`,
-            userId: staff.id,
-            accountId: staff.id,
-            providerId: "credential",
-            password: "password123",
-          })
-          .onConflictDoNothing();
-      }
-    }
 
     // Fetch all users ordered by role (admin first, then employee, agency, client) and creation
     const dbUsers = await db
@@ -488,7 +442,7 @@ export async function getPublicSupportStaffAction(): Promise<CustomerRep[]> {
     );
 
     if (validStaff.length === 0) {
-      return REPS;
+      return [];
     }
 
     return validStaff.map((u) => {
@@ -497,12 +451,6 @@ export async function getPublicSupportStaffAction(): Promise<CustomerRep[]> {
       let resolvedNameEn = u.nameEn;
       if (!resolvedNameEn || /[\u0600-\u06FF]/.test(resolvedNameEn)) {
         if (u.name === "أحمد علي") resolvedNameEn = "Ahmed Ali";
-        else if (u.name === "أ. محمد") resolvedNameEn = "Mr. Mohammed";
-        else if (u.name === "أ. علا") resolvedNameEn = "Ms. Ola";
-        else if (u.name === "أ. خديجة") resolvedNameEn = "Ms. Khadijah";
-        else if (u.name === "أ. خالد") resolvedNameEn = "Mr. Khaled";
-        else if (u.name === "أ. عويض") resolvedNameEn = "Mr. Owaid";
-        else if (u.name === "أ. عبدالله") resolvedNameEn = "Mr. Abdullah";
         else resolvedNameEn = u.name;
       }
       return {
@@ -516,7 +464,7 @@ export async function getPublicSupportStaffAction(): Promise<CustomerRep[]> {
       };
     });
   } catch (error) {
-    console.error("Failed to fetch public support staff, returning fallback REPS:", error);
-    return REPS;
+    console.error("Failed to fetch public support staff:", error);
+    return [];
   }
 }

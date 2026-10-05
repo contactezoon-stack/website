@@ -12,22 +12,20 @@ import {
 import { eq, or, and, ilike, desc } from "drizzle-orm";
 import { TrackOrder, TrackingStageId, TrackingStep } from "@/types/track";
 import { MOCK_TRACK_ORDERS } from "@/data/track-data";
+import { resolveNationality } from "@/lib/utils/nationality";
 
-function getCountryMeta(nationalityRaw: string) {
-  const n = (nationalityRaw || "").toLowerCase().trim();
-  if (n.includes("phil") || n.includes("فلبين"))
-    return { nameAr: "الفلبين", nameEn: "Philippines", flag: "🇵🇭" };
-  if (n.includes("indo") || n.includes("إندونيسيا"))
-    return { nameAr: "إندونيسيا", nameEn: "Indonesia", flag: "🇮🇩" };
-  if (n.includes("ethiop") || n.includes("إثيوبيا"))
-    return { nameAr: "إثيوبيا", nameEn: "Ethiopia", flag: "🇪🇹" };
-  if (n.includes("keny") || n.includes("كينيا"))
-    return { nameAr: "كينيا", nameEn: "Kenya", flag: "🇰🇪" };
-  if (n.includes("sri") || n.includes("سيرلانكا"))
-    return { nameAr: "سيرلانكا", nameEn: "Sri Lanka", flag: "🇱🇰" };
-  if (n.includes("ugan") || n.includes("أوغندا"))
-    return { nameAr: "أوغندا", nameEn: "Uganda", flag: "🇺🇬" };
-  return { nameAr: nationalityRaw || "أخرى", nameEn: nationalityRaw || "Other", flag: "🌍" };
+function maskNationalId(id?: string | null): string {
+  if (!id) return "";
+  const clean = id.trim();
+  if (clean.length < 6) return clean;
+  return `${clean.slice(0, 2)}******${clean.slice(-2)}`;
+}
+
+function maskPhone(phone?: string | null): string {
+  if (!phone) return "";
+  const clean = phone.trim();
+  if (clean.length < 7) return clean;
+  return `${clean.slice(0, 4)}****${clean.slice(-3)}`;
 }
 
 function getMedicalMeta(status: string) {
@@ -263,7 +261,7 @@ function mapDatabaseContractToTrackOrder(
   worker: typeof workerCvs.$inferSelect | null,
   employee: typeof users.$inferSelect | null
 ): TrackOrder {
-  const countryMeta = getCountryMeta(worker?.nationality || "");
+  const countryMeta = resolveNationality(worker?.nationality || "");
   const medicalMeta = getMedicalMeta(contract.medicalStatus);
   const wekalaMeta = getWekalaMeta(contract.wekalaStatus, contract.wekalaNumber);
   const visaMeta = getVisaStampingMeta(contract.visaStampingStatus);
@@ -296,12 +294,12 @@ function mapDatabaseContractToTrackOrder(
 
   return {
     orderId: `ORD-${contract.serialNumber}`,
-    nationalId: client?.nationalId || contract.visaNumber,
+    nationalId: maskNationalId(client?.nationalId || contract.visaNumber),
     musanedContractNumber: contract.musanedContractNumber || `MSN-${contract.serialNumber}`,
     visaNumber: contract.visaNumber,
     clientNameAr: client?.fullName || "العميل الكريم",
     clientNameEn: client?.fullName || "Valued Client",
-    clientPhone: client?.primaryPhone || "",
+    clientPhone: maskPhone(client?.primaryPhone || ""),
     contractDate: contract.contractDate,
 
     // Worker Info
@@ -471,38 +469,7 @@ export async function getInitialTrackOrderAction(): Promise<{
   data: TrackOrder;
   isLiveDatabase: boolean;
 }> {
-  try {
-    // Attempt to grab latest active contract from DB
-    const rows = await db
-      .select({
-        contract: recruitmentContracts,
-        client: clients,
-        worker: workerCvs,
-        employee: users,
-      })
-      .from(recruitmentContracts)
-      .leftJoin(clients, eq(recruitmentContracts.clientId, clients.id))
-      .leftJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
-      .leftJoin(users, eq(recruitmentContracts.assignedEmployeeId, users.id))
-      .where(eq(recruitmentContracts.isArchived, false))
-      .orderBy(desc(recruitmentContracts.createdAt))
-      .limit(1);
-
-    if (rows.length > 0 && rows[0].contract) {
-      const match = rows[0];
-      const trackOrder = mapDatabaseContractToTrackOrder(
-        match.contract,
-        match.client,
-        match.worker,
-        match.employee
-      );
-      return { data: trackOrder, isLiveDatabase: true };
-    }
-  } catch (error) {
-    console.warn("Could not fetch latest live contract for initial view, using fallback:", error);
-  }
-
-  // Graceful fallback to rich sample
+  // Always serve sample demonstrative contract on initial load to protect client privacy
   const sample = MOCK_TRACK_ORDERS[0];
   return {
     data: {
@@ -526,7 +493,8 @@ export async function getInitialTrackOrderAction(): Promise<{
 }
 
 /**
- * 3. Quick Suggestions Action: Return available contracts/IDs from DB for instant demo buttons
+ * 3. Quick Suggestions Action: Return curated demo queries for instant preview buttons
+ * Protects client privacy by never exposing real customer visas or IDs to random visitors.
  */
 export async function getQuickSearchSuggestionsAction(): Promise<
   Array<{
@@ -536,33 +504,6 @@ export async function getQuickSearchSuggestionsAction(): Promise<
     sublabelAr: string;
   }>
 > {
-  try {
-    const contracts = await db
-      .select({
-        contract: recruitmentContracts,
-        client: clients,
-        worker: workerCvs,
-      })
-      .from(recruitmentContracts)
-      .leftJoin(clients, eq(recruitmentContracts.clientId, clients.id))
-      .leftJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
-      .orderBy(desc(recruitmentContracts.createdAt))
-      .limit(4);
-
-    if (contracts.length > 0) {
-      return contracts.map((c) => ({
-        labelAr: `${c.worker?.fullNameAr || "عاملة منزلية"} (${c.contract.arrivalCity || "القصيم"})`,
-        labelEn: `${c.worker?.fullNameEn || "Worker"} (${c.contract.arrivalCity || "Gassim"})`,
-        query: c.contract.visaNumber || c.contract.musanedContractNumber || "",
-        sublabelAr: c.contract.visaNumber
-          ? `تأشيرة: ${c.contract.visaNumber}`
-          : `عقد: ${c.contract.musanedContractNumber}`,
-      }));
-    }
-  } catch (error) {
-    console.warn("Failed to get suggestions from DB:", error);
-  }
-
   return [
     {
       labelAr: "رقم التأشيرة (1300894211)",
@@ -577,8 +518,8 @@ export async function getQuickSearchSuggestionsAction(): Promise<
       sublabelAr: "عقد موثق",
     },
     {
-      labelAr: "تأشيرة ثانية (1300783109)",
-      labelEn: "Visa No. (1300783109)",
+      labelAr: "تأشيرة تجريبية (1300783109)",
+      labelEn: "Demo Visa (1300783109)",
       query: "1300783109",
       sublabelAr: "تأشيرة الرياض",
     },

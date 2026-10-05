@@ -25,18 +25,39 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function WorkersPage() {
-  // Fetch real workers directly from Neon PostgreSQL Database
-  const { workers } = await getWorkersAction();
+interface PageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
 
-  // Public catalog displays candidates that are ready for clients
-  const publicWorkers = workers.filter(
-    (w) =>
-      w.status === "published" ||
-      (w.status as string) === "available" ||
-      w.status === "approved_ready" ||
-      w.status === "reserved"
-  );
+export default async function WorkersPage({ searchParams }: PageProps) {
+  const resolvedParams = await searchParams;
+  const nationality = typeof resolvedParams.nationality === "string" ? resolvedParams.nationality : undefined;
+  const profession = typeof resolvedParams.profession === "string" ? resolvedParams.profession : undefined;
+  const religion = typeof resolvedParams.religion === "string" ? resolvedParams.religion : undefined;
+  const searchQuery = typeof (resolvedParams.q || resolvedParams.search) === "string"
+    ? ((resolvedParams.q || resolvedParams.search) as string)
+    : undefined;
+  const experience = typeof resolvedParams.experience === "string" ? resolvedParams.experience : undefined;
+  const maritalStatus = typeof resolvedParams.maritalStatus === "string" ? resolvedParams.maritalStatus : undefined;
+  const ageRange = typeof resolvedParams.ageRange === "string" ? resolvedParams.ageRange : undefined;
+  const sortBy = typeof resolvedParams.sortBy === "string" ? resolvedParams.sortBy : "featured";
+  const rawPage = typeof resolvedParams.page === "string" ? parseInt(resolvedParams.page, 10) : 1;
+  const page = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
+
+  // Fetch real workers directly from Neon PostgreSQL Database with server filtering & pagination
+  const { workers, total, totalPages } = await getWorkersAction({
+    status: "published",
+    nationality,
+    profession,
+    religion,
+    searchQuery,
+    experience,
+    maritalStatus,
+    ageRange,
+    sortBy,
+    page,
+    limit: 50,
+  });
 
   return (
     <Suspense
@@ -46,7 +67,12 @@ export default async function WorkersPage() {
         </div>
       }
     >
-      <WorkersCatalogView initialWorkers={publicWorkers.length > 0 ? publicWorkers : workers} />
+      <WorkersCatalogView
+        initialWorkers={workers}
+        initialTotal={total}
+        initialPage={page}
+        initialTotalPages={totalPages}
+      />
     </Suspense>
   );
 }

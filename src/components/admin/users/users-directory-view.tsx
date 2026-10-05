@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   Users,
   UserPlus,
@@ -54,6 +55,7 @@ export function UsersDirectoryView({
 }: UsersDirectoryViewProps) {
   const { locale, direction } = useTranslation();
   const isAr = locale === "ar";
+  const router = useRouter();
 
   const [usersList, setUsersList] = useState<AdminUserItem[]>(initialUsers);
   const [stats, setStats] = useState<AdminUsersStats>(initialStats);
@@ -167,8 +169,13 @@ export function UsersDirectoryView({
     return list;
   }, [usersList, activeTab, statusFilter, searchQuery]);
 
+  useEffect(() => {
+    setUsersList(initialUsers);
+    setStats(initialStats);
+  }, [initialUsers, initialStats]);
+
   const refreshAfterAction = () => {
-    window.location.reload();
+    router.refresh();
   };
 
   const getRoleBadge = (role: UserRole) => {

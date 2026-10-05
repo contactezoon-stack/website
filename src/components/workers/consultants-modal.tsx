@@ -23,17 +23,17 @@ export function ConsultantsModal({
 }: ConsultantsModalProps) {
   const { locale, direction } = useTranslation();
   const isAr = locale === "ar";
-  const [repsList, setRepsList] = React.useState<CustomerRep[]>(REPS);
+  const [repsList, setRepsList] = React.useState<CustomerRep[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
     getPublicSupportStaffAction()
       .then((data) => {
-        if (data && data.length > 0) {
-          setRepsList(data);
-        }
+        setRepsList(data || []);
       })
-      .catch(() => {});
+      .catch(() => {
+        setRepsList([]);
+      });
   }, [isOpen]);
 
   // Lock scroll on open without horizontal layout jump
@@ -150,7 +150,17 @@ export function ConsultantsModal({
           </div>
 
           {/* Advisors Grid: dynamic cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-2">
+          <div
+            className={`grid ${
+              repsList.length === 1
+                ? "grid-cols-1 max-w-sm mx-auto"
+                : repsList.length === 2
+                ? "grid-cols-1 sm:grid-cols-2 max-w-xl mx-auto"
+                : repsList.length === 3
+                ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-3xl mx-auto"
+                : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+            } gap-4 my-2 w-full`}
+          >
             {repsList.map((rep: CustomerRep) => {
               const transliteratedRepName = (name: string, nameEn?: string) => {
                 if (isAr) return name;

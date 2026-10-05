@@ -8,6 +8,8 @@ import { getCurrentSession } from "@/lib/auth/session";
 
 import { SystemNotificationItem } from "@/types/notifications";
 
+let hasCleanedUpLegacyNotifications = false;
+
 export async function getNotificationsAction(): Promise<{
   notifications: SystemNotificationItem[];
   unreadCount: number;
@@ -18,20 +20,23 @@ export async function getNotificationsAction(): Promise<{
       return { notifications: [], unreadCount: 0 };
     }
 
-    // Clean up any legacy seeded demo notifications if present
-    try {
-      await db
-        .delete(notifications)
-        .where(
-          or(
-            sql`${notifications.message} LIKE '%جاسم الحربي%'`,
-            sql`${notifications.message} LIKE '%فهد بن ناصر السبيعي%'`,
-            sql`${notifications.message} LIKE '%وكالة مانيلا رفعت سيرة ذاتية%'`,
-            sql`${notifications.message} LIKE '%أليمو ديميسي%'`
-          )
-        );
-    } catch (cleanupErr) {
-      console.error("Seeded notifications cleanup notice:", cleanupErr);
+    // Clean up any legacy seeded demo notifications once on startup, not on every 10s poll
+    if (!hasCleanedUpLegacyNotifications) {
+      hasCleanedUpLegacyNotifications = true;
+      try {
+        await db
+          .delete(notifications)
+          .where(
+            or(
+              sql`${notifications.message} LIKE '%جاسم الحربي%'`,
+              sql`${notifications.message} LIKE '%فهد بن ناصر السبيعي%'`,
+              sql`${notifications.message} LIKE '%وكالة مانيلا رفعت سيرة ذاتية%'`,
+              sql`${notifications.message} LIKE '%أليمو ديميسي%'`
+            )
+          );
+      } catch (cleanupErr) {
+        console.error("Seeded notifications cleanup notice:", cleanupErr);
+      }
     }
 
     // Admin sees all operational, bookings, and team notifications

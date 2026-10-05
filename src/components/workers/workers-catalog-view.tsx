@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
@@ -38,15 +38,25 @@ import {
 
 interface WorkersCatalogViewProps {
   initialWorkers?: WorkerCV[];
+  initialTotal?: number;
+  initialPage?: number;
+  initialTotalPages?: number;
 }
 
-export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) {
+export function WorkersCatalogView({ 
+  initialWorkers,
+  initialTotal,
+  initialPage = 1,
+  initialTotalPages = 1,
+}: WorkersCatalogViewProps) {
   const { t, locale, direction } = useTranslation();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const cardsTopRef = useRef<HTMLDivElement>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(initialPage);
   const [itemsPerPage, setItemsPerPage] = useState(9);
   const [bookingWorker, setBookingWorker] = useState<WorkerCV | null>(null);
 
@@ -95,13 +105,29 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
   }, [searchParams]);
 
   const handleFilterChange = (partial: Partial<WorkerFilterState>) => {
-    setFilters((prev) => ({ ...prev, ...partial }));
+    const updated = { ...filters, ...partial };
+    setFilters(updated);
     setCurrentPage(1);
+
+    // Sync filters into URL search params for server query & bookmarking
+    const params = new URLSearchParams();
+    if (updated.nationality && updated.nationality !== "all") params.set("nationality", updated.nationality);
+    if (updated.profession && updated.profession !== "all") params.set("profession", updated.profession);
+    if (updated.religion && updated.religion !== "all") params.set("religion", updated.religion);
+    if (updated.searchQuery?.trim()) params.set("q", updated.searchQuery.trim());
+    if (updated.experience && updated.experience !== "all") params.set("experience", updated.experience);
+    if (updated.maritalStatus && updated.maritalStatus !== "all") params.set("maritalStatus", updated.maritalStatus);
+    if (updated.ageRange && updated.ageRange !== "all") params.set("ageRange", updated.ageRange);
+    if (updated.sortBy && updated.sortBy !== "featured") params.set("sortBy", updated.sortBy);
+
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const handleResetFilters = () => {
     setFilters(initialFilters);
     setCurrentPage(1);
+    router.replace(pathname, { scroll: false });
   };
 
   const handlePageChange = (newPage: number) => {
@@ -209,7 +235,7 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
     });
 
     return result;
-  }, [filters]);
+  }, [filters, baseWorkers]);
 
   // Pagination Calculations
   const totalPages = Math.max(

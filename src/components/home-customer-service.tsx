@@ -105,7 +105,11 @@ interface HomeCustomerServiceProps {
 export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { t, locale, direction } = useTranslation();
-  const reps = staffList && staffList.length > 0 ? staffList : REPS;
+  const reps = staffList && staffList.length > 0 ? staffList : [];
+
+  if (reps.length === 0) {
+    return null;
+  }
 
   const handleScroll = (scrollDir: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -152,7 +156,15 @@ export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}
         {/* Cards Grid / Carousel */}
         <div
           ref={scrollRef}
-          className="flex lg:grid lg:grid-cols-4 gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-stretch"
+          className={`flex ${
+            reps.length === 1
+              ? "justify-center max-w-sm mx-auto"
+              : reps.length === 2
+              ? "justify-center max-w-2xl mx-auto sm:grid sm:grid-cols-2 gap-6"
+              : reps.length === 3
+              ? "justify-center max-w-5xl mx-auto lg:grid lg:grid-cols-3 gap-6"
+              : "lg:grid lg:grid-cols-4 gap-6"
+          } overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-stretch`}
         >
           {reps.map((rep) => {
             const getLocalizedRepName = () => {
