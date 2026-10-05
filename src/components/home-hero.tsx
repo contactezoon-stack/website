@@ -159,7 +159,7 @@ export function HomeHero() {
           >
             <Image
               src={poster.image}
-              alt="كفاءة للإستقدام"
+              alt={t.common.brandName}
               fill
               priority={idx === 0}
               sizes="100vw"
@@ -195,8 +195,16 @@ export function HomeHero() {
 
             {/* Grand Headline (Clean, Powerful, High-Contrast Typography) */}
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-tight sm:leading-[1.2] drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] tracking-tight">
-              أفضل مكتب <span className="text-[#CB9F4C]">استقدام</span> العمالة
-              المنزلية بالمملكة بمعايير دولية ومهنية عالية
+              {locale === "en" ? (
+                <>
+                  Premier <span className="text-[#CB9F4C]">Domestic Worker</span> Recruitment in Saudi Arabia with High Standards
+                </>
+              ) : (
+                <>
+                  أفضل مكتب <span className="text-[#CB9F4C]">استقدام</span> العمالة
+                  المنزلية بالمملكة بمعايير دولية ومهنية عالية
+                </>
+              )}
             </h1>
 
             {/* 3 Prominent, High-Impact Action Buttons */}
@@ -249,8 +257,12 @@ export function HomeHero() {
                       ? "w-8 bg-[#cca04c] shadow-[0_0_12px_rgba(204,160,76,0.9)]"
                       : "w-2.5 bg-white/35 hover:bg-white/60"
                   }`}
-                  title={poster.titleAr}
-                  aria-label={`عرض الشريحة ${idx + 1}`}
+                  title={locale === "en" ? poster.titleEn : poster.titleAr}
+                  aria-label={
+                    locale === "en"
+                      ? `Show slide ${idx + 1}`
+                      : `عرض الشريحة ${idx + 1}`
+                  }
                 />
               ))}
             </div>
@@ -312,7 +324,13 @@ export function HomeHero() {
                         </div>
                       )}
                       <span className="truncate">
-                        {selectedCountry ? (locale === "en" ? selectedCountry.labelEn : selectedCountry.labelAr) : "كافة الدول المتاحة"}
+                        {selectedCountry
+                          ? locale === "en"
+                            ? selectedCountry.labelEn
+                            : selectedCountry.labelAr
+                          : locale === "en"
+                            ? "All Available Countries"
+                            : "كافة الدول المتاحة"}
                       </span>
                     </div>
                     <ChevronDown
@@ -385,7 +403,13 @@ export function HomeHero() {
                       <Briefcase className="w-4 h-4 text-[#207281]" />
                     </div>
                     <span className="truncate">
-                      {selectedProfession ? (locale === "en" ? selectedProfession.labelEn : selectedProfession.labelAr) : "كافة المهن"}
+                      {selectedProfession
+                        ? locale === "en"
+                          ? selectedProfession.labelEn
+                          : selectedProfession.labelAr
+                        : locale === "en"
+                          ? "All Professions"
+                          : "كافة المهن"}
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
@@ -448,7 +472,13 @@ export function HomeHero() {
                       <UserCheck className="w-4 h-4 text-[#207281]" />
                     </div>
                     <span className="truncate">
-                      {selectedReligion ? (locale === "en" ? selectedReligion.labelEn : selectedReligion.labelAr) : "الكل (مسلمة / غير مسلمة)"}
+                      {selectedReligion
+                        ? locale === "en"
+                          ? selectedReligion.labelEn
+                          : selectedReligion.labelAr
+                        : locale === "en"
+                          ? "All (Muslim / Non-Muslim)"
+                          : "الكل (مسلمة / غير مسلمة)"}
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${

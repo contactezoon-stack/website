@@ -494,10 +494,21 @@ export async function getPublicSupportStaffAction(): Promise<CustomerRep[]> {
     return validStaff.map((u) => {
       const rawPhone = u.phone || u.whatsapp || "";
       const rawWa = u.whatsapp || u.phone || "";
+      let resolvedNameEn = u.nameEn;
+      if (!resolvedNameEn || /[\u0600-\u06FF]/.test(resolvedNameEn)) {
+        if (u.name === "أحمد علي") resolvedNameEn = "Ahmed Ali";
+        else if (u.name === "أ. محمد") resolvedNameEn = "Mr. Mohammed";
+        else if (u.name === "أ. علا") resolvedNameEn = "Ms. Ola";
+        else if (u.name === "أ. خديجة") resolvedNameEn = "Ms. Khadijah";
+        else if (u.name === "أ. خالد") resolvedNameEn = "Mr. Khaled";
+        else if (u.name === "أ. عويض") resolvedNameEn = "Mr. Owaid";
+        else if (u.name === "أ. عبدالله") resolvedNameEn = "Mr. Abdullah";
+        else resolvedNameEn = u.name;
+      }
       return {
         id: u.id,
         name: u.name,
-        nameEn: u.nameEn || u.name,
+        nameEn: resolvedNameEn,
         role: u.jobTitle || "خدمة العملاء والمبيعات",
         phone: rawPhone,
         displayPhone: formatDisplayPhone(rawPhone),

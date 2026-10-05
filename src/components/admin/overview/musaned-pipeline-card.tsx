@@ -15,43 +15,49 @@ import {
 } from "lucide-react";
 import type { MusanedPipelineStats } from "@/lib/actions/overview";
 
+import { useTranslation } from "@/i18n/context";
+import { ArrowRight } from "lucide-react";
+
 interface MusanedPipelineCardProps {
   pipeline: MusanedPipelineStats;
 }
 
 export function MusanedPipelineCard({ pipeline }: MusanedPipelineCardProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const { totalActive } = pipeline;
 
   const stages = [
     {
       id: "medical",
-      label: "1. الفحص الطبي",
-      shortDesc: "فحص لائق / قيد الإجراء",
+      label: isAr ? "1. الفحص الطبي" : "1. Medical Screening",
+      shortDesc: isAr ? "فحص لائق / قيد الإجراء" : "Fit / In Process via Wafid",
       icon: Stethoscope,
       accent: "text-emerald-600",
       bg: "bg-emerald-50",
       border: "border-emerald-200",
       primaryCount: pipeline.medicalFit,
-      primaryLabel: "لائق",
+      primaryLabel: isAr ? "لائق" : "Fit",
       secondaryCount: pipeline.medicalUnderProcess,
-      secondaryLabel: "جاري",
+      secondaryLabel: isAr ? "جاري" : "Pending",
       warningCount: pipeline.medicalUnfit,
-      warningLabel: "غير لائق",
+      warningLabel: isAr ? "غير لائق" : "Unfit",
       progressPct: pipeline.medicalProgressPct,
       progressColor: "from-emerald-500 to-teal-400",
     },
     {
       id: "wekala",
-      label: "2. الوكالة والتفويض",
-      shortDesc: "إصدار تفويض مساند الإلكتروني",
+      label: isAr ? "2. الوكالة والتفويض" : "2. Wekala & Power of Attorney",
+      shortDesc: isAr ? "إصدار تفويض مساند الإلكتروني" : "Electronic authorization via Musaned",
       icon: FileCheck,
       accent: "text-blue-600",
       bg: "bg-blue-50",
       border: "border-blue-200",
       primaryCount: pipeline.wekalaIssued,
-      primaryLabel: "معتمدة",
+      primaryLabel: isAr ? "معتمدة" : "Issued",
       secondaryCount: pipeline.wekalaNeed,
-      secondaryLabel: "مطلوبة",
+      secondaryLabel: isAr ? "مطلوبة" : "Required",
       warningCount: 0,
       warningLabel: "",
       progressPct: pipeline.wekalaProgressPct,
@@ -59,33 +65,33 @@ export function MusanedPipelineCard({ pipeline }: MusanedPipelineCardProps) {
     },
     {
       id: "visa",
-      label: "3. تفييز الجواز",
-      shortDesc: "معاملة وتأشيرة السفارة",
+      label: isAr ? "3. تفييز الجواز" : "3. Embassy Visa Stamping",
+      shortDesc: isAr ? "معاملة وتأشيرة السفارة" : "Embassy stamping & visa endorsement",
       icon: Stamp,
       accent: "text-amber-600",
       bg: "bg-amber-50",
       border: "border-amber-200",
       primaryCount: pipeline.visaStamped,
-      primaryLabel: "مفيز",
+      primaryLabel: isAr ? "مفيز" : "Stamped",
       secondaryCount: pipeline.visaUnderProcess,
-      secondaryLabel: "بالسفارة",
+      secondaryLabel: isAr ? "بالسفارة" : "At Embassy",
       warningCount: pipeline.visaRejected,
-      warningLabel: "مرفوض",
+      warningLabel: isAr ? "مرفوض" : "Rejected",
       progressPct: pipeline.visaProgressPct,
       progressColor: "from-amber-500 to-yellow-400",
     },
     {
       id: "flight",
-      label: "4. تذاكر الطيران",
-      shortDesc: "حجز الرحلة وتحديد المطار",
+      label: isAr ? "4. تذاكر الطيران" : "4. Flight Tickets & Arrival",
+      shortDesc: isAr ? "حجز الرحلة وتحديد المطار" : "Flight booking & airport coordination",
       icon: Plane,
       accent: "text-purple-600",
       bg: "bg-purple-50",
       border: "border-purple-200",
       primaryCount: pipeline.flightsScheduled,
-      primaryLabel: "مجدولة",
+      primaryLabel: isAr ? "مجدولة" : "Scheduled",
       secondaryCount: pipeline.flightsArrived,
-      secondaryLabel: "وصلت",
+      secondaryLabel: isAr ? "وصلت" : "Arrived",
       warningCount: 0,
       warningLabel: "",
       progressPct: pipeline.flightProgressPct,
@@ -101,10 +107,12 @@ export function MusanedPipelineCard({ pipeline }: MusanedPipelineCardProps) {
           <div>
             <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
               <GitMerge className="w-4 h-4 text-[#207281]" />
-              <span>مسار مراحل عقود مساند والتشغيل</span>
+              <span>{isAr ? "مسار مراحل عقود مساند والتشغيل" : "Musaned Contract Pipeline Stages"}</span>
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              تتبع حي لمراحل إنجاز {totalActive} عقد ساري وموثق عبر النظام
+              {isAr 
+                ? `تتبع حي لمراحل إنجاز ${totalActive} عقد ساري وموثق عبر النظام`
+                : `Live tracking for ${totalActive} active verified contracts in the system`}
             </p>
           </div>
 
@@ -112,8 +120,8 @@ export function MusanedPipelineCard({ pipeline }: MusanedPipelineCardProps) {
             href="/admin/operations"
             className="text-[11px] font-bold text-[#207281] hover:text-[#0a2c3d] flex items-center gap-1 bg-[#207281]/5 hover:bg-[#207281]/15 px-2.5 py-1 rounded-lg transition-colors shrink-0"
           >
-            <span>شاشة مساند</span>
-            <ArrowLeft className="w-3 h-3" />
+            <span>{isAr ? "شاشة مساند" : "Musaned Board"}</span>
+            <ArrowIcon className="w-3 h-3" />
           </Link>
         </div>
 
@@ -178,12 +186,14 @@ export function MusanedPipelineCard({ pipeline }: MusanedPipelineCardProps) {
       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
         <div className="flex items-center gap-1.5 font-medium">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-          <span>العقود المكتملة والمنتهية:</span>
-          <strong className="text-slate-900 font-mono font-bold">{pipeline.completedContracts} عقد</strong>
+          <span>{isAr ? "العقود المكتملة والمنتهية:" : "Completed & Fulfilled Contracts:"}</span>
+          <strong className="text-slate-900 font-mono font-bold">
+            {pipeline.completedContracts} {isAr ? "عقد" : "contracts"}
+          </strong>
         </div>
 
         <div className="text-[11px] font-bold text-slate-400">
-          متوسط الإنجاز: <span className="text-[#207281] font-mono">25-45 يوم</span>
+          {isAr ? "متوسط الإنجاز:" : "Avg Fulfillment:"} <span className="text-[#207281] font-mono">{isAr ? "25-45 يوم" : "25-45 days"}</span>
         </div>
       </div>
     </div>

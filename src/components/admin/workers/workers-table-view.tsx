@@ -10,6 +10,7 @@ import {
   deleteWorkerCvAction,
 } from "@/lib/actions/workers";
 import { confirmAlert, showAlert } from "@/components/ui/sweet-alert";
+import { useTranslation } from "@/context/translation-context";
 import {
   Search,
   Plus,
@@ -109,6 +110,9 @@ export function WorkersTableView({
   stats,
   userRole = "admin",
 }: WorkersTableViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [workers, setWorkers] = useState<WorkerCV[]>(initialWorkers);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNationality, setSelectedNationality] = useState("all");
@@ -258,11 +262,11 @@ export function WorkersTableView({
             prev ? { ...prev, status: newStatus } : null,
           );
         }
-        showToast("تم تحديث حالة السيرة بنجاح ✨");
+        showToast(isAr ? "تم تحديث حالة السيرة بنجاح ✨" : "CV status updated successfully ✨");
       } else {
         await showAlert({
-          title: "تعذر تحديث الحالة",
-          text: res.error || "فشل تحديث حالة السيرة الذاتية",
+          title: isAr ? "تعذر تحديث الحالة" : "Status Update Failed",
+          text: res.error || (isAr ? "فشل تحديث حالة السيرة الذاتية" : "Failed to update CV status"),
           icon: "warning",
           confirmVariant: "amber",
         });
@@ -272,11 +276,13 @@ export function WorkersTableView({
 
   const handleDelete = async (workerId: string, workerName: string) => {
     const isConfirmed = await confirmAlert({
-      title: "تأكيد حذف السيرة الذاتية",
-      text: `هل أنت متأكد من رغبتك في حذف سيرة العاملة "${workerName}" نهائياً من قاعدة البيانات؟ لن يمكن استرجاع هذا السجل مجدداً.`,
+      title: isAr ? "تأكيد حذف السيرة الذاتية" : "Confirm CV Deletion",
+      text: isAr
+        ? `هل أنت متأكد من رغبتك في حذف سيرة العاملة "${workerName}" نهائياً من قاعدة البيانات؟ لن يمكن استرجاع هذا السجل مجدداً.`
+        : `Are you sure you want to permanently delete the CV for worker "${workerName}"? This record cannot be recovered.`,
       icon: "danger",
-      confirmText: "نعم، احذف السيرة",
-      cancelText: "تراجع",
+      confirmText: isAr ? "نعم، احذف السيرة" : "Yes, Delete CV",
+      cancelText: isAr ? "تراجع" : "Cancel",
       confirmVariant: "danger",
     });
 
@@ -289,11 +295,11 @@ export function WorkersTableView({
         if (selectedWorker?.id === workerId) {
           setIsDrawerOpen(false);
         }
-        showToast("تم حذف السيرة الذاتية بنجاح 🗑️");
+        showToast(isAr ? "تم حذف السيرة الذاتية بنجاح 🗑️" : "CV deleted successfully 🗑️");
       } else {
         await showAlert({
-          title: "تعذر الحذف",
-          text: res.error || "فشل حذف السيرة الذاتية من قاعدة البيانات",
+          title: isAr ? "تعذر الحذف" : "Deletion Failed",
+          text: res.error || (isAr ? "فشل حذف السيرة الذاتية من قاعدة البيانات" : "Failed to delete CV from database"),
           icon: "warning",
           confirmVariant: "amber",
         });
@@ -310,7 +316,7 @@ export function WorkersTableView({
   };
 
   return (
-    <div className="space-y-6">
+    <div dir={direction} className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 start-6 z-50 bg-[#0a2c3d] text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2 border border-[#207281]/40 text-sm animate-bounce">
@@ -324,15 +330,16 @@ export function WorkersTableView({
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              إدارة السير الذاتية والكوادر
+              {isAr ? "إدارة السير الذاتية والكوادر" : "Worker CVs & Personnel Management"}
             </h1>
             <span className="text-xs px-3 py-1 rounded-full bg-[#207281]/10 text-[#207281] font-bold border border-[#207281]/20">
-              {workers.length} سيرة مسجلة
+              {isAr ? `${workers.length} سيرة مسجلة` : `${workers.length} Registered CVs`}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
-            لوحة الإدارة والتحكم في سير العاملات للدول الـ 6 المعتمدة، اعتماد
-            المكاتب الخارجية، وإدارة العقود
+            {isAr
+              ? "لوحة الإدارة والتحكم في سير العاملات للدول الـ 6 المعتمدة، اعتماد المكاتب الخارجية، وإدارة العقود"
+              : "Management dashboard for worker CVs across the 6 approved countries, external agency verification, and contract assignment"}
           </p>
         </div>
 
@@ -343,7 +350,7 @@ export function WorkersTableView({
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-[#0a2c3d]/15 flex items-center gap-2 transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>إضافة سيرة ذاتية جديدة</span>
+            <span>{isAr ? "إضافة سيرة ذاتية جديدة" : "Add New Worker CV"}</span>
           </Link>
         </div>
       </div>
@@ -360,7 +367,7 @@ export function WorkersTableView({
         >
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs text-slate-500 font-bold">
-              إجمالي الكوادر
+              {isAr ? "إجمالي الكوادر" : "Total Workers"}
             </span>
             <Users2 className="w-4 h-4 text-slate-400" />
           </div>
@@ -380,7 +387,7 @@ export function WorkersTableView({
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              متاحة للعرض
+              {isAr ? "متاحة للعرض" : "Available"}
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
@@ -400,7 +407,7 @@ export function WorkersTableView({
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs text-amber-800 font-bold flex items-center gap-1">
               <Clock className="w-3.5 h-3.5 text-amber-600" />
-              بانتظار الاعتماد
+              {isAr ? "بانتظار الاعتماد" : "Pending Review"}
             </span>
           </div>
           <span className="text-2xl font-black text-amber-800">
@@ -419,7 +426,7 @@ export function WorkersTableView({
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs text-purple-800 font-bold flex items-center gap-1">
               <Lock className="w-3.5 h-3.5 text-purple-600" />
-              محجوزة لعميل
+              {isAr ? "محجوزة لعميل" : "Reserved"}
             </span>
           </div>
           <span className="text-2xl font-black text-purple-800">
@@ -438,7 +445,7 @@ export function WorkersTableView({
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs text-blue-800 font-bold flex items-center gap-1">
               <FileCheck2 className="w-3.5 h-3.5 text-blue-600" />
-              تم إبرام العقد
+              {isAr ? "تم إبرام العقد" : "Contract Signed"}
             </span>
           </div>
           <span className="text-2xl font-black text-blue-800">
@@ -452,7 +459,7 @@ export function WorkersTableView({
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-thin">
           <span className="text-xs font-bold text-slate-500 px-3 whitespace-nowrap hidden md:inline-flex items-center gap-1.5">
             <Globe2 className="w-3.5 h-3.5 text-[#207281]" />
-            الدول المعتمدة:
+            {isAr ? "الدول المعتمدة:" : "Approved Countries:"}
           </span>
 
           <div className="flex items-center gap-2 flex-nowrap">
@@ -472,13 +479,13 @@ export function WorkersTableView({
                   {c.flagUrl ? (
                     <img
                       src={c.flagUrl}
-                      alt={c.nameAr}
+                      alt={isAr ? c.nameAr : c.nameEn}
                       className="w-5 h-3.5 rounded object-cover shadow-2xs border border-slate-200/60 shrink-0"
                     />
                   ) : (
                     <Globe2 className="w-4 h-4 text-emerald-500" />
                   )}
-                  <span>{c.nameAr}</span>
+                  <span>{isAr ? c.nameAr : c.nameEn}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
                       isSelected
@@ -505,7 +512,11 @@ export function WorkersTableView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث بالاسم (عربي / إنجليزي)، رقم الجواز، المدينة، أو الرمز المرجعي (e.g. KFR-PH-7185)..."
+              placeholder={
+                isAr
+                  ? "ابحث بالاسم (عربي / إنجليزي)، رقم الجواز، المدينة، أو الرمز المرجعي (e.g. KFR-PH-7185)..."
+                  : "Search by name, passport, city, or ref code (e.g. KFR-PH-7185)..."
+              }
               className="w-full bg-slate-50/70 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 rounded-xl ps-10 pe-4 py-2.5 focus:outline-none focus:border-[#207281] focus:bg-white focus:ring-2 focus:ring-[#207281]/15 transition font-medium"
             />
           </div>
@@ -514,57 +525,57 @@ export function WorkersTableView({
           <select
             value={selectedNationality}
             onChange={(e) => setSelectedNationality(e.target.value)}
-            aria-label="تصفية حسب الجنسية"
+            aria-label={isAr ? "تصفية حسب الجنسية" : "Filter by nationality"}
             className="w-full md:w-44 bg-white border border-slate-200 text-xs text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#207281] font-semibold cursor-pointer shadow-2xs"
           >
-            <option value="all">جميع الجنسيات (6 دول)</option>
-            <option value="philippines">الفلبين (Philippines)</option>
-            <option value="indonesia">إندونيسيا (Indonesia)</option>
-            <option value="srilanka">سيرلانكا (Sri Lanka)</option>
-            <option value="ethiopia">إثيوبيا (Ethiopia)</option>
-            <option value="kenya">كينيا (Kenya)</option>
-            <option value="uganda">أوغندا (Uganda)</option>
+            <option value="all">{isAr ? "جميع الجنسيات (6 دول)" : "All Nationalities (6 Countries)"}</option>
+            <option value="philippines">{isAr ? "الفلبين (Philippines)" : "Philippines"}</option>
+            <option value="indonesia">{isAr ? "إندونيسيا (Indonesia)" : "Indonesia"}</option>
+            <option value="srilanka">{isAr ? "سيرلانكا (Sri Lanka)" : "Sri Lanka"}</option>
+            <option value="ethiopia">{isAr ? "إثيوبيا (Ethiopia)" : "Ethiopia"}</option>
+            <option value="kenya">{isAr ? "كينيا (Kenya)" : "Kenya"}</option>
+            <option value="uganda">{isAr ? "أوغندا (Uganda)" : "Uganda"}</option>
           </select>
 
           {/* Status Filter */}
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            aria-label="تصفية حسب حالة السيرة الذاتية"
+            aria-label={isAr ? "تصفية حسب حالة السيرة الذاتية" : "Filter by status"}
             className="w-full md:w-44 bg-white border border-slate-200 text-xs text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#207281] font-semibold cursor-pointer shadow-2xs"
           >
-            <option value="all">جميع الحالات</option>
-            <option value="published">متاحة للعرض والطلب</option>
-            <option value="pending_admin_review">بانتظار الاعتماد</option>
-            <option value="approved_ready">معتمدة وجاهزة</option>
-            <option value="reserved">محجوزة لعميل</option>
-            <option value="contracted">تم إبرام العقد</option>
-            <option value="draft">مسودة</option>
-            <option value="archived">مؤرشفة</option>
+            <option value="all">{isAr ? "جميع الحالات" : "All Statuses"}</option>
+            <option value="published">{isAr ? "متاحة للعرض والطلب" : "Available"}</option>
+            <option value="pending_admin_review">{isAr ? "بانتظار الاعتماد" : "Pending Review"}</option>
+            <option value="approved_ready">{isAr ? "معتمدة وجاهزة" : "Approved & Ready"}</option>
+            <option value="reserved">{isAr ? "محجوزة لعميل" : "Reserved"}</option>
+            <option value="contracted">{isAr ? "تم إبرام العقد" : "Contract Signed"}</option>
+            <option value="draft">{isAr ? "مسودة" : "Draft"}</option>
+            <option value="archived">{isAr ? "مؤرشفة" : "Archived"}</option>
           </select>
 
           {/* Religion Filter */}
           <select
             value={selectedReligion}
             onChange={(e) => setSelectedReligion(e.target.value)}
-            aria-label="تصفية حسب الديانة"
+            aria-label={isAr ? "تصفية حسب الديانة" : "Filter by religion"}
             className="w-full md:w-36 bg-white border border-slate-200 text-xs text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#207281] font-semibold cursor-pointer shadow-2xs"
           >
-            <option value="all">كل الديانات</option>
-            <option value="muslim">مسلمة</option>
-            <option value="non_muslim">غير مسلمة</option>
+            <option value="all">{isAr ? "كل الديانات" : "All Religions"}</option>
+            <option value="muslim">{isAr ? "مسلمة" : "Muslim"}</option>
+            <option value="non_muslim">{isAr ? "غير مسلمة" : "Non-Muslim"}</option>
           </select>
 
           {/* Experience Filter */}
           <select
             value={selectedExperience}
             onChange={(e) => setSelectedExperience(e.target.value)}
-            aria-label="تصفية حسب الخبرة"
+            aria-label={isAr ? "تصفية حسب الخبرة" : "Filter by experience"}
             className="w-full md:w-40 bg-white border border-slate-200 text-xs text-slate-700 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#207281] font-semibold cursor-pointer shadow-2xs"
           >
-            <option value="all">جميع أنواع الخبرة</option>
-            <option value="has_gcc_exp">تملك خبرات سابقة</option>
-            <option value="first_timer">جديدة لأول مرة</option>
+            <option value="all">{isAr ? "جميع أنواع الخبرة" : "All Experience"}</option>
+            <option value="has_gcc_exp">{isAr ? "تملك خبرات سابقة" : "Has Previous Experience"}</option>
+            <option value="first_timer">{isAr ? "جديدة لأول مرة" : "First Timer"}</option>
           </select>
 
           {/* Reset button */}
@@ -578,7 +589,7 @@ export function WorkersTableView({
               className="text-xs text-slate-600 hover:text-slate-900 px-3 py-2.5 rounded-xl hover:bg-slate-100 transition flex items-center gap-1 font-bold cursor-pointer shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>إعادة ضبط</span>
+              <span>{isAr ? "إعادة ضبط" : "Reset"}</span>
             </button>
           )}
         </div>
@@ -587,34 +598,34 @@ export function WorkersTableView({
       {/* 5. Workers Table (Clean, Crisp Enterprise Look, STRICT zero awkward wrapping) */}
       <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-end border-collapse min-w-[1150px]">
+          <table className="w-full text-start border-collapse min-w-[1150px]">
             <thead>
               <tr className="border-b border-slate-200/90 bg-slate-50/90 text-slate-700 text-xs font-black tracking-wide">
                 <th className="py-3.5 px-4 text-start min-w-[280px]">
-                  العاملة والمرجع
+                  {isAr ? "العاملة والمرجع" : "Worker & Reference"}
                 </th>
                 <th className="py-3.5 px-4 text-start min-w-[150px]">
-                  الدولة والمدينة
+                  {isAr ? "الدولة والمدينة" : "Country & City"}
                 </th>
                 <th className="py-3.5 px-4 text-start min-w-[160px]">
-                  رقم الجواز والعمر
+                  {isAr ? "رقم الجواز والعمر" : "Passport & Age"}
                 </th>
                 <th className="py-3.5 px-4 text-start min-w-[210px]">
-                  المهنة والمهارات
+                  {isAr ? "المهنة والمهارات" : "Profession & Skills"}
                 </th>
                 <th className="py-3.5 px-4 text-start min-w-[190px]">
-                  مكتب التعاقد
+                  {isAr ? "مكتب التعاقد" : "Recruitment Agency"}
                 </th>
                 {userRole === "admin" && (
                   <th className="py-3.5 px-4 text-start min-w-[140px]">
-                    سعر الاستقدام والراتب
+                    {isAr ? "سعر الاستقدام والراتب" : "Fee & Salary"}
                   </th>
                 )}
                 <th className="py-3.5 px-4 text-start min-w-[170px]">
-                  حالة السيرة
+                  {isAr ? "حالة السيرة" : "Status"}
                 </th>
                 <th className="py-3.5 px-4 text-center min-w-[100px]">
-                  الإجراءات
+                  {isAr ? "الإجراءات" : "Actions"}
                 </th>
               </tr>
             </thead>
@@ -627,11 +638,14 @@ export function WorkersTableView({
                   >
                     <UserCheck className="w-12 h-12 mx-auto text-slate-300 mb-2" />
                     <p className="text-base font-bold text-slate-700">
-                      لم يتم العثور على أي سير ذاتية تطابق معايير البحث
+                      {isAr
+                        ? "لم يتم العثور على أي سير ذاتية تطابق معايير البحث"
+                        : "No CVs match your search criteria"}
                     </p>
                     <p className="text-xs text-slate-400 mt-1">
-                      جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر للدول الـ 6
-                      المعتمدة
+                      {isAr
+                        ? "جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر للدول الـ 6 المعتمدة"
+                        : "Try changing search terms or resetting filters"}
                     </p>
                   </td>
                 </tr>
@@ -651,22 +665,22 @@ export function WorkersTableView({
                               worker.personalPhotoUrl ||
                               "/placeholder-avatar.png"
                             }
-                            alt={worker.fullNameAr}
+                            alt={isAr ? worker.fullNameAr : worker.fullNameEn}
                             className="w-12 h-12 rounded-xl object-cover ring-1 ring-slate-200/80 border-2 border-white shadow-xs"
                           />
                           {worker.isFeatured && (
                             <span
                               className="absolute -top-1 -end-1 w-3.5 h-3.5 bg-amber-400 rounded-full border-2 border-white ring-1 ring-amber-500"
-                              title="سيرة مميزة"
+                              title={isAr ? "سيرة مميزة" : "Featured CV"}
                             />
                           )}
                         </div>
                         <div className="min-w-0">
                           <p className="font-bold text-slate-900 group-hover:text-[#207281] transition text-sm truncate">
-                            {worker.fullNameAr}
+                            {isAr ? worker.fullNameAr : (worker.fullNameEn || worker.fullNameAr)}
                           </p>
                           <p className="text-slate-500 text-xs font-sans font-medium truncate">
-                            {worker.fullNameEn}
+                            {isAr ? worker.fullNameEn : worker.fullNameAr}
                           </p>
 
                           <div className="flex items-center gap-2 mt-1.5 flex-nowrap">
@@ -677,13 +691,13 @@ export function WorkersTableView({
                                 copyReferenceCode(worker.referenceCode, e)
                               }
                               className="whitespace-nowrap font-mono text-[11px] font-bold text-[#207281] bg-[#207281]/10 hover:bg-[#207281]/20 px-2 py-0.5 rounded-md inline-flex items-center gap-1 border border-[#207281]/20 transition cursor-pointer shrink-0"
-                              title="انقر لنسخ الرمز المرجعي"
+                              title={isAr ? "انقر لنسخ الرمز المرجعي" : "Click to copy reference code"}
                             >
                               {copiedRef === worker.referenceCode ? (
                                 <>
                                   <Check className="w-3 h-3 text-emerald-600" />
                                   <span className="text-emerald-700">
-                                    تم النسخ
+                                    {isAr ? "تم النسخ" : "Copied"}
                                   </span>
                                 </>
                               ) : (
@@ -698,7 +712,7 @@ export function WorkersTableView({
                             <div className="flex items-center gap-1 text-slate-400 shrink-0">
                               {worker.videoUrl && (
                                 <span
-                                  title="يتوفر فيديو مقابلة"
+                                  title={isAr ? "يتوفر فيديو مقابلة" : "Interview video available"}
                                   className="text-emerald-700 bg-emerald-50 border border-emerald-200/60 p-1 rounded-md"
                                 >
                                   <Video className="w-3 h-3" />
@@ -706,7 +720,7 @@ export function WorkersTableView({
                               )}
                               {worker.standingPhotoUrl && (
                                 <span
-                                  title="تتوفر صورة واقفة كاملة"
+                                  title={isAr ? "تتوفر صورة واقفة كاملة" : "Full standing photo available"}
                                   className="text-blue-700 bg-blue-50 border border-blue-200/60 p-1 rounded-md"
                                 >
                                   <ImageIcon className="w-3 h-3" />
@@ -714,7 +728,7 @@ export function WorkersTableView({
                               )}
                               {worker.passportPhotoUrl && (
                                 <span
-                                  title="يتوفر فحص وصورة الجواز"
+                                  title={isAr ? "يتوفر فحص وصورة الجواز" : "Passport scan available"}
                                   className="text-purple-700 bg-purple-50 border border-purple-200/60 p-1 rounded-md"
                                 >
                                   <FileText className="w-3 h-3" />
@@ -726,27 +740,29 @@ export function WorkersTableView({
                       </div>
                     </td>
 
-                    {/* Nationality & City (Render SVG Flags explicitly for Windows Chrome compatibility) */}
+                    {/* Nationality & City */}
                     <td className="py-3.5 px-4 text-start min-w-[150px] whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <img
                           src={worker.flag || "/flags/ph.svg"}
-                          alt={worker.nationalityAr}
+                          alt={isAr ? worker.nationalityAr : worker.nationality}
                           className="w-7 h-5 rounded-xs object-cover shadow-2xs border border-slate-200 shrink-0"
                         />
                         <div>
                           <p className="font-bold text-slate-900 text-xs">
-                            {worker.nationalityAr}
+                            {isAr ? worker.nationalityAr : (worker.nationality || worker.nationalityAr)}
                           </p>
                           <div className="flex items-center gap-1 text-slate-500 text-[11px] font-medium mt-0.5">
                             <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span>{worker.cityOfOriginAr}</span>
+                            <span>
+                              {isAr ? worker.cityOfOriginAr : (worker.cityOfOriginEn || worker.cityOfOriginAr)}
+                            </span>
                           </div>
                         </div>
                       </div>
                     </td>
 
-                    {/* Passport & Age & Demographics - STRICTLY single-line */}
+                    {/* Passport & Age & Demographics */}
                     <td className="py-3.5 px-4 text-start min-w-[160px] whitespace-nowrap">
                       <div>
                         <span className="font-mono text-slate-900 font-bold bg-slate-100 px-2 py-0.5 rounded-md border border-slate-300 text-xs tracking-wider inline-block shadow-2xs whitespace-nowrap">
@@ -754,7 +770,7 @@ export function WorkersTableView({
                         </span>
                         <div className="mt-1.5 flex items-center gap-1.5 text-slate-600 text-xs font-medium whitespace-nowrap">
                           <span className="font-bold text-slate-800">
-                            {worker.age} سنة
+                            {worker.age} {isAr ? "سنة" : "yrs"}
                           </span>
                           <span className="text-slate-300">•</span>
                           <span
@@ -765,8 +781,8 @@ export function WorkersTableView({
                             }
                           >
                             {worker.religion === "muslim"
-                              ? "مسلمة"
-                              : "غير مسلمة"}
+                              ? isAr ? "مسلمة" : "Muslim"
+                              : isAr ? "غير مسلمة" : "Non-Muslim"}
                           </span>
                         </div>
                       </div>
@@ -776,7 +792,7 @@ export function WorkersTableView({
                     <td className="py-3.5 px-4 text-start min-w-[210px]">
                       <div>
                         <p className="font-bold text-slate-900 text-xs mb-1.5 whitespace-nowrap">
-                          {worker.professionAr || "عاملة منزلية"}
+                          {isAr ? (worker.professionAr || "عاملة منزلية") : (worker.professionEn || "Domestic Worker")}
                         </p>
 
                         <div className="flex items-center gap-1.5 flex-nowrap">
@@ -788,34 +804,30 @@ export function WorkersTableView({
                             }`}
                           >
                             {worker.experienceType === "has_gcc_exp"
-                              ? "تملك خبرات سابقة"
-                              : "استقدام لأول مرة"}
+                              ? isAr ? "تملك خبرات سابقة" : "Has Experience"
+                              : isAr ? "استقدام لأول مرة" : "First Timer"}
                           </span>
 
                           {/* Skill Quick Icons */}
                           <div className="flex items-center gap-1 text-slate-500 bg-slate-50 px-1.5 py-0.5 rounded-md border border-slate-200/80 shrink-0">
                             {worker.skills?.childCare && (
-                              <span title={"رعاية الأطفال"}>
+                              <span title={isAr ? "رعاية الأطفال" : "Child Care"}>
                                 <Baby className="w-3 h-3 text-pink-600" />
                               </span>
                             )}
                             {worker.skills?.cooking && (
-                              <span title="الطبخ">
+                              <span title={isAr ? "الطبخ" : "Cooking"}>
                                 <Utensils className="w-3 h-3 text-amber-600" />
                               </span>
                             )}
                             {worker.skills?.cleaning && (
-                              <span title="التنظيف المنزلي">
-                                <Sparkles
-                                  className="w-3 h-3 text-blue-600"
-                                />
+                              <span title={isAr ? "التنظيف المنزلي" : "House Cleaning"}>
+                                <Sparkles className="w-3 h-3 text-blue-600" />
                               </span>
                             )}
                             {worker.skills?.elderlyCare && (
-                              <span title="رعاية كبار السن">
-                                <HeartHandshake
-                                  className="w-3 h-3 text-emerald-600"
-                                />
+                              <span title={isAr ? "رعاية كبار السن" : "Elderly Care"}>
+                                <HeartHandshake className="w-3 h-3 text-emerald-600" />
                               </span>
                             )}
                           </div>
@@ -829,12 +841,12 @@ export function WorkersTableView({
                         <p className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                           <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="truncate max-w-[160px]">
-                            {worker.agencyName || "وكالة معتمدة"}
+                            {worker.agencyName || (isAr ? "وكالة معتمدة" : "Approved Agency")}
                           </span>
                         </p>
                         <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded-md mt-1 border border-emerald-200 whitespace-nowrap">
                           <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                          معتمد مساند
+                          {isAr ? "معتمد مساند" : "Musaned Certified"}
                         </span>
                       </div>
                     </td>
@@ -844,17 +856,17 @@ export function WorkersTableView({
                       <td className="py-3.5 px-4 text-start min-w-[140px] whitespace-nowrap">
                         <div>
                           <span className="font-black text-[#207281] text-sm">
-                            {worker.recruitmentPrice?.toLocaleString()} ر.س
+                            {worker.recruitmentPrice?.toLocaleString()} {isAr ? "ر.س" : "SAR"}
                           </span>
                           <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                            راتب: {worker.monthlySalary?.toLocaleString()}{" "}
-                            ر.س/شهرياً
+                            {isAr ? "راتب:" : "Salary:"} {worker.monthlySalary?.toLocaleString()}{" "}
+                            {isAr ? "ر.س/شهرياً" : "SAR/mo"}
                           </p>
                         </div>
                       </td>
                     )}
 
-                    {/* Status Badge & Interactive Quick Switcher - CLEAN & SINGLE */}
+                    {/* Status Badge & Interactive Quick Switcher */}
                     <td
                       className="py-3.5 px-4 text-start min-w-[170px] whitespace-nowrap"
                       onClick={(e) => e.stopPropagation()}
@@ -866,50 +878,50 @@ export function WorkersTableView({
                             onChange={(e) =>
                               handleStatusChange(worker.id, e.target.value)
                             }
-                            aria-label="تغيير حالة السيرة الذاتية"
+                            aria-label={isAr ? "تغيير حالة السيرة الذاتية" : "Change CV status"}
                             className={`appearance-none cursor-pointer pe-7 ps-3 py-1.5 rounded-full text-xs font-bold border transition shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#207281]/20 ${getStatusBadgeClass(worker.status)}`}
                           >
                             <option
                               value="published"
                               className="bg-white text-slate-800"
                             >
-                              متاحة للعرض والطلب
+                              {isAr ? "متاحة للعرض والطلب" : "Available"}
                             </option>
                             <option
                               value="pending_admin_review"
                               className="bg-white text-slate-800"
                             >
-                              بانتظار الاعتماد
+                              {isAr ? "بانتظار الاعتماد" : "Pending Review"}
                             </option>
                             <option
                               value="approved_ready"
                               className="bg-white text-slate-800"
                             >
-                              معتمدة وجاهزة
+                              {isAr ? "معتمدة وجاهزة" : "Approved & Ready"}
                             </option>
                             <option
                               value="reserved"
                               className="bg-white text-slate-800"
                             >
-                              محجوزة لعميل
+                              {isAr ? "محجوزة لعميل" : "Reserved"}
                             </option>
                             <option
                               value="contracted"
                               className="bg-white text-slate-800"
                             >
-                              تم إبرام العقد
+                              {isAr ? "تم إبرام العقد" : "Contract Signed"}
                             </option>
                             <option
                               value="draft"
                               className="bg-white text-slate-800"
                             >
-                              مسودة
+                              {isAr ? "مسودة" : "Draft"}
                             </option>
                             <option
                               value="archived"
                               className="bg-white text-slate-800"
                             >
-                              مؤرشفة
+                              {isAr ? "مؤرشفة" : "Archived"}
                             </option>
                           </select>
                           <ChevronDown className="w-3.5 h-3.5 absolute end-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
@@ -929,7 +941,7 @@ export function WorkersTableView({
                           type="button"
                           onClick={() => handleOpenDrawer(worker)}
                           className="p-2 rounded-xl bg-slate-100 hover:bg-[#207281] text-slate-600 hover:text-white transition shadow-2xs cursor-pointer"
-                          title="معاينة السيرة والوسائط"
+                          title={isAr ? "معاينة السيرة والوسائط" : "View CV & Media"}
                         >
                           <Eye className="w-4 h-4" />
                         </button>
@@ -938,10 +950,10 @@ export function WorkersTableView({
                           <button
                             type="button"
                             onClick={() =>
-                              handleDelete(worker.id, worker.fullNameAr)
+                              handleDelete(worker.id, isAr ? worker.fullNameAr : (worker.fullNameEn || worker.fullNameAr))
                             }
                             className="p-2 rounded-xl bg-slate-100 hover:bg-rose-600 text-slate-600 hover:text-white transition shadow-2xs cursor-pointer"
-                            title="حذف السيرة الذاتية"
+                            title={isAr ? "حذف السيرة الذاتية" : "Delete CV"}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

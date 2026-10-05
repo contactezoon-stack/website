@@ -26,6 +26,7 @@ import {
   Languages,
   CheckCircle2
 } from "lucide-react";
+import { useTranslation } from "@/context/translation-context";
 
 interface WorkerDrawerProps {
   worker: WorkerCV | null;
@@ -42,6 +43,9 @@ export function WorkerDrawer({
   onStatusChange,
   userRole = "admin"
 }: WorkerDrawerProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [activeMediaTab, setActiveMediaTab] = useState<"personal" | "standing" | "passport" | "video">("personal");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
@@ -62,14 +66,14 @@ export function WorkerDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-hidden" dir={direction}>
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 start-0 max-w-full flex pl-0 md:pl-10">
+      <div className={`fixed inset-y-0 ${isAr ? "start-0" : "end-0"} max-w-full flex pl-0 md:pl-10`}>
         <div className="w-screen max-w-2xl bg-white border-e border-slate-200 text-slate-800 shadow-2xl flex flex-col">
           
           {/* Drawer Header */}
@@ -78,28 +82,32 @@ export function WorkerDrawer({
               <div className="relative">
                 <img 
                   src={worker.personalPhotoUrl || "/placeholder-avatar.png"} 
-                  alt={worker.fullNameAr} 
+                  alt={isAr ? worker.fullNameAr : worker.fullNameEn} 
                   className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#207281]/30 border border-slate-100 shadow-md"
                 />
                 <img
                   src={worker.flag}
-                  alt={worker.nationalityAr}
+                  alt={isAr ? worker.nationalityAr : worker.nationality}
                   className="absolute -bottom-1 -end-1 w-6 h-4 rounded-sm object-cover border border-white shadow-md"
                 />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-black text-slate-900">{worker.fullNameAr}</h2>
+                  <h2 className="text-xl font-black text-slate-900">
+                    {isAr ? worker.fullNameAr : (worker.fullNameEn || worker.fullNameAr)}
+                  </h2>
                   <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#207281]/10 text-[#207281] font-mono font-bold">
                     {worker.referenceCode}
                   </span>
                 </div>
-                <p className="text-sm text-slate-500 font-sans mt-0.5 font-medium">{worker.fullNameEn}</p>
+                <p className="text-sm text-slate-500 font-sans mt-0.5 font-medium">
+                  {isAr ? worker.fullNameEn : worker.fullNameAr}
+                </p>
                 <div className="mt-2 flex items-center gap-2">
                   <WorkerStatusBadge status={worker.status} size="sm" />
                   <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    {worker.nationalityAr} - {worker.cityOfOriginAr}
+                    {isAr ? worker.nationalityAr : (worker.nationality || worker.nationalityAr)} - {isAr ? worker.cityOfOriginAr : (worker.cityOfOriginEn || worker.cityOfOriginAr)}
                   </span>
                 </div>
               </div>
@@ -108,7 +116,7 @@ export function WorkerDrawer({
             <button 
               onClick={onClose}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-              title="إغلاق النافذة"
+              title={isAr ? "إغلاق النافذة" : "Close drawer"}
             >
               <X className="w-5 h-5" />
             </button>
@@ -117,14 +125,16 @@ export function WorkerDrawer({
           {/* Drawer Body */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-[#f8fafc]">
             
-            {/* 1. Media Viewer (الوسائط الأربعة الأساسية) */}
+            {/* 1. Media Viewer */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
               <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2.5">
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#207281]" />
-                  ملفات ووسائط العاملة المعتمدة (Cloudflare R2)
+                  {isAr ? "ملفات ووسائط العاملة المعتمدة (Cloudflare R2)" : "Approved Worker Media (Cloudflare R2)"}
                 </h3>
-                <span className="text-xs text-slate-500 font-medium">4 وسائط أساسية</span>
+                <span className="text-xs text-slate-500 font-medium">
+                  {isAr ? "4 وسائط أساسية" : "4 Primary Media Files"}
+                </span>
               </div>
 
               {/* Media Tabs */}
@@ -138,7 +148,7 @@ export function WorkerDrawer({
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  صورة الوجه
+                  {isAr ? "صورة الوجه" : "Face Photo"}
                 </button>
                 <button
                   type="button"
@@ -149,7 +159,7 @@ export function WorkerDrawer({
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  صورة الوقوف
+                  {isAr ? "صورة الوقوف" : "Full Photo"}
                 </button>
                 <button
                   type="button"
@@ -160,7 +170,7 @@ export function WorkerDrawer({
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  صورة الجواز
+                  {isAr ? "صورة الجواز" : "Passport Scan"}
                 </button>
                 <button
                   type="button"
@@ -171,7 +181,7 @@ export function WorkerDrawer({
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  فيديو المقابلة
+                  {isAr ? "فيديو المقابلة" : "Interview Video"}
                 </button>
               </div>
 
@@ -180,14 +190,14 @@ export function WorkerDrawer({
                 {activeMediaTab === "personal" && (
                   <img
                     src={worker.personalPhotoUrl}
-                    alt="صورة الوجه"
+                    alt={isAr ? "صورة الوجه" : "Face Photo"}
                     className="max-h-[300px] w-auto object-contain rounded-lg"
                   />
                 )}
                 {activeMediaTab === "standing" && (
                   <img
                     src={worker.standingPhotoUrl || worker.personalPhotoUrl}
-                    alt="صورة الوقوف كاملة"
+                    alt={isAr ? "صورة الوقوف كاملة" : "Full Standing Photo"}
                     className="max-h-[300px] w-auto object-contain rounded-lg"
                   />
                 )}
@@ -195,12 +205,12 @@ export function WorkerDrawer({
                   worker.passportPhotoUrl ? (
                     <img
                       src={worker.passportPhotoUrl}
-                      alt="صورة جواز السفر"
+                      alt={isAr ? "صورة جواز السفر" : "Passport Scan"}
                       className="max-h-[300px] w-auto object-contain rounded-lg"
                     />
                   ) : (
                     <div className="text-center p-6 text-slate-400 text-xs">
-                      لا تتوفر صورة لجواز السفر حالياً
+                      {isAr ? "لا تتوفر صورة لجواز السفر حالياً" : "No passport scan available currently"}
                     </div>
                   )
                 )}
@@ -211,11 +221,11 @@ export function WorkerDrawer({
                       className="max-h-[300px] w-full rounded-lg bg-black"
                       src={worker.videoUrl}
                     >
-                      متصفحك لا يدعم تشغيل الفيديو
+                      {isAr ? "متصفحك لا يدعم تشغيل الفيديو" : "Your browser does not support video playback"}
                     </video>
                   ) : (
                     <div className="text-center p-6 text-slate-400 text-xs">
-                      لا يتوفر فيديو مقابلة مسجل لهذه السيرة
+                      {isAr ? "لا يتوفر فيديو مقابلة مسجل لهذه السيرة" : "No interview video recorded for this CV"}
                     </div>
                   )
                 )}
@@ -226,50 +236,64 @@ export function WorkerDrawer({
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
                 <User className="w-4 h-4 text-[#207281]" />
-                البيانات الشخصية ووثائق السفر
+                {isAr ? "البيانات الشخصية ووثائق السفر" : "Personal & Travel Documents"}
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <span className="text-slate-500 block mb-1 font-medium">رقم الجواز</span>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "رقم الجواز" : "Passport No."}</span>
                   <span className="font-mono font-bold text-slate-900 text-sm tracking-wide bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 inline-block">
                     {worker.passportNumber}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block mb-1 font-medium">العمر</span>
-                  <span className="text-slate-900 font-bold text-sm">{worker.age} سنة</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block mb-1 font-medium">الديانة</span>
-                  <span className="text-slate-800 font-bold">
-                    {worker.religion === "muslim" ? "مسلمة ☪️" : "غير مسلمة ✝️"}
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "العمر" : "Age"}</span>
+                  <span className="text-slate-900 font-bold text-sm">
+                    {worker.age} {isAr ? "سنة" : "yrs"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block mb-1 font-medium">الحالة الاجتماعية</span>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "الديانة" : "Religion"}</span>
                   <span className="text-slate-800 font-bold">
-                    {worker.maritalStatus === "single" ? "عزباء" :
-                     worker.maritalStatus === "married" ? "متزوجة" :
-                     worker.maritalStatus === "divorced" ? "مطلقة" : "أرملة"}
+                    {worker.religion === "muslim"
+                      ? (isAr ? "مسلمة ☪️" : "Muslim ☪️")
+                      : (isAr ? "غير مسلمة ✝️" : "Non-Muslim ✝️")}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block mb-1 font-medium">عدد الأطفال</span>
-                  <span className="text-slate-800 font-bold">{worker.numberOfKids} أطفال</span>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "الحالة الاجتماعية" : "Marital Status"}</span>
+                  <span className="text-slate-800 font-bold">
+                    {worker.maritalStatus === "single"
+                      ? (isAr ? "عزباء" : "Single")
+                      : worker.maritalStatus === "married"
+                      ? (isAr ? "متزوجة" : "Married")
+                      : worker.maritalStatus === "divorced"
+                      ? (isAr ? "مطلقة" : "Divorced")
+                      : (isAr ? "أرملة" : "Widowed")}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block mb-1 font-medium">الطول / الوزن</span>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "عدد الأطفال" : "Number of Kids"}</span>
                   <span className="text-slate-800 font-bold">
-                    {worker.heightCm ? `${worker.heightCm} سم` : "-"} / {worker.weightKg ? `${worker.weightKg} كجم` : "-"}
+                    {worker.numberOfKids} {isAr ? "أطفال" : "kids"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "الطول / الوزن" : "Height / Weight"}</span>
+                  <span className="text-slate-800 font-bold">
+                    {worker.heightCm ? `${worker.heightCm} ${isAr ? "سم" : "cm"}` : "-"} / {worker.weightKg ? `${worker.weightKg} ${isAr ? "كجم" : "kg"}` : "-"}
                   </span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-slate-500 block mb-1 font-medium">المؤهل الدراسي</span>
-                  <span className="text-slate-800 font-bold">{worker.educationLevelAr}</span>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "المؤهل الدراسي" : "Education Level"}</span>
+                  <span className="text-slate-800 font-bold">
+                    {isAr ? worker.educationLevelAr : (worker.educationLevelEn || worker.educationLevelAr)}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block mb-1 font-medium">وكالة التعاقد</span>
-                  <span className="text-slate-800 font-bold">{worker.agencyName || "مكتب خارجي معتمد"}</span>
+                  <span className="text-slate-500 block mb-1 font-medium">{isAr ? "وكالة التعاقد" : "Recruitment Agency"}</span>
+                  <span className="text-slate-800 font-bold">
+                    {worker.agencyName || (isAr ? "مكتب خارجي معتمد" : "Approved External Agency")}
+                  </span>
                 </div>
               </div>
             </div>
@@ -278,23 +302,31 @@ export function WorkerDrawer({
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                 <Languages className="w-4 h-4 text-[#207281]" />
-                إتقان اللغات
+                {isAr ? "إتقان اللغات" : "Language Proficiency"}
               </h3>
               <div className="grid grid-cols-2 gap-4 text-xs">
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                  <span className="text-slate-600 font-medium">اللغة العربية</span>
+                  <span className="text-slate-600 font-medium">{isAr ? "اللغة العربية" : "Arabic Language"}</span>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                    {worker.arabicLevel === "fluent" ? "طلاقة ممتازة" :
-                     worker.arabicLevel === "good" ? "جيد جداً" :
-                     worker.arabicLevel === "basic" ? "مبادئ بسيطة" : "لا تجيد"}
+                    {worker.arabicLevel === "fluent"
+                      ? (isAr ? "طلاقة ممتازة" : "Fluent")
+                      : worker.arabicLevel === "good"
+                      ? (isAr ? "جيد جداً" : "Good")
+                      : worker.arabicLevel === "basic"
+                      ? (isAr ? "مبادئ بسيطة" : "Basic")
+                      : (isAr ? "لا تجيد" : "None")}
                   </span>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                  <span className="text-slate-600 font-medium">اللغة الإنجليزية</span>
+                  <span className="text-slate-600 font-medium">{isAr ? "اللغة الإنجليزية" : "English Language"}</span>
                   <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold border border-blue-200">
-                    {worker.englishLevel === "fluent" ? "طلاقة تامة" :
-                     worker.englishLevel === "good" ? "مستوى متقدم" :
-                     worker.englishLevel === "basic" ? "مستوى متوسط" : "لا تجيد"}
+                    {worker.englishLevel === "fluent"
+                      ? (isAr ? "طلاقة تامة" : "Fluent")
+                      : worker.englishLevel === "good"
+                      ? (isAr ? "مستوى متقدم" : "Advanced / Good")
+                      : worker.englishLevel === "basic"
+                      ? (isAr ? "مستوى متوسط" : "Basic / Intermediate")
+                      : (isAr ? "لا تجيد" : "None")}
                   </span>
                 </div>
               </div>
@@ -304,13 +336,13 @@ export function WorkerDrawer({
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#207281]" />
-                المهارات والقدرات المنزلية (مطابقة لمنصة مساند)
+                {isAr ? "المهارات والقدرات المنزلية (مطابقة لمنصة مساند)" : "Domestic Skills & Capabilities (Musaned Compliant)"}
               </h3>
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.childCare ? "bg-emerald-50/70 border-emerald-200 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <Baby className="w-4 h-4 text-emerald-600" />
-                    رعاية الأطفال
+                    {isAr ? "رعاية الأطفال" : "Baby & Child Care"}
                   </span>
                   {worker.skills.childCare ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -318,7 +350,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.elderlyCare ? "bg-emerald-50/70 border-emerald-200 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <HeartHandshake className="w-4 h-4 text-emerald-600" />
-                    رعاية كبار السن
+                    {isAr ? "رعاية كبار السن" : "Elderly Care"}
                   </span>
                   {worker.skills.elderlyCare ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -326,7 +358,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.cooking ? "bg-emerald-50/70 border-emerald-200 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <Utensils className="w-4 h-4 text-emerald-600" />
-                    الطبخ وإعداد الوجبات
+                    {isAr ? "الطبخ وإعداد الوجبات" : "Cooking & Meals"}
                   </span>
                   {worker.skills.cooking ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -334,7 +366,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.desireToLearnCooking ? "bg-amber-50/70 border-amber-200 text-amber-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <Utensils className="w-4 h-4 text-amber-600" />
-                    الرغبة في تعلم الطبخ السعودي
+                    {isAr ? "الرغبة في تعلم الطبخ السعودي" : "Willing to Learn Saudi Cuisine"}
                   </span>
                   {worker.skills.desireToLearnCooking ? <Check className="w-4 h-4 text-amber-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -342,7 +374,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.cleaning ? "bg-emerald-50/70 border-emerald-200 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-emerald-600" />
-                    التنظيف والترتيب المنزلي
+                    {isAr ? "التنظيف والترتيب المنزلي" : "House Cleaning"}
                   </span>
                   {worker.skills.cleaning ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -350,7 +382,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.washingIroning ? "bg-emerald-50/70 border-emerald-200 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <Shirt className="w-4 h-4 text-emerald-600" />
-                    الغسيل والكي
+                    {isAr ? "الغسيل والكي" : "Laundry & Ironing"}
                   </span>
                   {worker.skills.washingIroning ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -358,7 +390,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.infantsCare ? "bg-blue-50/70 border-blue-200 text-blue-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <Baby className="w-4 h-4 text-blue-600" />
-                    العناية بالرضع حديثي الولادة
+                    {isAr ? "العناية بالرضع حديثي الولادة" : "Newborn Care"}
                   </span>
                   {worker.skills.infantsCare ? <Check className="w-4 h-4 text-blue-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -366,7 +398,7 @@ export function WorkerDrawer({
                 <div className={`p-3 rounded-xl border flex items-center justify-between ${worker.skills.specialNeedsCare ? "bg-rose-50/70 border-rose-200 text-rose-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-400"}`}>
                   <span className="flex items-center gap-2">
                     <HeartPulse className="w-4 h-4 text-rose-600" />
-                    رعاية ذوي الاحتياجات الخاصة
+                    {isAr ? "رعاية ذوي الاحتياجات الخاصة" : "Special Needs Care"}
                   </span>
                   {worker.skills.specialNeedsCare ? <Check className="w-4 h-4 text-rose-600" /> : <X className="w-4 h-4" />}
                 </div>
@@ -377,26 +409,30 @@ export function WorkerDrawer({
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-[#207281]" />
-                سجل الخبرات العملية السابقة
+                {isAr ? "سجل الخبرات العملية السابقة" : "Previous Work Experience"}
               </h3>
               {worker.workExperience && worker.workExperience.length > 0 ? (
                 <div className="space-y-3">
                   {worker.workExperience.map((exp, idx) => (
                     <div key={idx} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
                       <div className="flex items-center justify-between font-bold text-slate-900 mb-1">
-                        <span>{exp.positionAr || exp.position}</span>
+                        <span>{isAr ? (exp.positionAr || exp.position) : (exp.position || exp.positionAr)}</span>
                         <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold">
-                          {exp.durationYears} سنوات
+                          {exp.durationYears} {isAr ? "سنوات" : "years"}
                         </span>
                       </div>
-                      <p className="text-slate-600 font-medium">{exp.countryAr || exp.country}</p>
+                      <p className="text-slate-600 font-medium">
+                        {isAr ? (exp.countryAr || exp.country) : (exp.country || exp.countryAr)}
+                      </p>
                       {exp.notes && <p className="text-slate-500 mt-1 italic">{exp.notes}</p>}
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-4 text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
-                  لا توجد خبرات سابقة مسجلة (استقدام لأول مرة - First Timer)
+                  {isAr
+                    ? "لا توجد خبرات سابقة مسجلة (استقدام لأول مرة - First Timer)"
+                    : "No previous experience recorded (First Timer)"}
                 </div>
               )}
             </div>
@@ -406,16 +442,24 @@ export function WorkerDrawer({
               <div className="bg-emerald-50/40 border border-emerald-200 rounded-2xl p-5 shadow-2xs">
                 <h3 className="text-sm font-bold text-emerald-800 mb-3 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-emerald-600" />
-                  البيانات المالية والتسعير (خاص بالإدارة)
+                  {isAr ? "البيانات المالية والتسعير (خاص بالإدارة)" : "Financials & Pricing (Admin Only)"}
                 </h3>
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div className="p-3.5 bg-white rounded-xl border border-emerald-200/80 shadow-2xs">
-                    <span className="text-slate-500 block mb-1 font-medium">سعر الاستقدام الشامل للضريبة</span>
-                    <span className="text-lg font-black text-emerald-700">{worker.recruitmentPrice?.toLocaleString()} ر.س</span>
+                    <span className="text-slate-500 block mb-1 font-medium">
+                      {isAr ? "سعر الاستقدام الشامل للضريبة" : "Total Recruitment Fee (Inc. VAT)"}
+                    </span>
+                    <span className="text-lg font-black text-emerald-700">
+                      {worker.recruitmentPrice?.toLocaleString()} {isAr ? "ر.س" : "SAR"}
+                    </span>
                   </div>
                   <div className="p-3.5 bg-white rounded-xl border border-emerald-200/80 shadow-2xs">
-                    <span className="text-slate-500 block mb-1 font-medium">الراتب الشهري المقترح</span>
-                    <span className="text-lg font-black text-slate-900">{worker.monthlySalary} ر.س</span>
+                    <span className="text-slate-500 block mb-1 font-medium">
+                      {isAr ? "الراتب الشهري المقترح" : "Suggested Monthly Salary"}
+                    </span>
+                    <span className="text-lg font-black text-slate-900">
+                      {worker.monthlySalary} {isAr ? "ر.س" : "SAR"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -432,28 +476,28 @@ export function WorkerDrawer({
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition border border-slate-200 cursor-pointer"
               >
                 <Printer className="w-4 h-4 text-slate-500" />
-                طباعة السيرة (PDF)
+                {isAr ? "طباعة السيرة (PDF)" : "Print CV (PDF)"}
               </button>
             </div>
 
             {(userRole === "admin" || userRole === "employee") && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 font-bold">تغيير الحالة:</span>
+                <span className="text-xs text-slate-500 font-bold">{isAr ? "تغيير الحالة:" : "Change Status:"}</span>
                 <select
                   disabled={isUpdatingStatus}
                   value={worker.status}
                   onChange={(e) => handleStatusSelect(e.target.value)}
-                  aria-label="تغيير حالة السيرة الذاتية"
+                  aria-label={isAr ? "تغيير حالة السيرة الذاتية" : "Change CV status"}
                   className="bg-slate-50 border border-slate-300 text-xs rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:border-[#207281] font-bold cursor-pointer"
                 >
-                  <option value="published">متاحة للعرض (Published)</option>
-                  <option value="pending_admin_review">بانتظار الاعتماد (Pending Review)</option>
-                  <option value="approved_ready">معتمدة وجاهزة (Approved)</option>
-                  <option value="reserved">محجوزة لعميل (Reserved)</option>
-                  <option value="contracted">تم إبرام العقد (Contracted)</option>
-                  <option value="draft">مسودة (Draft)</option>
-                  <option value="archived">أرشفة السيرة (Archived)</option>
-                  <option value="rejected">رفض السيرة (Rejected)</option>
+                  <option value="published">{isAr ? "متاحة للعرض (Published)" : "Published / Available"}</option>
+                  <option value="pending_admin_review">{isAr ? "بانتظار الاعتماد (Pending Review)" : "Pending Review"}</option>
+                  <option value="approved_ready">{isAr ? "معتمدة وجاهزة (Approved)" : "Approved & Ready"}</option>
+                  <option value="reserved">{isAr ? "محجوزة لعميل (Reserved)" : "Reserved for Client"}</option>
+                  <option value="contracted">{isAr ? "تم إبرام العقد (Contracted)" : "Contract Signed"}</option>
+                  <option value="draft">{isAr ? "مسودة (Draft)" : "Draft"}</option>
+                  <option value="archived">{isAr ? "أرشفة السيرة (Archived)" : "Archive CV"}</option>
+                  <option value="rejected">{isAr ? "رفض السيرة (Rejected)" : "Reject CV"}</option>
                 </select>
               </div>
             )}

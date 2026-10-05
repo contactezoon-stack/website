@@ -7,12 +7,18 @@ import { RecentActivityItem } from "@/lib/actions/overview";
 import { deleteBookingAction } from "@/lib/actions/bookings";
 import { useRouter } from "next/navigation";
 
+import { useTranslation } from "@/i18n/context";
+import { ArrowRight } from "lucide-react";
+
 interface RecentActivityTableProps {
   activity: RecentActivityItem[];
 }
 
 export function RecentActivityTable({ activity }: RecentActivityTableProps) {
   const router = useRouter();
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const [isPending, startTransition] = useTransition();
   const [itemToDelete, setItemToDelete] = useState<RecentActivityItem | null>(null);
 
@@ -24,7 +30,7 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
         setItemToDelete(null);
         router.refresh();
       } else {
-        alert(res.error || "فشل حذف الطلب");
+        alert(res.error || (isAr ? "فشل حذف الطلب" : "Failed to delete booking"));
       }
     });
   };
@@ -34,10 +40,10 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-sm font-black text-slate-900">
-            أحدث طلبات وحجوزات الاستقدام الواردة
+            {isAr ? "أحدث طلبات وحجوزات الاستقدام الواردة" : "Latest Incoming Bookings & Inquiries"}
           </h3>
           <p className="text-[11px] text-slate-400">
-            قادمة من الكتالوج العام للموقع وحسابات العملاء المباشرة
+            {isAr ? "قادمة من الكتالوج العام للموقع وحسابات العملاء المباشرة" : "From the public catalog and direct customer inquiries"}
           </p>
         </div>
 
@@ -45,8 +51,8 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
           href="/admin/bookings"
           className="text-xs font-bold text-[#207281] hover:text-[#0a2c3d] flex items-center gap-1"
         >
-          <span>عرض كل الطلبات</span>
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{isAr ? "عرض كل الطلبات" : "View All Bookings"}</span>
+          <ArrowIcon className="w-3.5 h-3.5" />
         </Link>
       </div>
 
@@ -55,22 +61,22 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
           <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2">
             <Inbox className="w-6 h-6" />
           </div>
-          <div className="text-xs font-bold text-slate-600">لا توجد طلبات استقدام واردة حتى الآن</div>
+          <div className="text-xs font-bold text-slate-600">{isAr ? "لا توجد طلبات استقدام واردة حتى الآن" : "No incoming bookings yet"}</div>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            عند قيام أي عميل بحجز عاملة من الموقع العام ستظهر المعاملة هنا فوراً.
+            {isAr ? "عند قيام أي عميل بحجز عاملة من الموقع العام ستظهر المعاملة هنا فوراً." : "When clients submit a booking from the public website, it will appear here immediately."}
           </p>
         </div>
       ) : (
         <div className="overflow-x-auto -mx-5 sm:-mx-6 px-5 sm:px-6">
-          <table className="w-full text-right text-xs">
+          <table className={`w-full text-xs ${isAr ? "text-right" : "text-left"}`}>
             <thead>
               <tr className="border-b border-slate-100 text-slate-400 font-bold">
-                <th className="py-2.5 px-3">العميل المستقدم</th>
-                <th className="py-2.5 px-3">العاملة المطلوبة</th>
-                <th className="py-2.5 px-3">حالة الطلب</th>
-                <th className="py-2.5 px-3">مسؤول المتابعة</th>
-                <th className="py-2.5 px-3">التوقيت</th>
-                <th className="py-2.5 px-3 text-center">إجراءات</th>
+                <th className="py-2.5 px-3">{isAr ? "العميل المستقدم" : "Client"}</th>
+                <th className="py-2.5 px-3">{isAr ? "العاملة المطلوبة" : "Candidate"}</th>
+                <th className="py-2.5 px-3">{isAr ? "حالة الطلب" : "Status"}</th>
+                <th className="py-2.5 px-3">{isAr ? "مسؤول المتابعة" : "Assigned To"}</th>
+                <th className="py-2.5 px-3">{isAr ? "التوقيت" : "Time"}</th>
+                <th className="py-2.5 px-3 text-center">{isAr ? "إجراءات" : "Actions"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
@@ -110,7 +116,7 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
                       </span>
                     ) : (
                       <span className="text-red-500 font-bold text-[10px] bg-red-50 px-2 py-0.5 rounded">
-                        بانتظار استلام موظف
+                        {isAr ? "بانتظار استلام موظف" : "Awaiting Staff"}
                       </span>
                     )}
                   </td>
@@ -124,18 +130,18 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
                   <td className="py-3 px-3 text-center">
                     <div className="inline-flex items-center gap-1.5">
                       <a
-                        href={`https://wa.me/966${item.clientPhone.replace(/^0/, "")}?text=${encodeURIComponent(`مرحباً أستاذ ${item.clientName}، بخصوص طلبك في مكتب كفاءة للإستقدام للعاملة (${item.workerName})`)}`}
+                        href={`https://wa.me/966${item.clientPhone.replace(/^0/, "")}?text=${encodeURIComponent(isAr ? `مرحباً أستاذ ${item.clientName}، بخصوص طلبك في مكتب كفاءة للإستقدام للعاملة (${item.workerName})` : `Hello ${item.clientName}, regarding your booking at Kafaa Recruitment for (${item.workerName})`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"
-                        title="محادثة واتساب مباشرة"
+                        title={isAr ? "محادثة واتساب مباشرة" : "Direct WhatsApp Chat"}
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                       </a>
                       <a
                         href={`tel:${item.clientPhone}`}
                         className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
-                        title="اتصال هاتفي"
+                        title={isAr ? "اتصال هاتفي" : "Direct Call"}
                       >
                         <Phone className="w-3.5 h-3.5" />
                       </a>
@@ -143,7 +149,7 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
                         type="button"
                         onClick={() => setItemToDelete(item)}
                         className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
-                        title="حذف الطلب نهائياً"
+                        title={isAr ? "حذف الطلب نهائياً" : "Delete Booking"}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -160,20 +166,24 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
       {/* Delete Confirmation Modal */}
       {itemToDelete && (
         <div className="fixed inset-0 z-[10000] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fadeIn relative overflow-hidden">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fadeIn relative overflow-hidden" dir={direction}>
             <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4 border border-rose-100">
               <Trash2 className="w-6 h-6" />
             </div>
 
             <h3 className="text-base font-black text-slate-900">
-              تأكيد حذف طلب الاستقدام
+              {isAr ? "تأكيد حذف طلب الاستقدام" : "Confirm Booking Deletion"}
             </h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              هل أنت متأكد من حذف طلب العميل ({itemToDelete.clientName}) للعاملة ({itemToDelete.workerName})؟
+              {isAr 
+                ? `هل أنت متأكد من حذف طلب العميل (${itemToDelete.clientName}) للعاملة (${itemToDelete.workerName})؟`
+                : `Are you sure you want to delete the booking for client (${itemToDelete.clientName}) for candidate (${itemToDelete.workerName})?`}
             </p>
 
             <div className="my-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
-              💡 سيتم إزالة الطلب فوراً وتحرير العاملة المحجوزة لتصبح متاحة في الكتالوج العام.
+              {isAr 
+                ? "💡 سيتم إزالة الطلب فوراً وتحرير العاملة المحجوزة لتصبح متاحة في الكتالوج العام."
+                : "💡 The booking will be removed immediately and the candidate released back to the public catalog."}
             </div>
 
             <div className="flex items-center justify-end gap-2.5">
@@ -183,7 +193,7 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
                 onClick={() => setItemToDelete(null)}
                 className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
-                إلغاء
+                {isAr ? "إلغاء" : "Cancel"}
               </button>
               <button
                 type="button"
@@ -196,7 +206,7 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
                 ) : (
                   <Trash2 className="w-3.5 h-3.5" />
                 )}
-                <span>نعم، حذف الطلب</span>
+                <span>{isAr ? "نعم، حذف الطلب" : "Yes, Delete Booking"}</span>
               </button>
             </div>
           </div>

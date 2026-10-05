@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { SystemSettingsData, updateSystemSettingsAction } from "@/lib/actions/settings";
 import { SessionUser } from "@/lib/auth/roles";
+import { useTranslation } from "@/i18n/context";
 import {
   XTwitterIcon,
   InstagramIcon,
@@ -44,6 +45,9 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ initialSettings, currentUser }: SettingsViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [settings, setSettings] = useState<SystemSettingsData>(initialSettings);
   const [activeTab, setActiveTab] = useState<"cooldown" | "social" | "office" | "notifications">("cooldown");
   const [isPending, startTransition] = useTransition();
@@ -89,12 +93,12 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
         setSettings(res.settings);
         setFeedback({
           type: "success",
-          text: res.message || "تم حفظ جميع الإعدادات بنجاح!",
+          text: res.message || (isAr ? "تم حفظ جميع الإعدادات بنجاح!" : "All settings saved successfully!"),
         });
       } else {
         setFeedback({
           type: "error",
-          text: res.error || "تعذر حفظ الإعدادات، يرجى المحاولة لاحقاً",
+          text: res.error || (isAr ? "تعذر حفظ الإعدادات، يرجى المحاولة لاحقاً" : "Failed to save settings, please try again later"),
         });
       }
       setTimeout(() => setFeedback(null), 5000);
@@ -108,7 +112,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
   };
 
   return (
-    <div className="space-y-6 select-none" dir="rtl">
+    <div className="space-y-6 select-none" dir={direction}>
       {/* 1. Header Bar with Save Action */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
         <div className="flex items-center gap-4">
@@ -118,14 +122,16 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                الإعدادات العامة للنظام
+                {isAr ? "الإعدادات العامة للنظام" : "General System Settings"}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200/60 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-[11px] font-bold">
-                لوحة التحكم
+                {isAr ? "لوحة التحكم" : "Control Panel"}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
-              التحكم في فترات سكون الموظفين وتوزيع الطلبات، روابط السوشيال ميديا، وبيانات المنصة.
+              {isAr
+                ? "التحكم في فترات سكون الموظفين وتوزيع الطلبات، روابط السوشيال ميديا، وبيانات المنصة."
+                : "Manage employee cooldown intervals, lead distribution, social media links, and platform credentials."}
             </p>
           </div>
         </div>
@@ -141,12 +147,12 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
             {isPending ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>جاري الحفظ...</span>
+                <span>{isAr ? "جاري الحفظ..." : "Saving..."}</span>
               </>
             ) : (
               <>
                 <Save className="w-4 h-4" />
-                <span>حفظ التغييرات</span>
+                <span>{isAr ? "حفظ التغييرات" : "Save Changes"}</span>
               </>
             )}
           </button>
@@ -191,9 +197,9 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           }`}
         >
           <Timer className="w-4 h-4" />
-          <span>سكون الموظف والطلبات</span>
+          <span>{isAr ? "سكون الموظف والطلبات" : "Cooldown & Leads"}</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20">
-            {settings.orderCooldownMinutes} د
+            {settings.orderCooldownMinutes} {isAr ? "د" : "m"}
           </span>
         </button>
 
@@ -207,7 +213,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           }`}
         >
           <Share2 className="w-4 h-4" />
-          <span>روابط السوشيال ميديا</span>
+          <span>{isAr ? "روابط السوشيال ميديا" : "Social Media Links"}</span>
         </button>
 
         <button
@@ -220,7 +226,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           }`}
         >
           <Building2 className="w-4 h-4" />
-          <span>بيانات وهوية المكتب</span>
+          <span>{isAr ? "بيانات وهوية المكتب" : "Office & Identity"}</span>
         </button>
 
         <button
@@ -233,7 +239,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           }`}
         >
           <Bell className="w-4 h-4" />
-          <span>التنبيهات والإشعارات</span>
+          <span>{isAr ? "التنبيهات والإشعارات" : "Alerts & Notifications"}</span>
         </button>
       </div>
 
@@ -253,10 +259,14 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                 </div>
                 <div>
                   <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                    فترة سكون الموظف لاستقبال الطلبات (Employee Acceptance Cooldown)
+                    {isAr
+                      ? "فترة سكون الموظف لاستقبال الطلبات (Employee Acceptance Cooldown)"
+                      : "Employee Lead Acceptance Cooldown"}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    المدة الزمنية الإلزامية بالدقائق التي تمنع الموظف من قبول طلب جديد فور استلامه لأي طلب.
+                    {isAr
+                      ? "المدة الزمنية الإلزامية بالدقائق التي تمنع الموظف من قبول طلب جديد فور استلامه لأي طلب."
+                      : "Mandatory delay in minutes preventing an employee from claiming another lead immediately after accepting one."}
                   </p>
                 </div>
               </div>
@@ -264,7 +274,9 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Enable / Disable Toggle */}
               <label className="flex items-center gap-3 cursor-pointer select-none">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300 hidden sm:inline">
-                  {settings.isOrderCooldownEnabled ? "مفعلة" : "معطلة"}
+                  {settings.isOrderCooldownEnabled
+                    ? (isAr ? "مفعلة" : "Enabled")
+                    : (isAr ? "معطلة" : "Disabled")}
                 </span>
                 <input
                   type="checkbox"
@@ -280,9 +292,19 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
             <div className="p-4 rounded-2xl bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200/80 dark:border-teal-900/60 text-teal-900 dark:text-teal-200 text-xs sm:text-sm leading-relaxed flex items-start gap-3">
               <Info className="w-5 h-5 text-[#207281] shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">آلية عمل فترة السكون والتوزيع العادل:</p>
+                <p className="font-bold">
+                  {isAr ? "آلية عمل فترة السكون والتوزيع العادل:" : "How Cooldown & Fair Distribution Works:"}
+                </p>
                 <p className="mt-1 text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
-                  عند قيام الموظف بالنقر على زر <span className="font-bold text-[#0a2c3d] dark:text-white">"استلام الطلب"</span>، يتم إدخاله في فترة سكون مؤقتة لمدة (<span className="font-bold text-[#207281]">{settings.orderCooldownMinutes} دقيقة</span>). وخلال هذه الفترة يُعطل زر القبول لديه وتظهر رسالة واضحة: <span className="font-bold text-amber-700 dark:text-amber-400">"انتظر إلى انتهاء مدة السكون"</span> مع عدّ تنازلي دقيق، حتى لا يستحوذ موظف واحد على جميع الطلبات ويتم التوزيع بعدالة بين جميع الزملاء.
+                  {isAr ? (
+                    <>
+                      عند قيام الموظف بالنقر على زر <span className="font-bold text-[#0a2c3d] dark:text-white">&quot;استلام الطلب&quot;</span>، يتم إدخاله في فترة سكون مؤقتة لمدة (<span className="font-bold text-[#207281]">{settings.orderCooldownMinutes} دقيقة</span>). وخلال هذه الفترة يُعطل زر القبول لديه وتظهر رسالة واضحة: <span className="font-bold text-amber-700 dark:text-amber-400">&quot;انتظر إلى انتهاء مدة السكون&quot;</span> مع عدّ تنازلي دقيق، حتى لا يستحوذ موظف واحد على جميع الطلبات ويتم التوزيع بعدالة بين جميع الزملاء.
+                    </>
+                  ) : (
+                    <>
+                      When an employee clicks <span className="font-bold text-[#0a2c3d] dark:text-white">&quot;Claim Lead&quot;</span>, a temporary cooldown period of (<span className="font-bold text-[#207281]">{settings.orderCooldownMinutes} minutes</span>) is triggered. During this cooldown, their claim button is disabled displaying <span className="font-bold text-amber-700 dark:text-amber-400">&quot;Wait until cooldown ends&quot;</span> with an active countdown, preventing lead hoarding and ensuring fair distribution among team members.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -292,7 +314,8 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Cooldown Minutes Input */}
               <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/80 space-y-3">
                 <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-                  المدة الزمنية لسكون الموظف (بالدقائق) <span className="text-rose-500">*</span>
+                  {isAr ? "المدة الزمنية لسكون الموظف (بالدقائق)" : "Employee Cooldown Duration (Minutes)"}{" "}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <div className="flex items-center gap-3">
                   <div className="relative flex-1">
@@ -308,12 +331,12 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     />
                   </div>
                   <span className="text-sm font-bold text-slate-600 dark:text-slate-400">
-                    دقيقة
+                    {isAr ? "دقيقة" : "min"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2 pt-1 text-xs text-slate-500">
-                  <span>خيارات سريعة:</span>
+                  <span>{isAr ? "خيارات سريعة:" : "Quick options:"}</span>
                   {[1, 2, 3, 5, 10].map((mins) => (
                     <button
                       key={mins}
@@ -325,7 +348,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                           : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100"
                       }`}
                     >
-                      {mins} د
+                      {mins} {isAr ? "د" : "m"}
                     </button>
                   ))}
                 </div>
@@ -334,7 +357,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Max Active Leads Per Employee */}
               <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/80 space-y-3">
                 <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
-                  الحد الأقصى للطلبات النشطة لكل موظف في آنٍ واحد
+                  {isAr ? "الحد الأقصى للطلبات النشطة لكل موظف في آنٍ واحد" : "Max Concurrent Active Leads Per Employee"}
                 </label>
                 <div className="flex items-center gap-3">
                   <div className="relative flex-1">
@@ -348,11 +371,13 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     />
                   </div>
                   <span className="text-sm font-bold text-slate-600 dark:text-slate-400">
-                    طلب نشط
+                    {isAr ? "طلب نشط" : "active leads"}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  يمنع الموظف من سحب المزيد إذا وصل رصيد طلباته المفتوحة لهذا العدد حتى يقوم بإنجازها.
+                  {isAr
+                    ? "يمنع الموظف من سحب المزيد إذا وصل رصيد طلباته المفتوحة لهذا العدد حتى يقوم بإنجازها."
+                    : "Restricts an agent from claiming additional leads once active quota is reached until existing requests are fulfilled."}
                 </p>
               </div>
             </div>
@@ -363,7 +388,9 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-amber-400" />
                   <span className="text-xs font-bold text-slate-300">
-                    معاينة حية: كيف ستظهر فترة السكون للموظف عند قبول طلب؟
+                    {isAr
+                      ? "معاينة حية: كيف ستظهر فترة السكون للموظف عند قبول طلب؟"
+                      : "Live preview: How cooldown countdown appears to agent upon claiming a lead"}
                   </span>
                 </div>
                 <button
@@ -372,24 +399,28 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                   className="px-3 py-1.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-teal-500/30"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>بدء تجربة السكون الآن</span>
+                  <span>{isAr ? "بدء تجربة السكون الآن" : "Start Cooldown Demo"}</span>
                 </button>
               </div>
 
               {/* Demo Button Simulation */}
               <div className="p-4 rounded-xl bg-slate-800/80 border border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="text-right">
-                  <div className="text-xs text-slate-400 font-medium">حالة زر استلام الطلب في صفحة الحجوزات:</div>
+                <div className={isAr ? "text-right" : "text-left"}>
+                  <div className="text-xs text-slate-400 font-medium">
+                    {isAr ? "حالة زر استلام الطلب في صفحة الحجوزات:" : "Lead claim button status in bookings view:"}
+                  </div>
                   <div className="text-sm font-bold text-white mt-0.5">
                     {isDemoRunning ? (
                       <span className="text-amber-400 flex items-center gap-1.5">
                         <Clock className="w-4 h-4 animate-spin" />
-                        فترة سكون نشطة: انتظر حتى انتهاء الوقت المتبقي ({formatDemoTime(demoRemainingSec)})
+                        {isAr
+                          ? `فترة سكون نشطة: انتظر حتى انتهاء الوقت المتبقي (${formatDemoTime(demoRemainingSec)})`
+                          : `Active Cooldown: Wait until remaining time finishes (${formatDemoTime(demoRemainingSec)})`}
                       </span>
                     ) : (
                       <span className="text-emerald-400 flex items-center gap-1.5">
                         <Check className="w-4 h-4" />
-                        الموظف جاهز لاستقبال الطلبات
+                        {isAr ? "الموظف جاهز لاستقبال الطلبات" : "Agent is ready to accept new leads"}
                       </span>
                     )}
                   </div>
@@ -399,11 +430,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                   {isDemoRunning ? (
                     <div className="px-5 py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs flex items-center justify-center gap-2">
                       <Clock className="w-4 h-4 animate-pulse" />
-                      <span>انتظر إلى انتهاء مدة السكون ({formatDemoTime(demoRemainingSec)})</span>
+                      <span>
+                        {isAr
+                          ? `انتظر إلى انتهاء مدة السكون (${formatDemoTime(demoRemainingSec)})`
+                          : `Please wait until cooldown expires (${formatDemoTime(demoRemainingSec)})`}
+                      </span>
                     </div>
                   ) : (
                     <div className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 text-white font-bold text-xs flex items-center justify-center gap-2 opacity-90 shadow-sm">
-                      <span>⚡ استلام الطلب وبدء التواصل</span>
+                      <span>{isAr ? "⚡ استلام الطلب وبدء التواصل" : "⚡ Claim Lead & Start Contact"}</span>
                     </div>
                   )}
                 </div>
@@ -425,10 +460,14 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  روابط قنوات وصفحات التواصل الاجتماعي (Social Media Channels)
+                  {isAr
+                    ? "روابط قنوات وصفحات التواصل الاجتماعي (Social Media Channels)"
+                    : "Official Social Media Channels"}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  هذه الروابط تظهر في الفوتر، الهيدر، وصفحات الهبوط وحملات التسويق الخاصة بكفاءة.
+                  {isAr
+                    ? "هذه الروابط تظهر في الفوتر، الهيدر، وصفحات الهبوط وحملات التسويق الخاصة بكفاءة."
+                    : "These links appear across the site footer, header, landing pages, and marketing campaigns."}
                 </p>
               </div>
             </div>
@@ -439,7 +478,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <XTwitterIcon className="w-4 h-4 text-slate-900 dark:text-white" />
-                  <span>منصة إكس (Twitter / X)</span>
+                  <span>{isAr ? "منصة إكس (Twitter / X)" : "X (Twitter)"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -447,14 +486,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialTwitter || ""}
                     onChange={(e) => handleChange("socialTwitter", e.target.value)}
                     placeholder="https://twitter.com/kafaa_rec"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialTwitter && (
                     <a
                       href={settings.socialTwitter}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#207281]"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#207281]"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -466,7 +506,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <InstagramIcon className="w-4 h-4 text-pink-600" />
-                  <span>إنستغرام (Instagram)</span>
+                  <span>{isAr ? "إنستغرام (Instagram)" : "Instagram"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -474,14 +514,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialInstagram || ""}
                     onChange={(e) => handleChange("socialInstagram", e.target.value)}
                     placeholder="https://instagram.com/kafaa_rec"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialInstagram && (
                     <a
                       href={settings.socialInstagram}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-pink-600"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-pink-600"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -493,7 +534,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <SnapchatIcon className="w-4 h-4 text-amber-500" />
-                  <span>سناب شات (Snapchat)</span>
+                  <span>{isAr ? "سناب شات (Snapchat)" : "Snapchat"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -501,14 +542,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialSnapchat || ""}
                     onChange={(e) => handleChange("socialSnapchat", e.target.value)}
                     placeholder="https://snapchat.com/add/kafaa_rec"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialSnapchat && (
                     <a
                       href={settings.socialSnapchat}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-500"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-500"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -520,7 +562,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <TikTokIcon className="w-4 h-4 text-cyan-600" />
-                  <span>تيك توك (TikTok)</span>
+                  <span>{isAr ? "تيك توك (TikTok)" : "TikTok"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -528,14 +570,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialTiktok || ""}
                     onChange={(e) => handleChange("socialTiktok", e.target.value)}
                     placeholder="https://tiktok.com/@kafaa_rec"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialTiktok && (
                     <a
                       href={settings.socialTiktok}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-600"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-600"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -547,7 +590,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <WhatsAppIcon className="w-4 h-4 text-emerald-600" />
-                  <span>رقم الواتساب المعتمد (WhatsApp)</span>
+                  <span>{isAr ? "رقم الواتساب المعتمد (WhatsApp)" : "Official WhatsApp Number"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -555,14 +598,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialWhatsapp || ""}
                     onChange={(e) => handleChange("socialWhatsapp", e.target.value)}
                     placeholder="966500000000"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialWhatsapp && (
                     <a
                       href={`https://wa.me/${settings.socialWhatsapp.replace(/\+/g, "")}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -574,7 +618,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <FacebookIcon className="w-4 h-4 text-blue-600" />
-                  <span>فيسبوك (Facebook)</span>
+                  <span>{isAr ? "فيسبوك (Facebook)" : "Facebook"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -582,14 +626,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialFacebook || ""}
                     onChange={(e) => handleChange("socialFacebook", e.target.value)}
                     placeholder="https://facebook.com/kafaarec"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialFacebook && (
                     <a
                       href={settings.socialFacebook}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -601,7 +646,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <LinkedInIcon className="w-4 h-4 text-sky-600" />
-                  <span>لينكد إن (LinkedIn)</span>
+                  <span>{isAr ? "لينكد إن (LinkedIn)" : "LinkedIn"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -609,14 +654,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialLinkedin || ""}
                     onChange={(e) => handleChange("socialLinkedin", e.target.value)}
                     placeholder="https://linkedin.com/company/kafaa-recruitment"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialLinkedin && (
                     <a
                       href={settings.socialLinkedin}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-600"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-600"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -628,7 +674,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                   <YouTubeIcon className="w-4 h-4 text-rose-600" />
-                  <span>يوتيوب (YouTube)</span>
+                  <span>{isAr ? "يوتيوب (YouTube)" : "YouTube"}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -636,14 +682,15 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     value={settings.socialYoutube || ""}
                     onChange={(e) => handleChange("socialYoutube", e.target.value)}
                     placeholder="https://youtube.com/@kafaa_rec"
-                    className="w-full pr-4 pl-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white direction-ltr text-right"
+                    className="w-full rtl:pr-4 rtl:pl-10 ltr:pl-4 ltr:pr-10 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white text-left font-mono"
+                    dir="ltr"
                   />
                   {settings.socialYoutube && (
                     <a
                       href={settings.socialYoutube}
                       target="_blank"
                       rel="noreferrer"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"
+                      className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -667,10 +714,12 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  بيانات المنشأة وترخيص منصة مساند
+                  {isAr ? "بيانات المنشأة وترخيص منصة مساند" : "Entity Profile & Musaned License"}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  البيانات الرسمية المعتمدة التي تظهر في الفواتير وعقود مساند الإلكترونية.
+                  {isAr
+                    ? "البيانات الرسمية المعتمدة التي تظهر في الفواتير وعقود مساند الإلكترونية."
+                    : "Accredited corporate credentials displayed on invoices, contracts, and Musaned paperwork."}
                 </p>
               </div>
             </div>
@@ -679,7 +728,8 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Office Name Ar */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  اسم المكتب الرسمي (بالعربية) <span className="text-rose-500">*</span>
+                  {isAr ? "اسم المكتب الرسمي (بالعربية)" : "Official Office Name (Arabic)"}{" "}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -692,20 +742,22 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Office Name En */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  اسم المكتب بالإنجليزية
+                  {isAr ? "اسم المكتب بالإنجليزية" : "Official Office Name (English)"}
                 </label>
                 <input
                   type="text"
                   value={settings.officeNameEn || ""}
                   onChange={(e) => handleChange("officeNameEn", e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:border-[#207281] direction-ltr text-right"
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white focus:outline-hidden focus:border-[#207281] ltr:text-left rtl:text-right"
+                  dir={isAr ? "rtl" : "ltr"}
                 />
               </div>
 
               {/* Musaned License */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  رقم ترخيص مساند المعتمد <span className="text-rose-500">*</span>
+                  {isAr ? "رقم ترخيص مساند المعتمد" : "Accredited Musaned License No."}{" "}
+                  <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -714,9 +766,9 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                     onChange={(e) => handleChange("musanedLicenseNumber", e.target.value)}
                     className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-black text-[#207281] focus:outline-hidden focus:border-[#207281]"
                   />
-                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+                  <div className="absolute rtl:left-3.5 ltr:right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>مرخص</span>
+                    <span>{isAr ? "مرخص" : "Licensed"}</span>
                   </div>
                 </div>
               </div>
@@ -724,7 +776,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Commercial Registration */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  رقم السجل التجاري (CR Number)
+                  {isAr ? "رقم السجل التجاري (CR Number)" : "Commercial Registration (CR No.)"}
                 </label>
                 <input
                   type="text"
@@ -737,48 +789,49 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               {/* Contact Phone */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  هاتف الاتصال الموحد
+                  {isAr ? "هاتف الاتصال الموحد" : "Unified Contact Phone"}
                 </label>
                 <div className="relative">
                   <input
                     type="text"
                     value={settings.contactPhone || ""}
                     onChange={(e) => handleChange("contactPhone", e.target.value)}
-                    className="w-full pr-10 pl-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium focus:outline-hidden focus:border-[#207281]"
+                    className="w-full rtl:pr-10 rtl:pl-4 ltr:pl-10 ltr:pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium focus:outline-hidden focus:border-[#207281]"
                   />
-                  <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-4 h-4 text-slate-400 absolute rtl:right-3.5 ltr:left-3.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
               {/* Contact Email */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  البريد الإلكتروني الرسمي
+                  {isAr ? "البريد الإلكتروني الرسمي" : "Official Contact Email"}
                 </label>
                 <div className="relative">
                   <input
                     type="email"
                     value={settings.contactEmail || ""}
                     onChange={(e) => handleChange("contactEmail", e.target.value)}
-                    className="w-full pr-10 pl-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium focus:outline-hidden focus:border-[#207281] direction-ltr text-right"
+                    className="w-full rtl:pr-10 rtl:pl-4 ltr:pl-10 ltr:pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium focus:outline-hidden focus:border-[#207281] ltr:text-left rtl:text-right"
+                    dir="ltr"
                   />
-                  <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute rtl:right-3.5 ltr:left-3.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
               {/* Address */}
               <div className="md:col-span-2 space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  العنوان والمقر الرئيسي
+                  {isAr ? "العنوان والمقر الرئيسي" : "Headquarters Address"}
                 </label>
                 <div className="relative">
                   <input
                     type="text"
                     value={settings.officeAddress || ""}
                     onChange={(e) => handleChange("officeAddress", e.target.value)}
-                    className="w-full pr-10 pl-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium focus:outline-hidden focus:border-[#207281]"
+                    className="w-full rtl:pr-10 rtl:pl-4 ltr:pl-10 ltr:pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium focus:outline-hidden focus:border-[#207281]"
                   />
-                  <MapPin className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                  <MapPin className="w-4 h-4 text-slate-400 absolute rtl:right-3.5 ltr:left-3.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
             </div>
@@ -798,10 +851,12 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  إعدادات التنبيهات وإشعارات العمليات
+                  {isAr ? "إعدادات التنبيهات وإشعارات العمليات" : "Operations Alerts & Notifications Settings"}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  التحكم في التنبيهات الصوتية وتنبيهات وصول العقود والطلبات الجديدة.
+                  {isAr
+                    ? "التحكم في التنبيهات الصوتية وتنبيهات وصول العقود والطلبات الجديدة."
+                    : "Manage browser chime sound alerts and instant dispatch notifications for new leads and contracts."}
                 </p>
               </div>
             </div>
@@ -811,10 +866,14 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    تنبيه فوري عند وصول طلب حجز جديد من الموقع
+                    {isAr
+                      ? "تنبيه فوري عند وصول طلب حجز جديد من الموقع"
+                      : "Instant Notification on New Website Booking"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    إرسال إشعار فوري لجميع موظفي خدمة العملاء والمبيعات فور تسجيل العميل لطلبه.
+                    {isAr
+                      ? "إرسال إشعار فوري لجميع موظفي خدمة العملاء والمبيعات فور تسجيل العميل لطلبه."
+                      : "Dispatch instant notification to sales and customer care staff when a client submits a booking."}
                   </p>
                 </div>
                 <input
@@ -829,10 +888,14 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    إشعارات تحديث مراحل مساند الموحدة
+                    {isAr
+                      ? "إشعارات تحديث مراحل مساند الموحدة"
+                      : "Unified Musaned Pipeline Stage Updates"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    إشعار مسؤولي العمليات عند تغير حالة الفحص الطبي أو صدور التأشيرة أو إصدار تذكرة السفر.
+                    {isAr
+                      ? "إشعار مسؤولي العمليات عند تغير حالة الفحص الطبي أو صدور التأشيرة أو إصدار تذكرة السفر."
+                      : "Notify operations officers whenever medical check, visa stamping, or flight ticket is updated."}
                   </p>
                 </div>
                 <input
@@ -847,10 +910,14 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
               <div className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    تفعيل التنبيه الصوتي (Sound Alert)
+                    {isAr
+                      ? "تفعيل التنبيه الصوتي (Sound Alert)"
+                      : "Enable Browser Audio Chime (Sound Alert)"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    تشغيل نغمة تنبيه لطيفة داخل المتصفح عند وصول طلب جديد لتنبيه الموظف المتواجد.
+                    {isAr
+                      ? "تشغيل نغمة تنبيه لطيفة داخل المتصفح عند وصول طلب جديد لتنبيه الموظف المتواجد."
+                      : "Play a gentle browser chime notification upon new incoming leads to alert on-duty agents."}
                   </p>
                 </div>
                 <input

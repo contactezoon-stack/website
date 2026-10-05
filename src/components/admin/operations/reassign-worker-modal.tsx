@@ -27,6 +27,7 @@ import {
   removeContractWorkerAction,
 } from "@/lib/actions/operations";
 import { confirmAlert, showAlert } from "@/components/ui/sweet-alert";
+import { useTranslation } from "@/lib/i18n";
 
 interface ReassignWorkerModalProps {
   isOpen: boolean;
@@ -43,6 +44,9 @@ export function ReassignWorkerModal({
   onClose,
   onSuccess,
 }: ReassignWorkerModalProps) {
+  const { language, direction } = useTranslation();
+  const isAr = language === "ar";
+
   const [activeTab, setActiveTab] = useState<"replace" | "delete">("replace");
   const [workers, setWorkers] = useState<AvailableWorkerItem[]>(preloadedWorkers || []);
   const [isLoadingWorkers, setIsLoadingWorkers] = useState(false);
@@ -77,29 +81,29 @@ export function ReassignWorkerModal({
           if (res.success) {
             setWorkers(res.workers);
           } else if (!preloadedWorkers || preloadedWorkers.length === 0) {
-            setError(res.error || "فشل جلب قائمة العاملات المتاحة");
+            setError(res.error || (isAr ? "فشل جلب قائمة العاملات المتاحة" : "Failed to load available workers"));
           }
         })
         .catch((err) => {
           if (!preloadedWorkers || preloadedWorkers.length === 0) {
-            setError(err?.message || "حدث خطأ أثناء تحميل السير المتاحة");
+            setError(err?.message || (isAr ? "حدث خطأ أثناء تحميل السير المتاحة" : "Error loading available workers"));
           }
         })
         .finally(() => {
           setIsLoadingWorkers(false);
         });
     }
-  }, [isOpen, contract, preloadedWorkers]);
+  }, [isOpen, contract, preloadedWorkers, isAr]);
 
   // Extract nationalities for filter
   const nationalities = useMemo(() => {
     const set = new Set<string>();
     workers.forEach((w) => {
-      const nat = w.nationalityAr || w.nationality;
+      const nat = isAr ? w.nationalityAr || w.nationality : w.nationality || w.nationalityAr;
       if (nat) set.add(nat);
     });
     return Array.from(set);
-  }, [workers]);
+  }, [workers, isAr]);
 
   // Filter available workers
   const filteredWorkers = useMemo(() => {
@@ -109,7 +113,7 @@ export function ReassignWorkerModal({
 
       // Filter by nationality
       if (selectedNationality !== "all") {
-        const nat = w.nationalityAr || w.nationality;
+        const nat = isAr ? w.nationalityAr || w.nationality : w.nationality || w.nationalityAr;
         if (nat !== selectedNationality) return false;
       }
 
@@ -128,7 +132,7 @@ export function ReassignWorkerModal({
 
       return true;
     });
-  }, [workers, contract, selectedNationality, searchQuery]);
+  }, [workers, contract, selectedNationality, searchQuery, isAr]);
 
   if (!isOpen || !contract) return null;
 
@@ -136,7 +140,7 @@ export function ReassignWorkerModal({
   const handleConfirmReplace = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedWorkerId) {
-      setError("يرجى اختيار العاملة البديلة من القائمة");
+      setError(isAr ? "يرجى اختيار العاملة البديلة من القائمة" : "Please select a replacement worker from the list");
       return;
     }
 
@@ -151,13 +155,17 @@ export function ReassignWorkerModal({
       );
 
       if (res.success) {
-        onSuccess("تم استبدال وتعيين العاملة الجديدة للعقد بنجاح ✓");
+        onSuccess(
+          isAr
+            ? "تم استبدال وتعيين العاملة الجديدة للعقد بنجاح ✓"
+            : "Replacement worker assigned to contract successfully ✓"
+        );
         onClose();
       } else {
-        setError(res.error || "فشل تغيير العاملة");
+        setError(res.error || (isAr ? "فشل تغيير العاملة" : "Failed to replace worker"));
       }
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ أثناء استبدال العاملة");
+      setError(err?.message || (isAr ? "حدث خطأ أثناء استبدال العاملة" : "An error occurred while replacing worker"));
     } finally {
       setIsSubmitting(false);
     }
@@ -165,13 +173,18 @@ export function ReassignWorkerModal({
 
   // Handler 1: Release worker and delete contract from operations
   const handleReleaseWorker = async () => {
-    const workerName = contract.worker.fullNameEn || contract.worker.fullNameAr || "العاملة";
+    const workerName = isAr
+      ? contract.worker.fullNameAr || contract.worker.fullNameEn || "العاملة"
+      : contract.worker.fullNameEn || contract.worker.fullNameAr || "Worker";
+
     const confirmed = await confirmAlert({
-      title: "تحرير العاملة وإلغاء المعاملة",
-      text: `هل أنت متأكد من حذف العقد #${contract.serialNumber} وإلغاء ارتباط العاملة (${workerName}) لتعود متاحة للعرض والطلب في الموقع؟`,
+      title: isAr ? "تحرير العاملة وإلغاء المعاملة" : "Release Worker & Cancel Contract",
+      text: isAr
+        ? `هل أنت متأكد من حذف العقد #${contract.serialNumber} وإلغاء ارتباط العاملة (${workerName}) لتعود متاحة للعرض والطلب في الموقع؟`
+        : `Are you sure you want to remove contract #${contract.serialNumber} and unlink worker (${workerName}) to be available for booking in catalog?`,
       icon: "warning",
-      confirmText: "نعم، تحرير العاملة وإلغاء المعاملة",
-      cancelText: "تراجع",
+      confirmText: isAr ? "نعم، تحرير العاملة وإلغاء المعاملة" : "Yes, Release Worker",
+      cancelText: isAr ? "تراجع" : "Cancel",
       confirmVariant: "amber",
     });
 
@@ -186,19 +199,25 @@ export function ReassignWorkerModal({
 
       if (res.success) {
         await showAlert({
-          title: "تم تحرير العاملة بنجاح ✓",
-          text: `تم إلغاء العقد وتحرير العاملة (${workerName}) لتصبح متاحة للحجز مرة أخرى في الموقع.`,
+          title: isAr ? "تم تحرير العاملة بنجاح ✓" : "Worker Released Successfully ✓",
+          text: isAr
+            ? `تم إلغاء العقد وتحرير العاملة (${workerName}) لتصبح متاحة للحجز مرة أخرى في الموقع.`
+            : `Contract canceled and worker (${workerName}) released to catalog.`,
           icon: "success",
-          confirmText: "حسناً",
+          confirmText: isAr ? "حسناً" : "OK",
           confirmVariant: "emerald",
         });
-        onSuccess("تم حذف المعاملة وتحرير العاملة لتصبح متاحة للحجز بنجاح ✓");
+        onSuccess(
+          isAr
+            ? "تم حذف المعاملة وتحرير العاملة لتصبح متاحة للحجز بنجاح ✓"
+            : "Contract removed and worker released successfully ✓"
+        );
         onClose();
       } else {
-        setError(res.error || "فشل تحرير العاملة");
+        setError(res.error || (isAr ? "فشل تحرير العاملة" : "Failed to release worker"));
       }
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ غير متوقع");
+      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setIsDeleting(false);
     }
@@ -206,13 +225,18 @@ export function ReassignWorkerModal({
 
   // Handler 2: Permanently delete worker CV and contract
   const handleDeletePermanently = async () => {
-    const workerName = contract.worker.fullNameEn || contract.worker.fullNameAr || "العاملة";
+    const workerName = isAr
+      ? contract.worker.fullNameAr || contract.worker.fullNameEn || "العاملة"
+      : contract.worker.fullNameEn || contract.worker.fullNameAr || "Worker";
+
     const confirmed = await confirmAlert({
-      title: "حذف السيرة الذاتية نهائياً ⚠️",
-      text: `تحذير: سيتم حذف السيرة الذاتية للعاملة (${workerName}) وحذف المعاملة المرتبطة بها نهائياً من قاعدة البيانات. لن تتمكن من استرجاع بياناتها. هل ترغب في المتابعة؟`,
+      title: isAr ? "حذف السيرة الذاتية نهائياً ⚠️" : "Delete Worker CV Permanently ⚠️",
+      text: isAr
+        ? `تحذير: سيتم حذف السيرة الذاتية للعاملة (${workerName}) وحذف المعاملة المرتبطة بها نهائياً من قاعدة البيانات. لن تتمكن من استرجاع بياناتها. هل ترغب في المتابعة؟`
+        : `Warning: Worker CV (${workerName}) and associated contract will be permanently deleted from the database. This cannot be undone. Do you wish to continue?`,
       icon: "danger",
-      confirmText: "نعم، حذف نهائي من النظام",
-      cancelText: "تراجع",
+      confirmText: isAr ? "نعم، حذف نهائي من النظام" : "Yes, Delete Permanently",
+      cancelText: isAr ? "تراجع" : "Cancel",
       confirmVariant: "danger",
     });
 
@@ -227,19 +251,25 @@ export function ReassignWorkerModal({
 
       if (res.success) {
         await showAlert({
-          title: "تم الحذف النهائي بنجاح",
-          text: `تم حذف السيرة الذاتية للعاملة (${workerName}) والمعاملة نهائياً من النظام.`,
+          title: isAr ? "تم الحذف النهائي بنجاح" : "Permanently Deleted Successfully",
+          text: isAr
+            ? `تم حذف السيرة الذاتية للعاملة (${workerName}) والمعاملة نهائياً من النظام.`
+            : `Worker CV (${workerName}) and contract permanently deleted.`,
           icon: "success",
-          confirmText: "حسناً",
+          confirmText: isAr ? "حسناً" : "OK",
           confirmVariant: "emerald",
         });
-        onSuccess("تم حذف السيرة الذاتية والمعاملة نهائياً من النظام ✓");
+        onSuccess(
+          isAr
+            ? "تم حذف السيرة الذاتية والمعاملة نهائياً من النظام ✓"
+            : "Worker CV and contract permanently deleted ✓"
+        );
         onClose();
       } else {
-        setError(res.error || "فشل حذف العاملة");
+        setError(res.error || (isAr ? "فشل حذف العاملة" : "Failed to delete worker"));
       }
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ غير متوقع");
+      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setIsDeleting(false);
     }
@@ -248,7 +278,10 @@ export function ReassignWorkerModal({
   const selectedWorker = workers.find((w) => w.id === selectedWorkerId);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 animate-in fade-in duration-150">
+    <div
+      dir={direction}
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 animate-in fade-in duration-150"
+    >
       <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-5 bg-gradient-to-r from-amber-50/50 via-white to-amber-50/30 border-b border-slate-100 flex items-center justify-between shrink-0">
@@ -258,10 +291,13 @@ export function ReassignWorkerModal({
             </div>
             <div>
               <h3 className="font-black text-slate-900 text-sm">
-                تغيير واستبدال العاملة بالعقد #{contract.serialNumber}
+                {isAr
+                  ? `تغيير واستبدال العاملة بالعقد #${contract.serialNumber}`
+                  : `Reassign Worker for Contract #${contract.serialNumber}`}
               </h3>
               <p className="text-xs text-slate-500 font-sans mt-0.5">
-                العميل: <strong>{contract.client.fullName}</strong> • تأشيرة:{" "}
+                {isAr ? "العميل: " : "Client: "}
+                <strong>{contract.client.fullName}</strong> • {isAr ? "تأشيرة: " : "Visa: "}
                 <span className="font-mono font-bold text-slate-700">
                   {contract.visaNumber}
                 </span>
@@ -289,7 +325,7 @@ export function ReassignWorkerModal({
             }`}
           >
             <ArrowRightLeft className="w-3.5 h-3.5 text-[#207281]" />
-            <span>تغيير واستبدال بعاملة أخرى</span>
+            <span>{isAr ? "تغيير واستبدال بعاملة أخرى" : "Replace with Another Worker"}</span>
           </button>
 
           <button
@@ -302,7 +338,7 @@ export function ReassignWorkerModal({
             }`}
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-            <span>حذف أو تحرير العاملة من العقد</span>
+            <span>{isAr ? "حذف أو تحرير العاملة من العقد" : "Remove or Release Worker"}</span>
           </button>
         </div>
 
@@ -322,7 +358,11 @@ export function ReassignWorkerModal({
                 <div className="relative w-10 h-12 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs">
                   <Image
                     src={contract.worker.personalPhotoUrl}
-                    alt={contract.worker.fullNameEn}
+                    alt={
+                      isAr
+                        ? contract.worker.fullNameAr || contract.worker.fullNameEn
+                        : contract.worker.fullNameEn || contract.worker.fullNameAr || ""
+                    }
                     fill
                     className="object-cover"
                     unoptimized
@@ -330,26 +370,28 @@ export function ReassignWorkerModal({
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 font-bold block mb-0.5">
-                    العاملة الحالية المرتبطة بالعقد:
+                    {isAr ? "العاملة الحالية المرتبطة بالعقد:" : "Current Contract Worker:"}
                   </span>
                   <div className="font-black text-slate-900 text-xs">
-                    {contract.worker.fullNameEn}
+                    {isAr
+                      ? contract.worker.fullNameAr || contract.worker.fullNameEn
+                      : contract.worker.fullNameEn || contract.worker.fullNameAr}
                   </div>
                   <div className="text-[11px] text-slate-500 font-mono font-bold mt-0.5">
-                    جواز: {contract.worker.passportNumber}
+                    {isAr ? "جواز: " : "Passport: "}{contract.worker.passportNumber}
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-[11px] font-bold px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg">
-                  سيتم تحريرها لمتاح
+                  {isAr ? "سيتم تحريرها لمتاح" : "Will become available"}
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveTab("delete")}
                   className="text-[11px] font-bold text-rose-600 hover:text-rose-700 underline cursor-pointer"
                 >
-                  أو حذفها
+                  {isAr ? "أو حذفها" : "or remove"}
                 </button>
               </div>
             </div>
@@ -357,17 +399,17 @@ export function ReassignWorkerModal({
             {/* Search & Filters for Available Workers */}
             <div className="space-y-2">
               <label className="font-bold text-slate-700 text-xs block">
-                اختر العاملة البديلة الجديدة:
+                {isAr ? "اختر العاملة البديلة الجديدة:" : "Select New Replacement Worker:"}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div className="sm:col-span-2 relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                  <Search className={`w-4 h-4 text-slate-400 absolute ${isAr ? "right-3" : "left-3"} top-1/2 -translate-y-1/2`} />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="بحث باسم العاملة، رقم الجواز، الكود..."
-                    className="w-full pr-9 pl-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-[#207281] focus:bg-white"
+                    placeholder={isAr ? "بحث باسم العاملة، رقم الجواز، الكود..." : "Search by name, passport, code..."}
+                    className={`w-full ${isAr ? "pr-9 pl-3" : "pl-9 pr-3"} py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-[#207281] focus:bg-white`}
                   />
                 </div>
                 <select
@@ -375,7 +417,7 @@ export function ReassignWorkerModal({
                   onChange={(e) => setSelectedNationality(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-hidden focus:border-[#207281] cursor-pointer"
                 >
-                  <option value="all">كافة الجنسيات</option>
+                  <option value="all">{isAr ? "كافة الجنسيات" : "All Nationalities"}</option>
                   {nationalities.map((nat) => (
                     <option key={nat} value={nat}>
                       {nat}
@@ -390,13 +432,17 @@ export function ReassignWorkerModal({
               {isLoadingWorkers ? (
                 <div className="py-12 text-center text-slate-400 flex flex-col items-center gap-2">
                   <RefreshCw className="w-5 h-5 animate-spin text-[#207281]" />
-                  <span className="text-xs font-bold">جاري تحميل العاملات المتاحة...</span>
+                  <span className="text-xs font-bold">
+                    {isAr ? "جاري تحميل العاملات المتاحة..." : "Loading available workers..."}
+                  </span>
                 </div>
               ) : filteredWorkers.length === 0 ? (
                 <div className="py-10 text-center text-slate-400">
-                  <p className="text-xs font-bold">لا توجد عاملات متاحة مطابقة للبحث</p>
+                  <p className="text-xs font-bold">
+                    {isAr ? "لا توجد عاملات متاحة مطابقة للبحث" : "No available workers match your search"}
+                  </p>
                   <p className="text-[11px] text-slate-400 mt-1">
-                    تأكد من وجود سير ذاتية نشطة وغير متعاقدة
+                    {isAr ? "تأكد من وجود سير ذاتية نشطة وغير متعاقدة" : "Ensure there are active published workers"}
                   </p>
                 </div>
               ) : (
@@ -408,7 +454,7 @@ export function ReassignWorkerModal({
                       onClick={() => setSelectedWorkerId(w.id)}
                       className={`p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                         isSelected
-                          ? "bg-[#207281]/10 border-r-4 border-r-[#207281]"
+                          ? `bg-[#207281]/10 ${isAr ? "border-r-4 border-r-[#207281]" : "border-l-4 border-l-[#207281]"}`
                           : "hover:bg-white"
                       }`}
                     >
@@ -425,31 +471,31 @@ export function ReassignWorkerModal({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-900 text-xs truncate">
-                              {w.fullNameEn}
+                              {isAr ? w.fullNameAr || w.fullNameEn : w.fullNameEn || w.fullNameAr}
                             </span>
                             {w.status === "published" && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                متاحة للحجز
+                                {isAr ? "متاحة للحجز" : "Available"}
                               </span>
                             )}
                             {w.status === "reserved" && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                                محجوزة
+                                {isAr ? "محجوزة" : "Reserved"}
                               </span>
                             )}
                             {w.status === "approved_ready" && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-                                جاهزة
+                                {isAr ? "جاهزة" : "Ready"}
                               </span>
                             )}
                           </div>
                           <div className="text-[11px] text-slate-600 font-mono mt-0.5 flex items-center gap-2">
                             <span className="text-[#207281] font-bold">[{w.referenceCode}]</span>
                             <span>•</span>
-                            <span className="font-bold">جواز: {w.passportNumber}</span>
+                            <span className="font-bold">{isAr ? "جواز: " : "Passport: "}{w.passportNumber}</span>
                           </div>
                           <div className="text-[10px] text-slate-400 mt-0.5">
-                            {w.nationalityAr || w.nationality} • {w.agencyName || "وكالة معتمدة"}
+                            {(isAr ? w.nationalityAr : w.nationality) || w.nationality} • {w.agencyName || (isAr ? "وكالة معتمدة" : "Authorized Agency")}
                           </div>
                         </div>
                       </div>
@@ -474,13 +520,19 @@ export function ReassignWorkerModal({
             {/* Reason for reassign */}
             <div>
               <label className="font-bold text-slate-700 text-xs block mb-1.5">
-                سبب الاستبدال (اختياري، يظهر في سجل تتبع العقد):
+                {isAr
+                  ? "سبب الاستبدال (اختياري، يظهر في سجل تتبع العقد):"
+                  : "Replacement Reason (Optional, logged in contract history):"}
               </label>
               <input
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="مثال: طلب العميل استبدال العاملة بعاملة أخرى"
+                placeholder={
+                  isAr
+                    ? "مثال: طلب العميل استبدال العاملة بعاملة أخرى"
+                    : "e.g. Client requested a different worker"
+                }
                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-[#207281] focus:bg-white"
               />
             </div>
@@ -488,7 +540,10 @@ export function ReassignWorkerModal({
             {/* Selected Worker Confirmation Banner */}
             {selectedWorker && (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between font-bold">
-                <span>العاملة المختارة كبديلة: {selectedWorker.fullNameEn}</span>
+                <span>
+                  {isAr ? "العاملة المختارة كبديلة: " : "Selected Replacement: "}
+                  {selectedWorker.fullNameEn}
+                </span>
                 <span className="text-[10px] font-mono bg-white px-2 py-0.5 rounded border border-emerald-300">
                   {selectedWorker.passportNumber}
                 </span>
@@ -503,7 +558,7 @@ export function ReassignWorkerModal({
                 className="text-xs font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>حذف العاملة من العقد</span>
+                <span>{isAr ? "حذف العاملة من العقد" : "Remove Worker from Contract"}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -512,7 +567,7 @@ export function ReassignWorkerModal({
                   onClick={onClose}
                   className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
-                  إلغاء
+                  {isAr ? "إلغاء" : "Cancel"}
                 </button>
                 <button
                   type="submit"
@@ -524,7 +579,7 @@ export function ReassignWorkerModal({
                   ) : (
                     <UserCheck className="w-3.5 h-3.5" />
                   )}
-                  <span>{isSubmitting ? "جاري الاستبدال..." : "تأكيد استبدال العاملة 🔁"}</span>
+                  <span>{isSubmitting ? (isAr ? "جاري الاستبدال..." : "Replacing...") : (isAr ? "تأكيد استبدال العاملة 🔁" : "Confirm Worker Reassignment 🔁")}</span>
                 </button>
               </div>
             </div>
@@ -553,27 +608,29 @@ export function ReassignWorkerModal({
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 font-bold block mb-0.5">
-                    العاملة المراد حذفها أو تحريرها:
+                    {isAr ? "العاملة المراد حذفها أو تحريرها:" : "Worker to remove or release:"}
                   </span>
                   <div className="font-black text-slate-900 text-sm">
-                    {contract.worker.fullNameEn}
+                    {isAr
+                      ? contract.worker.fullNameAr || contract.worker.fullNameEn
+                      : contract.worker.fullNameEn || contract.worker.fullNameAr}
                   </div>
                   <div className="text-xs text-slate-600 font-mono font-bold mt-0.5 flex items-center gap-2">
-                    <span>جواز: {contract.worker.passportNumber}</span>
+                    <span>{isAr ? "جواز: " : "Passport: "}{contract.worker.passportNumber}</span>
                     <span>•</span>
-                    <span className="text-[#207281]">عقد #{contract.serialNumber}</span>
+                    <span className="text-[#207281]">{isAr ? "عقد #" : "Contract #"}{contract.serialNumber}</span>
                   </div>
                 </div>
               </div>
               <span className="text-xs font-bold px-3 py-1 bg-rose-100 text-rose-900 rounded-xl">
-                إجراء حذف
+                {isAr ? "إجراء حذف" : "Removal Action"}
               </span>
             </div>
 
             <div className="space-y-3">
               <h4 className="text-xs font-black text-slate-900 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-500" />
-                <span>اختر الإجراء المناسب للعاملة:</span>
+                <span>{isAr ? "اختر الإجراء المناسب للعاملة:" : "Choose Action for Worker:"}</span>
               </h4>
 
               {/* Option 1: Release worker and delete contract (Recommended) */}
@@ -582,12 +639,22 @@ export function ReassignWorkerModal({
                   <div>
                     <div className="flex items-center gap-2 font-black text-amber-950 text-xs">
                       <UserMinus className="w-4 h-4 text-amber-600" />
-                      <span>الخيار 1: تحرير العاملة وإلغاء المعاملة (موصى به)</span>
+                      <span>{isAr ? "الخيار 1: تحرير العاملة وإلغاء المعاملة (موصى به)" : "Option 1: Release worker & cancel contract (Recommended)"}</span>
                     </div>
                     <p className="mt-1 text-xs text-amber-800 leading-relaxed">
-                      سيتم حذف هذا العقد من مسار مساند، وإلغاء ارتباط العاملة{" "}
-                      <strong>({contract.worker.fullNameEn})</strong> وتحويل حالتها فوراً إلى{" "}
-                      <span className="underline font-bold">متاحة للحجز</span> لتتمكن من استقدامها أو حجزها لأي عميل آخر دون أي مشاكل.
+                      {isAr ? (
+                        <>
+                          سيتم حذف هذا العقد من مسار مساند، وإلغاء ارتباط العاملة{" "}
+                          <strong>({contract.worker.fullNameEn})</strong> وتحويل حالتها فوراً إلى{" "}
+                          <span className="underline font-bold">متاحة للحجز</span> لتتمكن من استقدامها أو حجزها لأي عميل آخر دون أي مشاكل.
+                        </>
+                      ) : (
+                        <>
+                          This contract will be removed, and worker{" "}
+                          <strong>({contract.worker.fullNameEn})</strong> will be unlinked and immediately set to{" "}
+                          <span className="underline font-bold">Available</span> for booking in the catalog.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -603,7 +670,7 @@ export function ReassignWorkerModal({
                   ) : (
                     <UserMinus className="w-4 h-4" />
                   )}
-                  <span>تحرير العاملة لمتاحة وإلغاء المعاملة</span>
+                  <span>{isAr ? "تحرير العاملة لمتاحة وإلغاء المعاملة" : "Release Worker to Available & Cancel Contract"}</span>
                 </button>
               </div>
 
@@ -613,11 +680,20 @@ export function ReassignWorkerModal({
                   <div>
                     <div className="flex items-center gap-2 font-black text-rose-950 text-xs">
                       <ShieldAlert className="w-4 h-4 text-rose-600" />
-                      <span>الخيار 2: حذف السيرة الذاتية للعاملة نهائياً من النظام</span>
+                      <span>{isAr ? "الخيار 2: حذف السيرة الذاتية للعاملة نهائياً من النظام" : "Option 2: Delete Worker CV permanently from system"}</span>
                     </div>
                     <p className="mt-1 text-xs text-rose-800 leading-relaxed">
-                      سيتم حذف المعاملة وحذف السيرة الذاتية للعاملة{" "}
-                      <strong>({contract.worker.fullNameEn})</strong> نهائياً من قاعدة البيانات وملفات الموقع. هذا الإجراء نهائي ولا يمكن التراجع عنه.
+                      {isAr ? (
+                        <>
+                          سيتم حذف المعاملة وحذف السيرة الذاتية للعاملة{" "}
+                          <strong>({contract.worker.fullNameEn})</strong> نهائياً من قاعدة البيانات وملفات الموقع. هذا الإجراء نهائي ولا يمكن التراجع عنه.
+                        </>
+                      ) : (
+                        <>
+                          The contract and worker CV for{" "}
+                          <strong>({contract.worker.fullNameEn})</strong> will be permanently deleted from the database. This action is irreversible.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -633,7 +709,7 @@ export function ReassignWorkerModal({
                   ) : (
                     <Trash2 className="w-4 h-4" />
                   )}
-                  <span>حذف السيرة الذاتية نهائياً من النظام ⚠️</span>
+                  <span>{isAr ? "حذف السيرة الذاتية نهائياً من النظام ⚠️" : "Delete CV Permanently from System ⚠️"}</span>
                 </button>
               </div>
             </div>
@@ -645,7 +721,7 @@ export function ReassignWorkerModal({
                 onClick={() => setActiveTab("replace")}
                 className="text-xs font-bold text-[#207281] hover:underline flex items-center gap-1 cursor-pointer"
               >
-                <span>← العودة لتبويب استبدال العاملة</span>
+                <span>{isAr ? "← العودة لتبويب استبدال العاملة" : (direction === "rtl" ? "← Back to replacement" : "← Back to worker replacement")}</span>
               </button>
 
               <button
@@ -653,7 +729,7 @@ export function ReassignWorkerModal({
                 onClick={onClose}
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
-                إغلاق
+                {isAr ? "إغلاق" : "Close"}
               </button>
             </div>
           </div>

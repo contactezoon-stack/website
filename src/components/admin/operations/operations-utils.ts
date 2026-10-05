@@ -14,14 +14,14 @@ export interface ContractDurationInfo {
  * - 60 - 89 days elapsed: orange (approaching deadline)
  * - >= 90 days elapsed: red (overdue)
  */
-export function getContractDuration(contractDateStr: string): ContractDurationInfo {
+export function getContractDuration(contractDateStr: string, isAr: boolean = true): ContractDurationInfo {
   if (!contractDateStr) {
     return {
       elapsed: 0,
       remaining: 90,
       level: "green",
-      label: "متبقي 90 يوم",
-      subLabel: "0 يوم منقضي",
+      label: isAr ? "متبقي 90 يوم" : "90 days remaining",
+      subLabel: isAr ? "0 يوم منقضي" : "0 days elapsed",
     };
   }
   const contractDate = new Date(contractDateStr);
@@ -41,16 +41,16 @@ export function getContractDuration(contractDateStr: string): ContractDurationIn
       elapsed,
       remaining,
       level: "green",
-      label: `متبقي ${remaining} يوم`,
-      subLabel: `${elapsed} يوم منقضي`,
+      label: isAr ? `متبقي ${remaining} يوم` : `${remaining} days remaining`,
+      subLabel: isAr ? `${elapsed} يوم منقضي` : `${elapsed} days elapsed`,
     };
   } else if (elapsed <= 89) {
     return {
       elapsed,
       remaining,
       level: "orange",
-      label: `متبقي ${remaining} يوم`,
-      subLabel: `${elapsed} يوم منقضي (قارب المهلة)`,
+      label: isAr ? `متبقي ${remaining} يوم` : `${remaining} days remaining`,
+      subLabel: isAr ? `${elapsed} يوم منقضي (قارب المهلة)` : `${elapsed} days elapsed (near deadline)`,
     };
   } else {
     const overdue = elapsed - 90;
@@ -58,8 +58,10 @@ export function getContractDuration(contractDateStr: string): ContractDurationIn
       elapsed,
       remaining: 0,
       level: "red",
-      label: overdue > 0 ? `متأخر ${overdue} يوم` : `بلغ 90 يوماً`,
-      subLabel: `${elapsed} يوم منقضي (تجاوز المهلة)`,
+      label: overdue > 0 
+        ? (isAr ? `متأخر ${overdue} يوم` : `${overdue} days overdue`)
+        : (isAr ? `بلغ 90 يوماً` : `Reached 90 days`),
+      subLabel: isAr ? `${elapsed} يوم منقضي (تجاوز المهلة)` : `${elapsed} days elapsed (overdue)`,
     };
   }
 }

@@ -48,6 +48,7 @@ import { TrainingPipelineModal } from "./training-pipeline-modal";
 import { AgencyCredentialsModal } from "./agency-credentials-modal";
 import { BlockAgencyModal } from "./block-agency-modal";
 import type { CountryDropdownOption } from "@/types/country";
+import { useTranslation } from "@/i18n/context";
 
 interface AgenciesDirectoryViewProps {
   initialAgencies: AdminAgencyItem[];
@@ -71,6 +72,9 @@ export function AgenciesDirectoryView({
   currentUserRole,
   countries,
 }: AgenciesDirectoryViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [agenciesList, setAgenciesList] = useState<AdminAgencyItem[]>(initialAgencies);
   const [stats, setStats] = useState<AdminAgenciesStats>(initialStats);
 
@@ -90,7 +94,7 @@ export function AgenciesDirectoryView({
 
   // Dynamic filter country buttons
   const filterCountryOptions = useMemo(() => {
-    const list: { code: string; nameAr: string; flag: string }[] = [];
+    const list: { code: string; nameAr: string; nameEn?: string; flag: string }[] = [];
     const seen = new Set<string>();
 
     if (countries && countries.length > 0) {
@@ -101,6 +105,7 @@ export function AgenciesDirectoryView({
           list.push({
             code,
             nameAr: c.nameAr,
+            nameEn: c.nameEn,
             flag: c.flagEmoji || "🌐",
           });
         }
@@ -114,6 +119,7 @@ export function AgenciesDirectoryView({
         list.push({
           code,
           nameAr: a.country || code,
+          nameEn: code,
           flag: COUNTRY_FLAGS[code] || "🌐",
         });
       }
@@ -123,7 +129,10 @@ export function AgenciesDirectoryView({
   }, [countries, agenciesList]);
 
   const handleClearDemoAgencies = async () => {
-    if (!window.confirm("هل أنت متأكد من رغبتك في مسح كافة المكاتب التجريبية الافتراضية؟ سيتم إتاحة المجال للبدء بإضافة مكاتب حقيقية فقط.")) {
+    const confirmMsg = isAr
+      ? "هل أنت متأكد من رغبتك في مسح كافة المكاتب التجريبية الافتراضية؟ سيتم إتاحة المجال للبدء بإضافة مكاتب حقيقية فقط."
+      : "Are you sure you want to clear all demo agencies? This will reset the directory for genuine agencies.";
+    if (!window.confirm(confirmMsg)) {
       return;
     }
     setIsClearingDemo(true);
@@ -132,10 +141,10 @@ export function AgenciesDirectoryView({
       if (res.success) {
         window.location.reload();
       } else {
-        alert(res.error || "فشل مسح المكاتب التجريبية");
+        alert(res.error || (isAr ? "فشل مسح المكاتب التجريبية" : "Failed to clear demo agencies"));
       }
     } catch {
-      alert("حدث خطأ أثناء مسح المكاتب التجريبية");
+      alert(isAr ? "حدث خطأ أثناء مسح المكاتب التجريبية" : "An error occurred while clearing demo agencies");
     } finally {
       setIsClearingDemo(false);
     }
@@ -149,10 +158,10 @@ export function AgenciesDirectoryView({
           prev.map((a) => (a.id === agency.id ? { ...a, isBlocked: false, blockReason: null } : a))
         );
       } else {
-        alert(res.error || "فشل إلغاء حظر المكتب");
+        alert(res.error || (isAr ? "فشل إلغاء حظر المكتب" : "Failed to unblock agency"));
       }
     } catch {
-      alert("حدث خطأ أثناء إلغاء الحظر");
+      alert(isAr ? "حدث خطأ أثناء إلغاء الحظر" : "An error occurred while unblocking");
     }
   };
 
@@ -224,23 +233,27 @@ export function AgenciesDirectoryView({
   };
 
   return (
-    <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
+    <div className="space-y-6 max-w-[1600px] mx-auto pb-12" dir={direction}>
       {/* 1. Header & Actions Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-            <span>لوحة التحكم</span>
+            <span>{isAr ? "لوحة التحكم" : "Dashboard"}</span>
             <ChevronRight className="w-3.5 h-3.5 rtl:rotate-180" />
-            <span className="text-teal-600 dark:text-teal-400 font-semibold">المكاتب والوكالات الخارجية</span>
+            <span className="text-teal-600 dark:text-teal-400 font-semibold">
+              {isAr ? "المكاتب والوكالات الخارجية" : "External Agencies & Bureaus"}
+            </span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-3">
-            دليل وإدارة المكاتب الخارجية
+            {isAr ? "دليل وإدارة المكاتب الخارجية" : "External Agencies Directory"}
             <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300">
-              {stats.totalAgencies} وكالة معتمدة
+              {isAr ? `${stats.totalAgencies} وكالة معتمدة` : `${stats.totalAgencies} Accredited Agencies`}
             </span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            إدارة مكاتب الإرسال في الفلبين وإفريقيا، وضبط مسارات التدريب المعتمدة ومؤشرات كفاءة وسرعة وصول العمالة.
+            {isAr 
+              ? "إدارة مكاتب الإرسال في الفلبين وإفريقيا، وضبط مسارات التدريب المعتمدة ومؤشرات كفاءة وسرعة وصول العمالة."
+              : "Manage sending agencies in the Philippines and Africa, training pipelines, and arrival speed indicators."}
           </p>
         </div>
 
@@ -250,10 +263,10 @@ export function AgenciesDirectoryView({
               onClick={handleClearDemoAgencies}
               disabled={isClearingDemo}
               className="px-3.5 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 rounded-xl flex items-center gap-1.5 transition-all border border-rose-200 dark:border-rose-800 cursor-pointer disabled:opacity-50"
-              title="مسح المكاتب التجريبية الوهمية السابقة للبدء بإضافة مكاتب حقيقية فقط"
+              title={isAr ? "مسح المكاتب التجريبية الوهمية السابقة للبدء بإضافة مكاتب حقيقية فقط" : "Clear previous demo agencies"}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{isClearingDemo ? "جارٍ المسح..." : "مسح المكاتب التجريبية"}</span>
+              <span>{isClearingDemo ? (isAr ? "جارٍ المسح..." : "Clearing...") : (isAr ? "مسح المكاتب التجريبية" : "Clear Demo Agencies")}</span>
             </button>
           )}
 
@@ -262,8 +275,8 @@ export function AgenciesDirectoryView({
             className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl flex items-center gap-2 transition-all border border-slate-200 dark:border-slate-700 shadow-2xs"
           >
             <Globe className="w-4 h-4 text-[#207281]" />
-            دول الاستقدام المعتمدة
-            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+            <span>{isAr ? "دول الاستقدام المعتمدة" : "Approved Countries"}</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-270" />
           </Link>
 
           <Link
@@ -271,8 +284,8 @@ export function AgenciesDirectoryView({
             className="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl flex items-center gap-2 transition-all border border-slate-200 dark:border-slate-700"
           >
             <Globe className="w-4 h-4 text-teal-600" />
-            بوابة الوكالة الخارجية
-            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+            <span>{isAr ? "بوابة الوكالة الخارجية" : "Agency Portal"}</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 rtl:rotate-270" />
           </Link>
 
           <button
@@ -280,7 +293,7 @@ export function AgenciesDirectoryView({
             className="px-4 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-[#0a2c3d] hover:opacity-95 rounded-xl flex items-center gap-2 shadow-sm transition-all cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
-            إضافة مكتب خارجي جديد
+            <span>{isAr ? "إضافة مكتب خارجي جديد" : "Add New Agency"}</span>
           </button>
         </div>
       </div>
@@ -291,7 +304,7 @@ export function AgenciesDirectoryView({
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              المكاتب المعتمدة
+              {isAr ? "المكاتب المعتمدة" : "Accredited Agencies"}
             </span>
             <div className="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
               <Building2 className="w-4 h-4" />
@@ -303,12 +316,12 @@ export function AgenciesDirectoryView({
           <div className="flex items-center gap-2 mt-1 text-[11px] font-medium flex-wrap">
             <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{stats.verifiedAgencies} موثقة</span>
+              <span>{stats.verifiedAgencies} {isAr ? "موثقة" : "Verified"}</span>
             </span>
             {agenciesList.some((a) => a.isBlocked) && (
               <span className="text-rose-600 dark:text-rose-400 flex items-center gap-1 font-bold">
                 <Ban className="w-3 h-3" />
-                <span>{agenciesList.filter((a) => a.isBlocked).length} محظورة</span>
+                <span>{agenciesList.filter((a) => a.isBlocked).length} {isAr ? "محظورة" : "Blocked"}</span>
               </span>
             )}
           </div>
@@ -318,7 +331,7 @@ export function AgenciesDirectoryView({
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              إجمالي الكوادر والسير
+              {isAr ? "إجمالي الكوادر والسير" : "Total Candidates & CVs"}
             </span>
             <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <Users2 className="w-4 h-4" />
@@ -328,7 +341,7 @@ export function AgenciesDirectoryView({
             {stats.totalCandidates}
           </div>
           <div className="text-[11px] text-slate-500 font-medium mt-1">
-            سيرة ذاتية مرفوعة بالبوابة
+            {isAr ? "سيرة ذاتية مرفوعة بالبوابة" : "CVs uploaded to portal"}
           </div>
         </div>
 
@@ -336,7 +349,7 @@ export function AgenciesDirectoryView({
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              عقود مساند الجارية
+              {isAr ? "عقود مساند الجارية" : "Active Musaned Contracts"}
             </span>
             <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
@@ -346,7 +359,7 @@ export function AgenciesDirectoryView({
             {stats.activeContracts}
           </div>
           <div className="text-[11px] text-purple-600 dark:text-purple-400 font-medium mt-1">
-            معاملة قيد التنفيذ بالخارج
+            {isAr ? "معاملة قيد التنفيذ بالخارج" : "Ongoing procedures abroad"}
           </div>
         </div>
 
@@ -354,7 +367,7 @@ export function AgenciesDirectoryView({
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              متوسط سرعة الوصول
+              {isAr ? "متوسط سرعة الوصول" : "Avg Arrival Speed"}
             </span>
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Clock className="w-4 h-4" />
@@ -362,10 +375,10 @@ export function AgenciesDirectoryView({
           </div>
           <div className="text-2xl font-black text-slate-900 dark:text-white mt-2 flex items-baseline gap-1">
             {stats.overallAvgArrivalDays}
-            <span className="text-xs font-normal text-slate-500">يوماً</span>
+            <span className="text-xs font-normal text-slate-500">{isAr ? "يوماً" : "days"}</span>
           </div>
           <div className="text-[11px] text-slate-500 font-medium mt-1">
-            من إبرام العقد حتى الوصول
+            {isAr ? "من إبرام العقد حتى الوصول" : "Contract signing to arrival"}
           </div>
         </div>
 
@@ -373,7 +386,7 @@ export function AgenciesDirectoryView({
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              نسبة اللياقة الطبية
+              {isAr ? "نسبة اللياقة الطبية" : "Medical Fit Rate"}
             </span>
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <Stethoscope className="w-4 h-4" />
@@ -383,7 +396,7 @@ export function AgenciesDirectoryView({
             {stats.overallFitRate}%
           </div>
           <div className="text-[11px] text-slate-500 font-medium mt-1">
-            اجتياز فحص وافد GCC
+            {isAr ? "اجتياز فحص وافد GCC" : "GCC Wafid test pass rate"}
           </div>
         </div>
       </div>
@@ -392,13 +405,13 @@ export function AgenciesDirectoryView({
       <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
+          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 rtl:right-3.5 rtl:left-auto ltr:left-3.5 ltr:right-auto" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث باسم المكتب، الدولة، اسم المسؤول، أو رقم الترخيص..."
-            className="w-full text-xs pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            placeholder={isAr ? "بحث باسم المكتب، الدولة، اسم المسؤول، أو رقم الترخيص..." : "Search by agency name, country, contact person, or license..."}
+            className="w-full text-xs rtl:pr-10 rtl:pl-4 ltr:pl-10 ltr:pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
 
@@ -412,7 +425,7 @@ export function AgenciesDirectoryView({
                 : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
             }`}
           >
-            الكل ({agenciesList.length})
+            {isAr ? "الكل" : "All"} ({agenciesList.length})
           </button>
           <button
             onClick={() => setSelectedStatus("verified")}
@@ -422,7 +435,7 @@ export function AgenciesDirectoryView({
                 : "text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
             }`}
           >
-            موثقة مساند ({agenciesList.filter((a) => a.isVerified && !a.isBlocked).length})
+            {isAr ? "موثقة مساند" : "Musaned Verified"} ({agenciesList.filter((a) => a.isVerified && !a.isBlocked).length})
           </button>
           <button
             onClick={() => setSelectedStatus("unverified")}
@@ -432,7 +445,7 @@ export function AgenciesDirectoryView({
                 : "text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30"
             }`}
           >
-            قيد التدقيق ({agenciesList.filter((a) => !a.isVerified && !a.isBlocked).length})
+            {isAr ? "قيد التدقيق" : "Under Review"} ({agenciesList.filter((a) => !a.isVerified && !a.isBlocked).length})
           </button>
           <button
             onClick={() => setSelectedStatus("blocked")}
@@ -443,7 +456,7 @@ export function AgenciesDirectoryView({
             }`}
           >
             <Ban className="w-3 h-3" />
-            <span>المحظورة ({agenciesList.filter((a) => a.isBlocked).length})</span>
+            <span>{isAr ? "المحظورة" : "Blocked"} ({agenciesList.filter((a) => a.isBlocked).length})</span>
           </button>
         </div>
 
@@ -457,10 +470,10 @@ export function AgenciesDirectoryView({
                 : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
             }`}
           >
-            جميع الدول
+            {isAr ? "جميع الدول" : "All Countries"}
           </button>
 
-          {filterCountryOptions.map(({ code, nameAr, flag }) => {
+          {filterCountryOptions.map(({ code, nameAr, nameEn, flag }) => {
             const count = agenciesList.filter((a) => a.countryCode === code).length;
             const isSelected = selectedCountry === code;
             return (
@@ -474,7 +487,7 @@ export function AgenciesDirectoryView({
                 }`}
               >
                 <span>{flag}</span>
-                <span>{nameAr}</span>
+                <span>{isAr ? nameAr : (nameEn || nameAr)}</span>
                 <span className="font-mono text-[10px] opacity-75">({code})</span>
                 {count > 0 && <span className="text-[10px] opacity-90 font-bold bg-black/10 dark:bg-white/20 px-1.5 py-0.2 rounded-full">({count})</span>}
               </button>
@@ -487,23 +500,23 @@ export function AgenciesDirectoryView({
           <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
             <button
               onClick={() => setViewMode("cards")}
-              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`p-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 viewMode === "cards"
                   ? "bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-400 shadow-xs"
                   : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
               }`}
-              title="عرض الكروت"
+              title={isAr ? "عرض الكروت" : "Card view"}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode("table")}
-              className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`p-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 viewMode === "table"
                   ? "bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-400 shadow-xs"
                   : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
               }`}
-              title="عرض الجدول المفصل"
+              title={isAr ? "عرض الجدول المفصل" : "Detailed table view"}
             >
               <Table2 className="w-4 h-4" />
             </button>
@@ -518,10 +531,10 @@ export function AgenciesDirectoryView({
             <Building2 className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-800 dark:text-white">
-            لا توجد مكاتب تطابق معايير البحث
+            {isAr ? "لا توجد مكاتب تطابق معايير البحث" : "No agencies match your search criteria"}
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            جرب تغيير الدولة أو تصفير حقل البحث لإظهار النتائج
+            {isAr ? "جرب تغيير الدولة أو تصفير حقل البحث لإظهار النتائج" : "Try changing the country filter or clearing search."}
           </p>
         </div>
       ) : viewMode === "cards" ? (
@@ -548,13 +561,16 @@ export function AgenciesDirectoryView({
                   <div className="bg-rose-500/10 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-900/60 px-4 py-2 text-[11px] text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2 font-bold">
                     <div className="flex items-center gap-1.5 truncate">
                       <Ban className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                      <span className="truncate">محظور: {agency.blockReason || "تم إيقاف التعامل مع المكتب"}</span>
+                      <span className="truncate">
+                        {isAr ? "محظور: " : "Blocked: "}
+                        {agency.blockReason || (isAr ? "تم إيقاف التعامل مع المكتب" : "Transactions suspended")}
+                      </span>
                     </div>
                     <button
                       onClick={() => handleUnblock(agency)}
                       className="text-[10px] bg-rose-600 hover:bg-rose-700 text-white px-2 py-0.5 rounded-md shrink-0 transition-colors cursor-pointer"
                     >
-                      إلغاء الحظر
+                      {isAr ? "إلغاء الحظر" : "Unblock"}
                     </button>
                   </div>
                 )}
@@ -574,47 +590,47 @@ export function AgenciesDirectoryView({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
                         className="text-[11px] font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 rounded-full border border-teal-200/60 dark:border-teal-800/40 flex items-center gap-1"
-                        title="نسبة اللياقة الطبية"
+                        title={isAr ? "نسبة اللياقة الطبية" : "Medical fitness rate"}
                       >
                         <Stethoscope className="w-3 h-3 text-teal-600 dark:text-teal-400" />
-                        {agency.medicalFitRate}% لياقة
+                        {agency.medicalFitRate}% {isAr ? "لياقة" : "Fit"}
                       </span>
 
                       {agency.isBlocked ? (
                         <span className="flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
                           <Ban className="w-3.5 h-3.5 text-rose-600" />
-                          محظور
+                          {isAr ? "محظور" : "Blocked"}
                         </span>
                       ) : agency.isVerified ? (
                         <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
                           <ShieldCheck className="w-3.5 h-3.5" />
-                          موثق بمساند
+                          {isAr ? "موثق بمساند" : "Musaned Verified"}
                         </span>
                       ) : (
                         <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 px-2 py-0.5 rounded-full">
-                          قيد التدقيق
+                          {isAr ? "قيد التدقيق" : "Under Review"}
                         </span>
                       )}
                     </div>
                   </div>
 
                   <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-                    {agency.nameAr}
+                    {isAr ? agency.nameAr : (agency.nameEn || agency.nameAr)}
                   </h3>
                   <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    {agency.nameEn}
+                    {isAr ? agency.nameEn : agency.nameAr}
                   </div>
 
                   {/* License */}
                   {agency.licenseNumber && (
                     <div className="mt-2.5 flex items-center justify-between text-[11px] bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-slate-800">
-                      <span className="text-slate-500">رقم ترخيص الاستقدام:</span>
+                      <span className="text-slate-500">{isAr ? "رقم ترخيص الاستقدام:" : "Recruitment License:"}</span>
                       <div className="flex items-center gap-1 font-mono font-bold text-slate-700 dark:text-slate-200">
                         <span>{agency.licenseNumber}</span>
                         <button
                           onClick={() => handleCopy(agency.licenseNumber || "", agency.id)}
-                          className="text-slate-400 hover:text-teal-600 transition-colors"
-                          title="نسخ رقم الترخيص"
+                          className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer"
+                          title={isAr ? "نسخ رقم الترخيص" : "Copy License No."}
                         >
                           {copiedId === agency.id ? (
                             <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -639,7 +655,9 @@ export function AgenciesDirectoryView({
                         <div className="text-xs font-bold text-slate-800 dark:text-white truncate">
                           {agency.contactPerson}
                         </div>
-                        <div className="text-[10px] text-slate-400">المسؤول بالخارج</div>
+                        <div className="text-[10px] text-slate-400">
+                          {isAr ? "المسؤول بالخارج" : "Overseas Representative"}
+                        </div>
                       </div>
                     </div>
 
@@ -650,21 +668,21 @@ export function AgenciesDirectoryView({
                         target="_blank"
                         rel="noreferrer"
                         className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-all"
-                        title="محادثة واتساب مباشرة"
+                        title={isAr ? "محادثة واتساب مباشرة" : "Direct WhatsApp chat"}
                       >
                         <MessageCircle className="w-4 h-4" />
                       </a>
                       <a
                         href={`tel:${agency.phone}`}
                         className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-all"
-                        title="اتصال هاتفي"
+                        title={isAr ? "اتصال هاتفي" : "Direct phone call"}
                       >
                         <Phone className="w-4 h-4" />
                       </a>
                       <a
                         href={`mailto:${agency.email}`}
                         className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-all"
-                        title="إرسال بريد إلكتروني"
+                        title={isAr ? "إرسال بريد إلكتروني" : "Send email"}
                       >
                         <Mail className="w-4 h-4" />
                       </a>
@@ -677,39 +695,45 @@ export function AgenciesDirectoryView({
                     <div className="grid grid-cols-4 gap-2 text-center">
                       {/* 1. السير المتاحة */}
                       <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 flex flex-col justify-between">
-                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">السير المتاحة</div>
+                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {isAr ? "السير المتاحة" : "Available CVs"}
+                        </div>
                         <div className="text-base font-black text-slate-900 dark:text-white my-0.5">
                           {agency.availableCvsCount ?? 0}
                         </div>
                         <div className="text-[9px] text-slate-400 leading-none">
-                          من {agency.candidatesCount} سيرة
+                          {isAr ? `من ${agency.candidatesCount} سيرة` : `of ${agency.candidatesCount} total`}
                         </div>
                       </div>
 
                       {/* 2. العقود الواصلة */}
                       <div className="p-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40 flex flex-col justify-between">
-                        <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">عقود واصلة</div>
+                        <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                          {isAr ? "عقود واصلة" : "Arrived"}
+                        </div>
                         <div className="text-base font-black text-emerald-700 dark:text-emerald-300 my-0.5">
                           {agency.arrivedContractsCount ?? 0}
                         </div>
                         <div className="text-[9px] text-emerald-600/70 dark:text-emerald-400/60 leading-none">
-                          مكتمل الوصول
+                          {isAr ? "مكتمل الوصول" : "Completed"}
                         </div>
                       </div>
 
                       {/* 3. متوسط أيام الوصول / عدد العقود */}
                       <div className="p-2 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 flex flex-col justify-between">
-                        <div className="text-[11px] font-medium text-blue-700 dark:text-blue-400">متوسط الوصول</div>
+                        <div className="text-[11px] font-medium text-blue-700 dark:text-blue-400">
+                          {isAr ? "متوسط الوصول" : "Avg Arrival"}
+                        </div>
                         <div className="text-base font-black text-blue-700 dark:text-blue-300 my-0.5">
-                          {agency.avgArrivalDays > 0 ? `${agency.avgArrivalDays} يوم` : "—"}
+                          {agency.avgArrivalDays > 0 ? `${agency.avgArrivalDays} ${isAr ? "يوم" : "days"}` : "—"}
                         </div>
                         <div
                           className="text-[9px] text-blue-600/70 dark:text-blue-400/60 leading-none"
-                          title="محسوب بين تاريخ إبرام العقد وتاريخ الوصول الفعلي"
+                          title={isAr ? "محسوب بين تاريخ إبرام العقد وتاريخ الوصول الفعلي" : "Calculated between contract signing and actual arrival"}
                         >
                           {agency.arrivedContractsWithDurationCount > 0
-                            ? `محسوب لـ ${agency.arrivedContractsWithDurationCount} عقد`
-                            : "لا توجد عقود"}
+                            ? (isAr ? `محسوب لـ ${agency.arrivedContractsWithDurationCount} عقد` : `For ${agency.arrivedContractsWithDurationCount} contracts`)
+                            : (isAr ? "لا توجد عقود" : "No contracts")}
                         </div>
                       </div>
 
@@ -721,7 +745,9 @@ export function AgenciesDirectoryView({
                             : "bg-slate-50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800/80 text-slate-700 dark:text-slate-300"
                         }`}
                       >
-                        <div className="text-[11px] font-medium">رفض العمل</div>
+                        <div className="text-[11px] font-medium">
+                          {isAr ? "رفض العمل" : "Refusal"}
+                        </div>
                         <div
                           className={`text-base font-black my-0.5 ${
                             (agency.workRefusalRate ?? 0) > 0
@@ -732,7 +758,7 @@ export function AgenciesDirectoryView({
                           {agency.workRefusalRate ?? 0}%
                         </div>
                         <div className="text-[9px] text-slate-400 leading-none">
-                          {agency.workRefusalCount ?? 0} حالة رفض
+                          {agency.workRefusalCount ?? 0} {isAr ? "حالة رفض" : "cases"}
                         </div>
                       </div>
                     </div>
@@ -742,17 +768,19 @@ export function AgenciesDirectoryView({
                       <div className="flex items-center justify-between mb-2">
                         <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
                           <Clock className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                          العقود السارية قيد التنفيذ:
+                          {isAr ? "العقود السارية قيد التنفيذ:" : "Active Ongoing Contracts:"}
                         </span>
                         <span className="text-xs font-black px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
-                          {agency.activeContractsCount ?? 0} عقد
+                          {agency.activeContractsCount ?? 0} {isAr ? "عقد" : "contracts"}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-3 gap-1.5 text-center">
                         {/* Under 60 days */}
                         <div className="py-1 px-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/50">
-                          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">أقل من 60 يوم</div>
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
+                            {isAr ? "أقل من 60 يوم" : "< 60 days"}
+                          </div>
                           <div className="text-xs font-black text-emerald-800 dark:text-emerald-200 mt-0.5">
                             {agency.under60DaysCount ?? 0}
                           </div>
@@ -760,7 +788,9 @@ export function AgenciesDirectoryView({
 
                         {/* 60 to 90 days */}
                         <div className="py-1 px-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/50">
-                          <div className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">60 إلى 90 يوم</div>
+                          <div className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">
+                            {isAr ? "60 إلى 90 يوم" : "60 to 90 days"}
+                          </div>
                           <div className="text-xs font-black text-amber-800 dark:text-amber-200 mt-0.5">
                             {agency.between60And90DaysCount ?? 0}
                           </div>
@@ -768,7 +798,9 @@ export function AgenciesDirectoryView({
 
                         {/* Over 90 days */}
                         <div className="py-1 px-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200/60 dark:border-rose-900/50">
-                          <div className="text-[10px] text-rose-700 dark:text-rose-400 font-medium">تجاوزت 90 يوم</div>
+                          <div className="text-[10px] text-rose-700 dark:text-rose-400 font-medium">
+                            {isAr ? "تجاوزت 90 يوم" : "> 90 days"}
+                          </div>
                           <div className="text-xs font-black text-rose-800 dark:text-rose-200 mt-0.5">
                             {agency.over90DaysCount ?? 0}
                           </div>
@@ -782,32 +814,37 @@ export function AgenciesDirectoryView({
                     <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                       <span className="flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                        مسار التدريب (العمود O):
+                        {isAr ? "مسار التدريب (العمود O):" : "Training Pipeline:"}
                       </span>
                       <button
                         onClick={() => setTrainingAgency(agency)}
-                        className="text-teal-600 dark:text-teal-400 hover:underline"
+                        className="text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                       >
-                        تعديل المراحل
+                        {isAr ? "تعديل المراحل" : "Edit Stages"}
                       </button>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
                       {agency.trainingStages.length > 0 ? (
-                        agency.trainingStages.slice(0, 3).map((stage, idx) => (
-                          <span
-                            key={stage.id || idx}
-                            className="text-[10px] px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border border-teal-200/50 dark:border-teal-800/40"
-                          >
-                            {idx + 1}. {stage.nameAr.length > 20 ? stage.nameAr.slice(0, 18) + "..." : stage.nameAr}
-                          </span>
-                        ))
+                        agency.trainingStages.slice(0, 3).map((stage, idx) => {
+                          const stageTitle = isAr ? stage.nameAr : (stage.nameEn || stage.nameAr);
+                          return (
+                            <span
+                              key={stage.id || idx}
+                              className="text-[10px] px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 border border-teal-200/50 dark:border-teal-800/40"
+                            >
+                              {idx + 1}. {stageTitle.length > 20 ? stageTitle.slice(0, 18) + "..." : stageTitle}
+                            </span>
+                          );
+                        })
                       ) : (
-                        <span className="text-[10px] text-slate-400">لم يتم إعداد مراحل تدريبية بعد</span>
+                        <span className="text-[10px] text-slate-400">
+                          {isAr ? "لم يتم إعداد مراحل تدريبية بعد" : "No training stages configured yet"}
+                        </span>
                       )}
                       {agency.trainingStages.length > 3 && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">
-                          +{agency.trainingStages.length - 3} مراحل أخرى
+                          +{agency.trainingStages.length - 3} {isAr ? "مراحل أخرى" : "more stages"}
                         </span>
                       )}
                     </div>
@@ -821,13 +858,13 @@ export function AgenciesDirectoryView({
                     className="flex-1 py-2 px-3 rounded-xl bg-teal-600/10 hover:bg-teal-600 text-teal-700 hover:text-white dark:text-teal-300 dark:hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
                   >
                     <Globe className="w-3.5 h-3.5" />
-                    دخول بوابة المكتب
+                    {isAr ? "دخول بوابة المكتب" : "Agency Portal"}
                   </Link>
 
                   <button
                     onClick={() => setCredentialsAgency(agency)}
                     className="p-2 rounded-xl text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors relative cursor-pointer"
-                    title="بيانات دخول المكتب وكلمة المرور"
+                    title={isAr ? "بيانات دخول المكتب وكلمة المرور" : "Agency portal credentials"}
                   >
                     <KeyRound className="w-4 h-4" />
                     {agency.portalAccount?.hasAccount && (
@@ -838,7 +875,7 @@ export function AgenciesDirectoryView({
                   <button
                     onClick={() => setTrainingAgency(agency)}
                     className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="ضبط مراحل التدريب"
+                    title={isAr ? "ضبط مراحل التدريب" : "Configure training pipeline"}
                   >
                     <Settings2 className="w-4 h-4" />
                   </button>
@@ -846,7 +883,7 @@ export function AgenciesDirectoryView({
                   <button
                     onClick={() => setEditingAgency(agency)}
                     className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                    title="تعديل بيانات المكتب"
+                    title={isAr ? "تعديل بيانات المكتب" : "Edit agency details"}
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
@@ -855,7 +892,7 @@ export function AgenciesDirectoryView({
                     <button
                       onClick={() => handleUnblock(agency)}
                       className="p-2 rounded-xl text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-                      title="إلغاء حظر المكتب وإعادة تفعيله"
+                      title={isAr ? "إلغاء حظر المكتب وإعادة تفعيله" : "Unblock and reactivate agency"}
                     >
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     </button>
@@ -863,7 +900,7 @@ export function AgenciesDirectoryView({
                     <button
                       onClick={() => setBlockingAgency(agency)}
                       className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                      title="حظر وإيقاف التعامل مع هذا المكتب"
+                      title={isAr ? "حظر وإيقاف التعامل مع هذا المكتب" : "Block agency transactions"}
                     >
                       <Ban className="w-4 h-4" />
                     </button>
@@ -877,19 +914,19 @@ export function AgenciesDirectoryView({
         /* Detailed Table View */
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-right">
+            <table className="w-full text-xs text-right rtl:text-right ltr:text-left">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold">
                 <tr>
-                  <th className="p-3.5">الدولة</th>
-                  <th className="p-3.5">اسم المكتب الخارجي</th>
-                  <th className="p-3.5">المسؤول والتواصل</th>
-                  <th className="p-3.5 text-center">السير المتاحة</th>
-                  <th className="p-3.5 text-center">العقود السارية</th>
-                  <th className="p-3.5 text-center">الواصلة وسرعة الوصول</th>
-                  <th className="p-3.5 text-center">رفض العمل</th>
-                  <th className="p-3.5 text-center">اللياقة</th>
-                  <th className="p-3.5 text-center">الحالة</th>
-                  <th className="p-3.5 text-center">الإجراءات</th>
+                  <th className="p-3.5">{isAr ? "الدولة" : "Country"}</th>
+                  <th className="p-3.5">{isAr ? "اسم المكتب الخارجي" : "Agency Name"}</th>
+                  <th className="p-3.5">{isAr ? "المسؤول والتواصل" : "Contact & Rep"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "السير المتاحة" : "Available CVs"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "العقود السارية" : "Active Contracts"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "الواصلة وسرعة الوصول" : "Arrived & Speed"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "رفض العمل" : "Work Refusal"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "اللياقة" : "Fit Rate"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "الحالة" : "Status"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "الإجراءات" : "Actions"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -905,20 +942,20 @@ export function AgenciesDirectoryView({
                       }`}
                     >
                       <td className="p-3.5 whitespace-nowrap font-medium text-slate-700 dark:text-slate-300">
-                        <span className="text-lg ml-1.5">{flag}</span>
+                        <span className="text-lg ml-1.5 rtl:ml-1.5 ltr:mr-1.5">{flag}</span>
                         {agency.country} ({agency.countryCode})
                       </td>
                       <td className="p-3.5">
                         <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                          <span>{agency.nameAr}</span>
+                          <span>{isAr ? agency.nameAr : (agency.nameEn || agency.nameAr)}</span>
                           {agency.isBlocked && (
                             <span className="text-[10px] text-rose-600 bg-rose-100 dark:bg-rose-900/60 px-1.5 py-0.2 rounded font-bold">
-                              محظور
+                              {isAr ? "محظور" : "Blocked"}
                             </span>
                           )}
                         </div>
                         <div className="text-[11px] text-slate-400 font-normal">
-                          {agency.nameEn}
+                          {isAr ? agency.nameEn : agency.nameAr}
                         </div>
                       </td>
                       <td className="p-3.5">
@@ -939,29 +976,29 @@ export function AgenciesDirectoryView({
                       {/* السير المتاحة */}
                       <td className="p-3.5 text-center">
                         <div className="font-bold text-slate-900 dark:text-white">
-                          {agency.availableCvsCount} متاحة
+                          {agency.availableCvsCount} {isAr ? "متاحة" : "available"}
                         </div>
                         <div className="text-[10px] text-slate-400">
-                          من {agency.candidatesCount} إجمالي
+                          {isAr ? `من ${agency.candidatesCount} إجمالي` : `of ${agency.candidatesCount} total`}
                         </div>
                       </td>
 
                       {/* العقود السارية وفتراتها */}
                       <td className="p-3.5 text-center">
                         <div className="font-bold text-purple-600 dark:text-purple-400">
-                          {agency.activeContractsCount} ساري
+                          {agency.activeContractsCount} {isAr ? "ساري" : "active"}
                         </div>
                         <div className="text-[10px] flex items-center justify-center gap-1.5 mt-0.5">
-                          <span className="text-emerald-600 font-semibold" title="أقل من 60 يوم">
-                            {agency.under60DaysCount} (&lt;60ي)
+                          <span className="text-emerald-600 font-semibold" title={isAr ? "أقل من 60 يوم" : "< 60 days"}>
+                            {agency.under60DaysCount} ({isAr ? "<60ي" : "<60d"})
                           </span>
                           <span className="text-slate-300 dark:text-slate-600">•</span>
-                          <span className="text-amber-600 font-semibold" title="60 - 90 يوم">
-                            {agency.between60And90DaysCount} (60-90ي)
+                          <span className="text-amber-600 font-semibold" title={isAr ? "60 - 90 يوم" : "60 - 90 days"}>
+                            {agency.between60And90DaysCount} ({isAr ? "60-90ي" : "60-90d"})
                           </span>
                           <span className="text-slate-300 dark:text-slate-600">•</span>
-                          <span className="text-rose-600 font-semibold" title="تجاوزت 90 يوم">
-                            {agency.over90DaysCount} (&gt;90ي)
+                          <span className="text-rose-600 font-semibold" title={isAr ? "تجاوزت 90 يوم" : "> 90 days"}>
+                            {agency.over90DaysCount} ({isAr ? ">90ي" : ">90d"})
                           </span>
                         </div>
                       </td>
@@ -969,10 +1006,10 @@ export function AgenciesDirectoryView({
                       {/* العقود الواصلة ومتوسط الوصول */}
                       <td className="p-3.5 text-center">
                         <div className="font-bold text-emerald-600 dark:text-emerald-400">
-                          {agency.arrivedContractsCount} واصل
+                          {agency.arrivedContractsCount} {isAr ? "واصل" : "arrived"}
                         </div>
                         <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                          {agency.avgArrivalDays > 0 ? `${agency.avgArrivalDays} يوم` : "—"}
+                          {agency.avgArrivalDays > 0 ? `${agency.avgArrivalDays} ${isAr ? "يوم" : "d"}` : "—"}
                         </div>
                       </td>
 
@@ -988,7 +1025,7 @@ export function AgenciesDirectoryView({
                           {agency.workRefusalRate}%
                         </div>
                         <div className="text-[10px] text-slate-400">
-                          {agency.workRefusalCount} حالة
+                          {agency.workRefusalCount} {isAr ? "حالة" : "cases"}
                         </div>
                       </td>
 
@@ -1000,18 +1037,18 @@ export function AgenciesDirectoryView({
                         {agency.isBlocked ? (
                           <span
                             className="text-[11px] font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-0.5 rounded-full border border-rose-200 dark:border-rose-800 inline-flex items-center gap-1"
-                            title={agency.blockReason || "محظور"}
+                            title={agency.blockReason || (isAr ? "محظور" : "Blocked")}
                           >
                             <Ban className="w-3 h-3 text-rose-600" />
-                            محظور
+                            {isAr ? "محظور" : "Blocked"}
                           </span>
                         ) : agency.isVerified ? (
                           <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/50">
-                            موثق بمساند
+                            {isAr ? "موثق بمساند" : "Musaned"}
                           </span>
                         ) : (
                           <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full">
-                            قيد التدقيق
+                            {isAr ? "قيد التدقيق" : "Under Review"}
                           </span>
                         )}
                       </td>
@@ -1020,14 +1057,14 @@ export function AgenciesDirectoryView({
                           <Link
                             href={`/admin/agency?agencyId=${agency.id}`}
                             className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-600 hover:bg-teal-600 hover:text-white transition-all"
-                            title="دخول البوابة"
+                            title={isAr ? "دخول البوابة" : "Agency Portal"}
                           >
                             <Globe className="w-4 h-4" />
                           </Link>
                           <button
                             onClick={() => setCredentialsAgency(agency)}
                             className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors relative cursor-pointer"
-                            title="بيانات دخول المكتب وكلمة المرور"
+                            title={isAr ? "بيانات دخول المكتب وكلمة المرور" : "Agency portal credentials"}
                           >
                             <KeyRound className="w-4 h-4" />
                             {agency.portalAccount?.hasAccount && (
@@ -1037,14 +1074,14 @@ export function AgenciesDirectoryView({
                           <button
                             onClick={() => setTrainingAgency(agency)}
                             className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="مسار التدريب"
+                            title={isAr ? "مسار التدريب" : "Training pipeline"}
                           >
                             <Settings2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setEditingAgency(agency)}
                             className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title="تعديل المكتب"
+                            title={isAr ? "تعديل المكتب" : "Edit agency"}
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -1053,7 +1090,7 @@ export function AgenciesDirectoryView({
                             <button
                               onClick={() => handleUnblock(agency)}
                               className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-                              title="إلغاء حظر المكتب وتفعيله"
+                              title={isAr ? "إلغاء حظر المكتب وتفعيله" : "Unblock agency"}
                             >
                               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                             </button>
@@ -1061,7 +1098,7 @@ export function AgenciesDirectoryView({
                             <button
                               onClick={() => setBlockingAgency(agency)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="حظر وإيقاف التعامل مع المكتب"
+                              title={isAr ? "حظر وإيقاف التعامل مع المكتب" : "Block agency"}
                             >
                               <Ban className="w-4 h-4" />
                             </button>

@@ -398,7 +398,11 @@ export function WorkersFilters({
                 : "مستشارنا يساعدك باقتراح أفضل سيرة ذاتية مناسبة لاحتياج أسرتك."}
             </p>
             <a
-              href="https://api.whatsapp.com/send?phone=966532986666&text=السلام%20عليكم،%20أحتاج%20مساعدة%20في%20اختيار%20عاملة%20منزلية%20من%20الكتالوج"
+              href={`https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
+                locale === "en"
+                  ? "Hello Kafaa Recruitment, I need assistance choosing the best domestic worker from the catalog."
+                  : "السلام عليكم، أحتاج مساعدة في اختيار عاملة منزلية من الكتالوج"
+              )}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 w-full py-2 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[11px] font-black rounded-xl shadow-xs transition-transform hover:scale-[1.02]"

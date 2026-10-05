@@ -221,9 +221,13 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                 }`}
               >
                 <FileText className="w-4 h-4 text-[#ffe082]" />
-                <span>نموذج السيرة الرسمية المعتمدة (مساند)</span>
+                <span>
+                  {locale === "en"
+                    ? "Certified Official CV (Musaned)"
+                    : "نموذج السيرة الرسمية المعتمدة (مساند)"}
+                </span>
                 <span className="hidden sm:inline-block bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
-                  A4 الرسمي
+                  {locale === "en" ? "Official A4" : "A4 الرسمي"}
                 </span>
               </button>
 
@@ -237,7 +241,11 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
-                <span>العرض الرقمي التفاعلي والمقابلة</span>
+                <span>
+                  {locale === "en"
+                    ? "Interactive Digital View & Video"
+                    : "العرض الرقمي التفاعلي والمقابلة"}
+                </span>
               </button>
             </div>
           </div>
@@ -584,7 +592,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                       {locale === "en" ? "Height & Weight" : "الطول والوزن"}
                     </span>
                     <span className="text-sm font-extrabold text-[#0a2c3d] block mt-0.5 font-mono">
-                      {worker.heightCm} سم | {worker.weightKg} كجم
+                      {worker.heightCm} {locale === "en" ? "cm" : "سم"} | {worker.weightKg} {locale === "en" ? "kg" : "كجم"}
                     </span>
                   </div>
 

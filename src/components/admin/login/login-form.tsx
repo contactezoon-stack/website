@@ -7,16 +7,23 @@ import {
   Lock,
   Mail,
   ArrowLeft,
+  ArrowRight,
   Loader2,
   Eye,
   EyeOff,
   AlertCircle,
   ExternalLink,
   HelpCircle,
+  Globe,
 } from "lucide-react";
 import { loginWithCredentialsAction } from "@/lib/auth/actions";
+import { useTranslation } from "@/i18n/context";
 
 export function LoginForm() {
+  const { locale, setLocale, direction } = useTranslation();
+  const isAr = locale === "ar";
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -37,19 +44,27 @@ export function LoginForm() {
           window.location.replace(res.targetPath || "/admin");
         }
       } catch (err: any) {
-        setErrorMessage(err?.message || "حدث خطأ أثناء تسجيل الدخول");
+        setErrorMessage(
+          err?.message ||
+            (isAr
+              ? "حدث خطأ أثناء تسجيل الدخول"
+              : "An unexpected error occurred during sign-in")
+        );
       }
     });
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-slate-50 dark:bg-slate-950">
-      {/* ================= 1. RIGHT HALF (ع اليمين): الصورة تعبي كل الجزء اليمين بانسيابية تامة بدون شادو ================= */}
-      <div className="relative hidden lg:flex items-center justify-center h-full min-h-screen bg-white border-l border-slate-200/80 overflow-hidden select-none">
+    <div
+      className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-slate-50 dark:bg-slate-950"
+      dir={direction}
+    >
+      {/* ================= 1. RIGHT HALF: صورة العاملة بكامل اليمين ================= */}
+      <div className="relative hidden lg:flex items-center justify-center h-full min-h-screen bg-white border-e border-slate-200/80 overflow-hidden select-none">
         <div className="relative w-full h-full flex items-center justify-center p-4 sm:p-6 lg:p-8 xl:p-12">
           <Image
             src="/imgs/about-worker-2x.png"
-            alt="مكتب كفاءة للإستقدام - كوادر مؤهلة"
+            alt={isAr ? "مكتب كفاءة للإستقدام - كوادر مؤهلة" : "Kafaa Recruitment - Qualified Candidates"}
             fill
             priority
             unoptimized
@@ -58,19 +73,32 @@ export function LoginForm() {
         </div>
       </div>
 
-      {/* ================= 2. LEFT HALF (ع الشمال): الكارد الموحدة (الشعار + فورم الدخول) ================= */}
+      {/* ================= 2. LEFT HALF: كارد الدخول الموحد ================= */}
       <div className="min-h-screen flex items-center justify-center p-6 sm:p-10 lg:p-12 xl:p-16 bg-slate-50 dark:bg-slate-950 relative">
         {/* Subtle decorative glow for the card container */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#207281]/5 rounded-full blur-3xl pointer-events-none" />
 
         {/* The Login Card */}
         <div className="w-full max-w-[430px] bg-white dark:bg-slate-900 rounded-3xl p-7 sm:p-9 shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200/80 dark:border-slate-800 relative z-10">
+          {/* Top Bar: Language Toggle Switcher */}
+          <div className="flex items-center justify-end mb-2">
+            <button
+              type="button"
+              onClick={() => setLocale(isAr ? "en" : "ar")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 transition cursor-pointer"
+              title={isAr ? "Switch to English" : "التحويل للغة العربية"}
+            >
+              <Globe className="w-3.5 h-3.5 text-[#207281]" />
+              <span>{isAr ? "English" : "العربية"}</span>
+            </button>
+          </div>
+
           {/* Card Top: Logo & Title */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] border border-[#207281]/25 p-3 shadow-2xs mb-3 group hover:scale-105 transition-transform">
               <Image
                 src="/logo-emblem.svg"
-                alt="شعار كفاءة للإستقدام"
+                alt="Logo"
                 width={52}
                 height={52}
                 className="w-full h-full object-contain filter drop-shadow-2xs"
@@ -78,10 +106,12 @@ export function LoginForm() {
               />
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-              كفاءة للإستقدام
+              {isAr ? "كفاءة للإستقدام" : "Kafaa Recruitment"}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
-              تسجيل الدخول إلى لوحة الإدارة والعمليات
+              {isAr
+                ? "تسجيل الدخول إلى لوحة الإدارة والعمليات"
+                : "Sign in to Admin & Operations Dashboard"}
             </p>
           </div>
 
@@ -101,10 +131,10 @@ export function LoginForm() {
                 htmlFor="login-email"
                 className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                البريد الإلكتروني <span className="text-rose-500">*</span>
+                {isAr ? "البريد الإلكتروني" : "Email Address"} <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center text-slate-400 pointer-events-none">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
@@ -113,8 +143,8 @@ export function LoginForm() {
                   name="email"
                   required
                   autoComplete="username"
-                  placeholder="admin@kafaa-recruitment.com"
-                  className="w-full pr-10 pl-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#207281]/15 transition-all direction-ltr text-right"
+                  placeholder="user@kafaa-recruitment.com"
+                  className="w-full ps-10 pe-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#207281]/15 transition-all text-start"
                 />
               </div>
             </div>
@@ -126,7 +156,7 @@ export function LoginForm() {
                   htmlFor="login-password"
                   className="block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                  كلمة المرور <span className="text-rose-500">*</span>
+                  {isAr ? "كلمة المرور" : "Password"} <span className="text-rose-500">*</span>
                 </label>
                 <button
                   type="button"
@@ -134,12 +164,12 @@ export function LoginForm() {
                   className="text-xs font-bold text-teal-600 hover:text-teal-700 dark:text-teal-400 hover:underline cursor-pointer flex items-center gap-1"
                 >
                   <HelpCircle className="w-3.5 h-3.5" />
-                  <span>نسيت كلمة المرور؟</span>
+                  <span>{isAr ? "نسيت كلمة المرور؟" : "Forgot Password?"}</span>
                 </button>
               </div>
 
               <div className="relative">
-                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                <div className="absolute inset-y-0 start-0 ps-3.5 flex items-center text-slate-400 pointer-events-none">
                   <Lock className="w-4 h-4" />
                 </div>
                 <input
@@ -149,13 +179,13 @@ export function LoginForm() {
                   required
                   autoComplete="current-password"
                   placeholder="••••••••••••"
-                  className="w-full pr-10 pl-11 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#207281]/15 transition-all direction-ltr text-right"
+                  className="w-full ps-10 pe-11 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#207281]/15 transition-all text-start"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 cursor-pointer"
-                  title={showPassword ? "إخفاء كلمة المرور" : "عرض كلمة المرور"}
+                  className="absolute inset-y-0 end-0 pe-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                  title={showPassword ? (isAr ? "إخفاء كلمة المرور" : "Hide password") : (isAr ? "عرض كلمة المرور" : "Show password")}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -165,9 +195,11 @@ export function LoginForm() {
             {/* Forgot password hint popover */}
             {showHelp && (
               <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs animate-in fade-in">
-                <p className="font-bold">استعادة بيانات الدخول:</p>
+                <p className="font-bold">{isAr ? "استعادة بيانات الدخول:" : "Account Access Recovery:"}</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed">
-                  يرجى التواصل مع إدارة النظام في مكتب كفاءة لإعادة تعيين كلمة المرور الخاصة بحسابك.
+                  {isAr
+                    ? "يرجى التواصل مع إدارة النظام في مكتب كفاءة لإعادة تعيين كلمة المرور الخاصة بحسابك."
+                    : "Please contact Kafaa System Administration to reset your account password."}
                 </p>
               </div>
             )}
@@ -181,7 +213,7 @@ export function LoginForm() {
                   defaultChecked
                   className="w-4 h-4 text-teal-600 rounded-md border-slate-300 dark:border-slate-700 focus:ring-teal-500 cursor-pointer"
                 />
-                <span>تذكر تسجيل دخولي على هذا الجهاز</span>
+                <span>{isAr ? "تذكر تسجيل دخولي على هذا الجهاز" : "Remember me on this device"}</span>
               </label>
             </div>
 
@@ -194,12 +226,12 @@ export function LoginForm() {
               {isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>جاري التحقق والدخول...</span>
+                  <span>{isAr ? "جاري التحقق والدخول..." : "Authenticating..."}</span>
                 </>
               ) : (
                 <>
-                  <span>تسجيل الدخول</span>
-                  <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+                  <span>{isAr ? "تسجيل الدخول" : "Sign In"}</span>
+                  <ArrowIcon className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </>
               )}
             </button>
@@ -211,11 +243,11 @@ export function LoginForm() {
               href="/"
               className="flex items-center gap-1 text-slate-500 hover:text-[#207281] font-bold transition-colors"
             >
-              <span>الموقع العام</span>
+              <span>{isAr ? "الموقع العام" : "Public Website"}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
-            <span className="text-[11px] text-slate-400">
-              © {new Date().getFullYear()} مكتب كفاءة للإستقدام
+            <span className="text-[11px] text-slate-400 font-mono">
+              © {new Date().getFullYear()} {isAr ? "كفاءة للإستقدام" : "Kafaa"}
             </span>
           </div>
         </div>

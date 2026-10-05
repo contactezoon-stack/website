@@ -7,6 +7,7 @@ import { en } from "./dictionaries/en";
 
 interface I18nContextType {
   locale: Locale;
+  language: Locale;
   direction: "rtl" | "ltr";
   t: Dictionary;
   setLocale: (locale: Locale) => void;
@@ -45,7 +46,7 @@ export function I18nProvider({
   }, [locale, direction]);
 
   return (
-    <I18nContext.Provider value={{ locale, direction, t, setLocale }}>
+    <I18nContext.Provider value={{ locale, language: locale, direction, t, setLocale }}>
       {children}
     </I18nContext.Provider>
   );
@@ -57,6 +58,7 @@ export function useTranslation() {
     // Fallback to default Arabic if rendered outside provider
     return {
       locale: defaultLocale,
+      language: defaultLocale,
       direction: localeDirections[defaultLocale],
       t: ar,
       setLocale: () => {},

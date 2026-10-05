@@ -26,6 +26,7 @@ import {
 import { OperationsBanner } from "./operations-banner";
 import { OperationsStatsCards } from "./operations-stats-cards";
 import { OperationsFiltersBar, OperationsTabType } from "./operations-filters-bar";
+import { useTranslation } from "@/lib/i18n";
 import { OperationsTableView } from "./table-view";
 import { OperationsCardsView } from "./cards-view";
 import { OperationsSplitView } from "./split-view";
@@ -61,6 +62,9 @@ export function OperationsView({
   initialArchivedCount = 0,
   initialStaffEmployees = [],
 }: OperationsViewProps) {
+  const { language, direction } = useTranslation();
+  const isAr = language === "ar";
+
   const [contracts, setContracts] =
     useState<RecruitmentContractItem[]>(initialContracts);
   const [stats, setStats] = useState<OperationsStats>(initialStats);
@@ -144,7 +148,9 @@ export function OperationsView({
   const availableAgencies = useMemo(() => {
     const map = new Map<string, { id: string; name: string; country: string; count: number }>();
     contracts.forEach((c) => {
-      const name = c.agency?.nameAr || c.agency?.nameEn || "وكالة غير محددة";
+      const name = isAr
+        ? c.agency?.nameAr || c.agency?.nameEn || "وكالة غير محددة"
+        : c.agency?.nameEn || c.agency?.nameAr || "Unspecified Agency";
       const existing = map.get(name);
       if (existing) {
         existing.count += 1;
@@ -152,19 +158,21 @@ export function OperationsView({
         map.set(name, {
           id: c.agency?.id || name,
           name,
-          country: c.agency?.country || c.worker?.nationalityAr || "",
+          country: c.agency?.country || (isAr ? c.worker?.nationalityAr : c.worker?.nationality) || "",
           count: 1,
         });
       }
     });
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
-  }, [contracts]);
+  }, [contracts, isAr]);
 
   // Extract unique worker nationalities with flags and count
   const availableNationalities = useMemo(() => {
     const map = new Map<string, { name: string; flag: string; count: number }>();
     contracts.forEach((c) => {
-      const name = c.worker?.nationalityAr || c.worker?.nationality || "أخرى";
+      const name = isAr
+        ? c.worker?.nationalityAr || c.worker?.nationality || "أخرى"
+        : c.worker?.nationality || c.worker?.nationalityAr || "Other";
       const flag =
         c.agency?.countryCode ||
         (c.agency?.country && c.agency.country.match(/[\uD83C|\uD83D|\uD83E][\uDC00-\uDFFF]/)?.[0]) ||
@@ -177,14 +185,14 @@ export function OperationsView({
       }
     });
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
-  }, [contracts]);
+  }, [contracts, isAr]);
 
   // Formatted dropdown filter options
   const agencyFilterOptions: FilterOption[] = useMemo(
     () => [
       {
         value: "all",
-        label: "كافة المكاتب والوكالات",
+        label: isAr ? "كافة المكاتب والوكالات" : "All Foreign Agencies",
         count: contracts.length,
       },
       ...availableAgencies.map((agency) => ({
@@ -193,14 +201,14 @@ export function OperationsView({
         count: agency.count,
       })),
     ],
-    [availableAgencies, contracts.length]
+    [availableAgencies, contracts.length, isAr]
   );
 
   const nationalityFilterOptions: FilterOption[] = useMemo(
     () => [
       {
         value: "all",
-        label: "كافة الجنسيات والدول",
+        label: isAr ? "كافة الجنسيات والدول" : "All Nationalities & Countries",
         count: contracts.length,
       },
       ...availableNationalities.map((nat) => ({
@@ -210,7 +218,7 @@ export function OperationsView({
         count: nat.count,
       })),
     ],
-    [availableNationalities, contracts.length]
+    [availableNationalities, contracts.length, isAr]
   );
 
   // Count of requests assigned to the current employee
@@ -254,12 +262,14 @@ export function OperationsView({
     const opts: FilterOption[] = [
       {
         value: "all",
-        label: "كافة الموظفين (طلبات الجميع)",
+        label: isAr ? "كافة الموظفين (طلبات الجميع)" : "All Employees (Everyone)",
         count: contracts.length,
       },
       {
         value: "mine",
-        label: `⭐ طلباتي فقط (${currentUserName || "حسابي"})`,
+        label: isAr
+          ? `⭐ طلباتي فقط (${currentUserName || "حسابي"})`
+          : `⭐ My Requests Only (${currentUserName || "My Account"})`,
         count: myRequestsCount,
       },
     ];
@@ -278,29 +288,29 @@ export function OperationsView({
     });
 
     return opts;
-  }, [contracts, currentUserId, currentUserName, myRequestsCount, initialStaffEmployees]);
+  }, [contracts, currentUserId, currentUserName, myRequestsCount, initialStaffEmployees, isAr]);
 
   // Operational action stage filter options
   const actionStageOptions: FilterOption[] = useMemo(() => [
-    { value: "all", label: "كافة مراحل الإجراءات", count: contracts.length },
-    { value: "wekala_done", label: "📋 تمت الوكالة (بانتظار ختم التأشيرة)", count: contracts.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped").length },
-    { value: "visa_stamped", label: "🛂 تم ختم التأشيرة (بانتظار التذاكر)", count: contracts.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate).length },
-    { value: "need_wekala", label: "⏳ مطلوب إصدار وكالة", count: contracts.filter((c) => c.wekalaStatus === "need_wekala").length },
-    { value: "medical", label: "🩺 فحص طبي قيد المتابعة", count: contracts.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus)).length },
-    { value: "flights", label: "✈️ تم حجز الرحلة وموعد الوصول", count: contracts.filter((c) => c.arrivalDate !== null || c.travelDate !== null).length },
-  ], [contracts]);
+    { value: "all", label: isAr ? "كافة مراحل الإجراءات" : "All Action Stages", count: contracts.length },
+    { value: "wekala_done", label: isAr ? "📋 تمت الوكالة (بانتظار ختم التأشيرة)" : "📋 Wekala Done (Awaiting Visa)", count: contracts.filter((c) => c.wekalaStatus === "wekala_done" && c.visaStampingStatus !== "visa_stamped").length },
+    { value: "visa_stamped", label: isAr ? "🛂 تم ختم التأشيرة (بانتظار التذاكر)" : "🛂 Visa Stamped (Awaiting Flight)", count: contracts.filter((c) => c.visaStampingStatus === "visa_stamped" && !c.arrivalDate).length },
+    { value: "need_wekala", label: isAr ? "⏳ مطلوب إصدار وكالة" : "⏳ Wekala Required", count: contracts.filter((c) => c.wekalaStatus === "need_wekala").length },
+    { value: "medical", label: isAr ? "🩺 فحص طبي قيد المتابعة" : "🩺 Medical Check in Progress", count: contracts.filter((c) => ["no_gcc", "need_payment", "new", "under_view"].includes(c.medicalStatus)).length },
+    { value: "flights", label: isAr ? "✈️ تم حجز الرحلة وموعد الوصول" : "✈️ Flight Booked & Arrival Set", count: contracts.filter((c) => c.arrivalDate !== null || c.travelDate !== null).length },
+  ], [contracts, isAr]);
 
   const sortFilterOptions: FilterOption[] = useMemo(
     () => [
-      { value: "date_desc", label: "💬 الأحدث نشاطاً وتحديثاً (نظام الشات)" },
-      { value: "date_asc", label: "⏱️ الأقدم تعاقداً" },
-      { value: "employee", label: "👨‍💼 فرز باسم الموظف المسؤول" },
-      { value: "agency", label: "🏢 فرز باسم المكتب الخارجي (أ - ي)" },
-      { value: "nationality", label: "🌍 فرز حسب الجنسية (أ - ي)" },
-      { value: "musaned_urgency", label: "⚠️ مهلة مساند 90 يوم (الأكثر إلحاحاً)" },
-      { value: "client_name", label: "👤 فرز باسم العميل (أ - ي)" },
+      { value: "date_desc", label: isAr ? "💬 الأحدث نشاطاً وتحديثاً (نظام الشات)" : "💬 Most Recently Updated" },
+      { value: "date_asc", label: isAr ? "⏱️ الأقدم تعاقداً" : "⏱️ Oldest Contract Date" },
+      { value: "employee", label: isAr ? "👨‍💼 فرز باسم الموظف المسؤول" : "👨‍💼 Sort by Assigned Employee" },
+      { value: "agency", label: isAr ? "🏢 فرز باسم المكتب الخارجي (أ - ي)" : "🏢 Sort by Agency (A-Z)" },
+      { value: "nationality", label: isAr ? "🌍 فرز حسب الجنسية (أ - ي)" : "🌍 Sort by Nationality (A-Z)" },
+      { value: "musaned_urgency", label: isAr ? "⚠️ مهلة مساند 90 يوم (الأكثر إلحاحاً)" : "⚠️ Musaned 90-day SLA (Most Urgent)" },
+      { value: "client_name", label: isAr ? "👤 فرز باسم العميل (أ - ي)" : "👤 Sort by Client Name (A-Z)" },
     ],
-    []
+    [isAr]
   );
 
   // Filtered & Sorted contracts based on Employee, Action Stage, Agency, Nationality, and Sort order
@@ -490,7 +500,9 @@ export function OperationsView({
       if (res.success) {
         setFeedback({
           type: "success",
-          text: "تم حفظ التعديل المباشر فورياً بنجاح ✓",
+          text: isAr
+            ? "تم حفظ التعديل المباشر فورياً بنجاح ✓"
+            : "Direct update saved successfully ✓",
         });
         const refreshed = await getContractsAction({
           tab: activeTab,
@@ -498,12 +510,15 @@ export function OperationsView({
         });
         setStats(refreshed.stats);
       } else {
-        setFeedback({ type: "error", text: res.error || "فشل حفظ التعديل" });
+        setFeedback({
+          type: "error",
+          text: res.error || (isAr ? "فشل حفظ التعديل" : "Failed to save update"),
+        });
       }
     } catch (err: any) {
       setFeedback({
         type: "error",
-        text: err?.message || "حدث خطأ أثناء الحفظ",
+        text: err?.message || (isAr ? "حدث خطأ أثناء الحفظ" : "An error occurred while saving"),
       });
     } finally {
       setTimeout(() => setInlineSavingId(null), 1200);
@@ -528,12 +543,17 @@ export function OperationsView({
       if (res.success) {
         setFeedback({
           type: "success",
-          text: "تم تحديث بيانات العقد ومسار المعاملة بنجاح",
+          text: isAr
+            ? "تم تحديث بيانات العقد ومسار المعاملة بنجاح"
+            : "Contract and stages updated successfully",
         });
         setSelectedContract(null);
         refreshData();
       } else {
-        setFeedback({ type: "error", text: res.error || "فشل التحديث" });
+        setFeedback({
+          type: "error",
+          text: res.error || (isAr ? "فشل التحديث" : "Update failed"),
+        });
       }
       setTimeout(() => setFeedback(null), 5000);
     });
@@ -581,7 +601,9 @@ export function OperationsView({
       if (res.success) {
         setFeedback({
           type: "success",
-          text: "تم حفظ وتحديث بيانات العميل والتأشيرة بنجاح ✓",
+          text: isAr
+            ? "تم حفظ وتحديث بيانات العميل والتأشيرة بنجاح ✓"
+            : "Client and visa details updated successfully ✓",
         });
         refreshData();
         setTimeout(() => setFeedback(null), 3500);
@@ -589,7 +611,7 @@ export function OperationsView({
       } else {
         setFeedback({
           type: "error",
-          text: res.error || "فشل تحديث بيانات العميل",
+          text: res.error || (isAr ? "فشل تحديث بيانات العميل" : "Failed to update client details"),
         });
         refreshData();
         setTimeout(() => setFeedback(null), 4000);
@@ -598,7 +620,7 @@ export function OperationsView({
     } catch (err: any) {
       setFeedback({
         type: "error",
-        text: err?.message || "حدث خطأ أثناء تحديث بيانات العميل",
+        text: err?.message || (isAr ? "حدث خطأ أثناء تحديث بيانات العميل" : "An error occurred while updating client details"),
       });
       refreshData();
       setTimeout(() => setFeedback(null), 4000);
@@ -615,14 +637,16 @@ export function OperationsView({
         setArchivedCount((prev) => prev + 1);
         setFeedback({
           type: "success",
-          text: "تم تأكيد وصول العاملة وأرشفة المعاملة بنجاح ✓ تم نقلها إلى صفحة المؤرشفين",
+          text: isAr
+            ? "تم تأكيد وصول العاملة وأرشفة المعاملة بنجاح ✓ تم نقلها إلى صفحة المؤرشفين"
+            : "Worker arrival confirmed and contract moved to archive ✓",
         });
         setContractToArchive(null);
         refreshData();
       } else {
         setFeedback({
           type: "error",
-          text: res.error || "فشلت عملية أرشفة المعاملة",
+          text: res.error || (isAr ? "فشلت عملية أرشفة المعاملة" : "Failed to archive contract"),
         });
       }
       setTimeout(() => setFeedback(null), 4500);
@@ -638,12 +662,17 @@ export function OperationsView({
       if (res.success) {
         setFeedback({
           type: "success",
-          text: "تم حذف العقد وتحرير العاملة بنجاح",
+          text: isAr
+            ? "تم حذف العقد وتحرير العاملة بنجاح"
+            : "Contract deleted and worker released successfully",
         });
         setContractToDelete(null);
         refreshData();
       } else {
-        setFeedback({ type: "error", text: res.error || "فشل حذف العقد" });
+        setFeedback({
+          type: "error",
+          text: res.error || (isAr ? "فشل حذف العقد" : "Failed to delete contract"),
+        });
       }
       setTimeout(() => setFeedback(null), 5000);
     });
@@ -730,14 +759,18 @@ export function OperationsView({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-black text-slate-900">
-                سجل عمليات وعقود مساند الموحد
+                {isAr
+                  ? "سجل عمليات وعقود مساند الموحد"
+                  : "Unified Musaned Operations & Contracts Registry"}
               </h3>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                إدارة العمليات الشاملة
+                {isAr ? "إدارة العمليات الشاملة" : "Full Operations Hub"}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              متابعة وإدارة العمليات مع إمكانية التعديل المباشر داخل الصفحة دون الحاجة لفتح نوافذ منبثقة
+              {isAr
+                ? "متابعة وإدارة العمليات مع إمكانية التعديل المباشر داخل الصفحة دون الحاجة لفتح نوافذ منبثقة"
+                : "Manage and monitor contracts with instant inline editing without popups"}
             </p>
           </div>
 
@@ -752,10 +785,14 @@ export function OperationsView({
                     ? "bg-white text-[#207281] shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
-                title="عرض بطاقات المعاملات المتكاملة والمريحة بصرياً"
+                title={
+                  isAr
+                    ? "عرض بطاقات المعاملات المتكاملة والمريحة بصرياً"
+                    : "Comfortable visual card view"
+                }
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-[#207281]" />
-                <span>بطاقات المعاملات</span>
+                <span>{isAr ? "بطاقات المعاملات" : "Cards View"}</span>
               </button>
 
               <button
@@ -766,10 +803,14 @@ export function OperationsView({
                     ? "bg-white text-[#207281] shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
-                title="جدول تنفيذي عصري مدمج يجمع الأعمدة بذكاء بدون سكرول أفقي"
+                title={
+                  isAr
+                    ? "جدول تنفيذي عصري مدمج يجمع الأعمدة بذكاء بدون سكرول أفقي"
+                    : "Compact executive table without horizontal scroll"
+                }
               >
                 <Table2 className="w-3.5 h-3.5 text-[#207281]" />
-                <span>جدول عصري مدمج</span>
+                <span>{isAr ? "جدول عصري مدمج" : "Compact Table"}</span>
               </button>
 
               <button
@@ -780,15 +821,19 @@ export function OperationsView({
                     ? "bg-white text-[#207281] shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
-                title="لوحة تحكم تفاعلية ثنائية: قائمة المعاملات وتفاصيل المعاملة كاملة للتعديل"
+                title={
+                  isAr
+                    ? "لوحة تحكم تفاعلية ثنائية: قائمة المعاملات وتفاصيل المعاملة كاملة للتعديل"
+                    : "Interactive split view: list and details side-by-side"
+                }
               >
                 <Columns3 className="w-3.5 h-3.5 text-[#207281]" />
-                <span>لوحة تفاعلية ثنائية</span>
+                <span>{isAr ? "لوحة تفاعلية ثنائية" : "Split View"}</span>
               </button>
             </div>
 
             <span className="text-xs font-bold text-slate-500 font-mono bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
-              {displayedContracts.length} معاملة
+              {displayedContracts.length} {isAr ? "معاملة" : "contracts"}
             </span>
           </div>
         </div>
@@ -799,13 +844,21 @@ export function OperationsView({
             <FileText className="w-12 h-12 mx-auto mb-2 text-slate-300" />
             <div className="text-sm font-bold text-slate-700">
               {contracts.length === 0
-                ? "لا توجد عقود مطابقة في هذا القسم"
-                : "لا توجد معاملات مطابقة لخيارات الفرز المحددة"}
+                ? isAr
+                  ? "لا توجد عقود مطابقة في هذا القسم"
+                  : "No contracts matching in this section"
+                : isAr
+                  ? "لا توجد معاملات مطابقة لخيارات الفرز المحددة"
+                  : "No contracts matching the selected filters"}
             </div>
             <p className="text-xs text-slate-400 mt-1">
               {contracts.length === 0
-                ? "جرب تغيير فلتر التبويب أو إزالة كلمات البحث."
-                : "جرب تغيير المكتب المختار أو الجنسية أو الضغط على زر إعادة ضبط الفرز."}
+                ? isAr
+                  ? "جرب تغيير فلتر التبويب أو إزالة كلمات البحث."
+                  : "Try changing the tab filter or clearing search words."
+                : isAr
+                  ? "جرب تغيير المكتب المختار أو الجنسية أو الضغط على زر إعادة ضبط الفرز."
+                  : "Try changing the selected agency or nationality, or click reset filters."}
             </p>
             {contracts.length > 0 && (
               <button
@@ -817,7 +870,7 @@ export function OperationsView({
                 }}
                 className="mt-3 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
               >
-                إعادة ضبط خيارات الفرز
+                {isAr ? "إعادة ضبط خيارات الفرز" : "Reset Filter Options"}
               </button>
             )}
           </div>

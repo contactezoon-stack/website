@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { ALL_WORLD_COUNTRIES, GlobalCountryData } from "@/data/all-world-countries";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { useTranslation } from "@/i18n/context";
 
 // Predefined prominent country groups for fast tabbed navigation
 const TOP_RECRUITMENT_CODES = new Set([
@@ -36,9 +37,14 @@ interface CountrySelectComboboxProps {
 export function CountrySelectCombobox({
   value,
   onChange,
-  placeholder = "اختر الدولة من قائمة دول العالم...",
+  placeholder,
   className = "",
 }: CountrySelectComboboxProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
+  const defaultPlaceholder = placeholder || (isAr ? "اختر الدولة من قائمة دول العالم..." : "Select country from global catalog...");
+
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "top" | "arab">("all");
@@ -129,7 +135,7 @@ export function CountrySelectCombobox({
   };
 
   return (
-    <div ref={containerRef} className={`relative w-full ${className}`}>
+    <div ref={containerRef} className={`relative w-full ${className}`} dir={direction}>
       {/* Combobox Trigger Button */}
       <div
         role="button"
@@ -152,7 +158,7 @@ export function CountrySelectCombobox({
             <div className="relative shrink-0 w-9 h-6.5 rounded-lg border border-slate-200 shadow-2xs overflow-hidden flex items-center justify-center bg-slate-50">
               <CountryFlag
                 code={selectedCountry.code}
-                name={selectedCountry.nameAr}
+                name={isAr ? selectedCountry.nameAr : selectedCountry.nameEn}
                 emoji={selectedCountry.emoji}
                 format="svg"
                 className="w-full h-full object-cover"
@@ -161,19 +167,19 @@ export function CountrySelectCombobox({
 
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               <span className="text-sm font-black text-slate-900 truncate">
-                {selectedCountry.nameAr}
+                {isAr ? selectedCountry.nameAr : selectedCountry.nameEn}
               </span>
               <span className="text-xs font-sans text-slate-500 hidden sm:inline">
-                ({selectedCountry.nameEn})
+                ({isAr ? selectedCountry.nameEn : selectedCountry.nameAr})
               </span>
               <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
                 {selectedCountry.code}
               </span>
-              <span className="font-mono text-[11px] font-bold text-[#207281] bg-teal-50/60 px-2 py-0.5 rounded-md border border-teal-100">
+              <span className="font-mono text-[11px] font-bold text-[#207281] bg-teal-50/60 px-2 py-0.5 rounded-md border border-teal-100" dir="ltr">
                 {selectedCountry.phonePrefix}
               </span>
               <span className="text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md hidden md:inline">
-                الجنسية: {selectedCountry.nationalityAr}
+                {isAr ? "الجنسية" : "Nationality"}: {isAr ? selectedCountry.nationalityAr : selectedCountry.nationalityEn}
               </span>
             </div>
           </div>
@@ -181,10 +187,10 @@ export function CountrySelectCombobox({
           <div className="flex items-center gap-2.5 text-slate-400">
             <Globe2 className="w-5 h-5 text-teal-600 shrink-0" />
             <span className="text-xs sm:text-sm font-bold text-slate-600">
-              {placeholder}
+              {defaultPlaceholder}
             </span>
             <span className="text-[10px] font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-full border border-teal-200">
-              {ALL_WORLD_COUNTRIES.length} دولة متاحة
+              {ALL_WORLD_COUNTRIES.length} {isAr ? "دولة متاحة" : "countries"}
             </span>
           </div>
         )}
@@ -208,7 +214,7 @@ export function CountrySelectCombobox({
                 });
               }}
               className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition cursor-pointer"
-              title="إلغاء التحديد"
+              title={isAr ? "إلغاء التحديد" : "Clear selection"}
             >
               <X className="w-4 h-4" />
             </button>
@@ -232,15 +238,19 @@ export function CountrySelectCombobox({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ابحث بالاسم العربي، الإنجليزي، الرمز (PH)، المفتاح (+966)..."
-                className="w-full bg-white border border-teal-300 rounded-xl pr-9 pl-9 py-2.5 text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/20 shadow-2xs transition"
+                placeholder={
+                  isAr
+                    ? "ابحث بالاسم العربي، الإنجليزي، الرمز (PH)، المفتاح (+966)..."
+                    : "Search by Arabic/English name, ISO code (PH), prefix (+966)..."
+                }
+                className="w-full bg-white border border-teal-300 rounded-xl rtl:pr-9 rtl:pl-9 ltr:pl-9 ltr:pr-9 py-2.5 text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/20 shadow-2xs transition"
               />
-              <Search className="w-4 h-4 text-teal-600 absolute right-3 top-3 pointer-events-none" />
+              <Search className="w-4 h-4 text-teal-600 absolute rtl:right-3 ltr:left-3 top-3 pointer-events-none" />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="p-1 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 absolute left-2.5 top-2.5 transition cursor-pointer"
+                  className="p-1 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 absolute rtl:left-2.5 ltr:right-2.5 top-2.5 transition cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -258,7 +268,7 @@ export function CountrySelectCombobox({
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
                 }`}
               >
-                جميع الدول ({ALL_WORLD_COUNTRIES.length})
+                {isAr ? "جميع الدول" : "All Countries"} ({ALL_WORLD_COUNTRIES.length})
               </button>
 
               <button
@@ -271,7 +281,7 @@ export function CountrySelectCombobox({
                 }`}
               >
                 <Flame className="w-3 h-3 text-amber-500 fill-amber-500" />
-                <span>أبرز دول الاستقدام ({TOP_RECRUITMENT_CODES.size})</span>
+                <span>{isAr ? "أبرز دول الاستقدام" : "Top Corridors"} ({TOP_RECRUITMENT_CODES.size})</span>
               </button>
 
               <button
@@ -284,7 +294,7 @@ export function CountrySelectCombobox({
                 }`}
               >
                 <Building2 className="w-3 h-3 text-emerald-600" />
-                <span>الدول العربية والخليجية ({ARAB_CODES.size})</span>
+                <span>{isAr ? "الدول العربية والخليجية" : "Arab & GCC"} ({ARAB_CODES.size})</span>
               </button>
             </div>
           </div>
@@ -293,12 +303,22 @@ export function CountrySelectCombobox({
           <div className="px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
             <span>
               {search ? (
-                <>نتائج البحث: <strong className="text-teal-700">{filteredCountries.length}</strong> دولة مطابقة</>
+                isAr ? (
+                  <>نتائج البحث: <strong className="text-teal-700">{filteredCountries.length}</strong> دولة مطابقة</>
+                ) : (
+                  <>Results: <strong className="text-teal-700">{filteredCountries.length}</strong> matching countries</>
+                )
               ) : (
-                <>القائمة: <strong className="text-slate-700">{filteredCountries.length}</strong> دولة</>
+                isAr ? (
+                  <>القائمة: <strong className="text-slate-700">{filteredCountries.length}</strong> دولة</>
+                ) : (
+                  <>Catalog: <strong className="text-slate-700">{filteredCountries.length}</strong> countries</>
+                )
               )}
             </span>
-            <span className="text-[10px] text-slate-400">انقر لاختيار الدولة وتعبئة العلم</span>
+            <span className="text-[10px] text-slate-400">
+              {isAr ? "انقر لاختيار الدولة وتعبئة العلم" : "Click to select country & auto-link flag"}
+            </span>
           </div>
 
           {/* 4. Scrollable Country Rows List */}
@@ -329,10 +349,10 @@ export function CountrySelectCombobox({
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs sm:text-sm font-black text-slate-900">
-                              {c.nameAr}
+                              {isAr ? c.nameAr : c.nameEn}
                             </span>
                             <span className="text-xs font-sans text-slate-500">
-                              ({c.nameEn})
+                              ({isAr ? c.nameEn : c.nameAr})
                             </span>
                             <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
                               {c.code}
@@ -341,12 +361,15 @@ export function CountrySelectCombobox({
 
                           <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 flex-wrap">
                             <span>
-                              الجنسية: <strong className="text-slate-700">{c.nationalityAr}</strong>
+                              {isAr ? "الجنسية" : "Nationality"}:{" "}
+                              <strong className="text-slate-700">
+                                {isAr ? c.nationalityAr : c.nationalityEn}
+                              </strong>
                             </span>
                             <span>•</span>
                             <span>
-                              المفتاح:{" "}
-                              <strong className="font-mono text-[#207281] font-bold">
+                              {isAr ? "المفتاح" : "Prefix"}:{" "}
+                              <strong className="font-mono text-[#207281] font-bold" dir="ltr">
                                 {c.phonePrefix}
                               </strong>
                             </span>
@@ -358,7 +381,7 @@ export function CountrySelectCombobox({
                       <div className="shrink-0 flex items-center gap-2">
                         {TOP_RECRUITMENT_CODES.has(c.code) && (
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 hidden sm:inline">
-                            شائع ⭐
+                            {isAr ? "شائع ⭐" : "Popular ⭐"}
                           </span>
                         )}
                         {isSelected ? (
@@ -386,7 +409,7 @@ export function CountrySelectCombobox({
                       }}
                       className="w-full py-2 px-3 text-xs font-bold text-[#207281] bg-teal-50/70 hover:bg-teal-100 rounded-xl border border-teal-200 transition cursor-pointer"
                     >
-                      عرض المزيد من الدول ({filteredCountries.length - visibleLimit} دولة متبقية) +
+                      {isAr ? "عرض المزيد من الدول" : "Load more countries"} ({filteredCountries.length - visibleLimit} {isAr ? "دولة متبقية" : "remaining"}) +
                     </button>
                   </div>
                 )}
@@ -395,17 +418,19 @@ export function CountrySelectCombobox({
               <div className="py-10 px-4 text-center space-y-2">
                 <Globe2 className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-xs font-bold text-slate-700">
-                  لم يتم العثور على أي دولة مطابقة لـ &quot;{search}&quot;
+                  {isAr ? "لم يتم العثور على أي دولة مطابقة لـ" : "No countries match"} &quot;{search}&quot;
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  تأكد من كتابة الاسم باللغة العربية أو الإنجليزية أو رمز الدولة بدقة
+                  {isAr
+                    ? "تأكد من كتابة الاسم باللغة العربية أو الإنجليزية أو رمز الدولة بدقة"
+                    : "Please check the spelling in Arabic or English, or verify the country code"}
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="mt-2 text-xs font-bold text-[#207281] hover:underline"
+                  className="mt-2 text-xs font-bold text-[#207281] hover:underline cursor-pointer"
                 >
-                  إعادة تعيين البحث
+                  {isAr ? "إعادة تعيين البحث" : "Reset Search"}
                 </button>
               </div>
             )}

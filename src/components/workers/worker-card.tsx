@@ -67,16 +67,29 @@ export const WorkerCard = React.memo(function WorkerCard({
 
   // Religion formatted
   const religionDisplay =
-    worker.religion === "muslim" ? "مسلم/ة" : "غير مسلم/ة";
+    locale === "en"
+      ? worker.religion === "muslim"
+        ? "Muslim"
+        : "Non-Muslim"
+      : worker.religion === "muslim"
+        ? "مسلم/ة"
+        : "غير مسلم/ة";
 
   // Marital Status formatted
   const maritalDisplay =
-    {
-      single: "عازبة",
-      married: "متزوجة",
-      divorced: "مطلقة",
-      widowed: "أرملة",
-    }[worker.maritalStatus] || "عازبة";
+    locale === "en"
+      ? {
+          single: "Single",
+          married: "Married",
+          divorced: "Divorced",
+          widowed: "Widowed",
+        }[worker.maritalStatus] || "Single"
+      : {
+          single: "عازبة",
+          married: "متزوجة",
+          divorced: "مطلقة",
+          widowed: "أرملة",
+        }[worker.maritalStatus] || "عازبة";
 
   // Absolute CV URL for QR code
   const origin =
@@ -172,8 +185,11 @@ export const WorkerCard = React.memo(function WorkerCard({
       setShowVideoModal(true);
     } else {
       showAlert({
-        title: "فيديو المقابلة",
-        text: `فيديو المقابلة للعاملة "${displayName}" قيد التجهيز والرفع من قبل المكتب الخارجي وسيتاح قريباً.`,
+        title: locale === "en" ? "Interview Video" : "فيديو المقابلة",
+        text:
+          locale === "en"
+            ? `The interview video for "${displayName}" is being prepared and uploaded by the overseas partner and will be available soon.`
+            : `فيديو المقابلة للعاملة "${displayName}" قيد التجهيز والرفع من قبل المكتب الخارجي وسيتاح قريباً.`,
         icon: "info",
         confirmVariant: "teal",
       });
@@ -507,7 +523,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                 type="button"
                 onClick={handlePrevSlide}
                 className="absolute top-1/2 -translate-y-1/2 left-1.5 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center transition-all shadow-md cursor-pointer hover:scale-110 active:scale-95 opacity-0 group-hover/viewport:opacity-100"
-                title="الصورة السابقة"
+                title={locale === "en" ? "Previous Photo" : "الصورة السابقة"}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -516,7 +532,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                 type="button"
                 onClick={handleNextSlide}
                 className="absolute top-1/2 -translate-y-1/2 right-1.5 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white flex items-center justify-center transition-all shadow-md cursor-pointer hover:scale-110 active:scale-95 opacity-0 group-hover/viewport:opacity-100"
-                title="الصورة التالية"
+                title={locale === "en" ? "Next Photo" : "الصورة التالية"}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -555,10 +571,16 @@ export const WorkerCard = React.memo(function WorkerCard({
           >
             <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
             {worker.status === "reserved"
-              ? "محجوزة مؤقتاً"
+              ? locale === "en"
+                ? "Temporarily Reserved"
+                : "محجوزة مؤقتاً"
               : worker.status === "contracted"
-                ? "تم التعاقد"
-                : "متاحة للحجز"}
+                ? locale === "en"
+                  ? "Contracted"
+                  : "تم التعاقد"
+                : locale === "en"
+                  ? "Available for Booking"
+                  : "متاحة للحجز"}
           </span>
         </div>
 
@@ -606,8 +628,12 @@ export const WorkerCard = React.memo(function WorkerCard({
             className="w-11 h-11 sm:w-11.5 sm:h-11.5 rounded-full bg-[#207281] hover:bg-[#185864] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
             title={
               worker.videoUrl
-                ? "مشاهدة فيديو المقابلة والمهارات"
-                : "فيديو المقابلة (قيد الرفع)"
+                ? locale === "en"
+                  ? "Watch Interview & Skills Video"
+                  : "مشاهدة فيديو المقابلة والمهارات"
+                : locale === "en"
+                  ? "Interview Video (Uploading)"
+                  : "فيديو المقابلة (قيد الرفع)"
             }
           >
             <Play className="w-5 h-5 fill-white ms-0.5 group-hover/btn:scale-110 transition-transform" />
@@ -618,7 +644,11 @@ export const WorkerCard = React.memo(function WorkerCard({
             type="button"
             onClick={handleDownloadCv}
             className="w-11 h-11 sm:w-11.5 sm:h-11.5 rounded-full bg-[#207281] hover:bg-[#0a2c3d] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
-            title="تحميل وطباعة السيرة الذاتية الرسمية (PDF)"
+            title={
+              locale === "en"
+                ? "Download & Print Official CV (PDF)"
+                : "تحميل وطباعة السيرة الذاتية الرسمية (PDF)"
+            }
           >
             <Download className="w-5 h-5 group-hover/btn:-translate-y-0.5 transition-transform" />
           </button>
@@ -628,7 +658,11 @@ export const WorkerCard = React.memo(function WorkerCard({
             type="button"
             onClick={() => setShowConsultantModal(true)}
             className="w-11 h-11 sm:w-11.5 sm:h-11.5 rounded-full bg-[#207281] hover:bg-[#25D366] text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer group/btn"
-            title="تواصل مع مستشاري كفاءة حول هذه العاملة (واتساب / اتصال مباشر)"
+            title={
+              locale === "en"
+                ? "Contact Kafaa Advisors Regarding This Worker (WhatsApp / Call)"
+                : "تواصل مع مستشاري كفاءة حول هذه العاملة (واتساب / اتصال مباشر)"
+            }
           >
             <MessageCircle className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
           </button>
@@ -685,7 +719,9 @@ export const WorkerCard = React.memo(function WorkerCard({
               <div className="flex items-center gap-2">
                 <Play className="w-4 h-4 text-[#ffe082] fill-[#ffe082]" />
                 <span className="font-bold text-sm">
-                  فيديو المقابلة والمهارات - {displayName}
+                  {locale === "en"
+                    ? `Interview & Skills Video - ${displayName}`
+                    : `فيديو المقابلة والمهارات - ${displayName}`}
                 </span>
               </div>
               <button
@@ -707,7 +743,11 @@ export const WorkerCard = React.memo(function WorkerCard({
             </div>
 
             <div className="p-3 bg-slate-800 flex items-center justify-between text-xs text-slate-400">
-              <span>كود السيرة: {worker.referenceCode}</span>
+              <span>
+                {locale === "en"
+                  ? `CV Code: ${worker.referenceCode}`
+                  : `كود السيرة: ${worker.referenceCode}`}
+              </span>
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -715,7 +755,11 @@ export const WorkerCard = React.memo(function WorkerCard({
                 className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>حجز العاملة بعد مشاهدة الفيديو</span>
+                <span>
+                  {locale === "en"
+                    ? "Reserve Worker After Video"
+                    : "حجز العاملة بعد مشاهدة الفيديو"}
+                </span>
               </a>
             </div>
           </div>

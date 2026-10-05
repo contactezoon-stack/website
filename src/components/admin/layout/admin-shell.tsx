@@ -6,6 +6,8 @@ import { SessionUser } from "@/lib/auth/roles";
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminHeader } from "./admin-header";
 
+import { useTranslation } from "@/i18n/context";
+
 interface AdminShellProps {
   user: SessionUser;
   children: React.ReactNode;
@@ -13,6 +15,14 @@ interface AdminShellProps {
 
 export function AdminShell({ user, children }: AdminShellProps) {
   const pathname = usePathname();
+  const { locale, setLocale, direction, t } = useTranslation();
+
+  // If external agency and no saved locale cookie, default to en
+  useEffect(() => {
+    if (user.role === "external_agency" && !document.cookie.includes("NEXT_LOCALE=")) {
+      setLocale("en");
+    }
+  }, [user.role, setLocale]);
 
   // لا نعرض الـ Shell المحيط (القائمة الجانبية والهيدر) لصفحة تسجيل الدخول أو غير المصرح
   const isAuthOrStandalone =
@@ -20,28 +30,11 @@ export function AdminShell({ user, children }: AdminShellProps) {
     pathname?.startsWith("/admin/login") ||
     pathname === "/admin/unauthorized";
 
-  // Always initialize with server-safe value matching SSR
-  const [locale, setLocale] = useState<"ar" | "en">(
-    user.role === "external_agency" ? "en" : "ar"
-  );
-
-  // Sync saved language preference after hydration without breaking SSR
-  useEffect(() => {
-    const saved = localStorage.getItem("kafaa_admin_locale");
-    if (saved === "ar" || saved === "en") {
-      setLocale(saved);
-    }
-  }, []);
-
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const direction = locale === "ar" ? "rtl" : "ltr";
-
   const handleToggleLocale = () => {
-    const nextLocale = locale === "ar" ? "en" : "ar";
-    setLocale(nextLocale);
-    localStorage.setItem("kafaa_admin_locale", nextLocale);
+    setLocale(locale === "ar" ? "en" : "ar");
   };
 
   if (isAuthOrStandalone) {

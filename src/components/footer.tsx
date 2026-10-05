@@ -91,7 +91,7 @@ export function Footer() {
               rel="noopener noreferrer"
               aria-label="X (Twitter)"
               className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-slate-900 hover:bg-slate-900 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
-              title="منصة إكس"
+              title={locale === "en" ? "X (Twitter)" : "منصة إكس"}
             >
               <XTwitterIcon className="w-3.5 h-3.5" />
             </a>
@@ -103,7 +103,7 @@ export function Footer() {
               rel="noopener noreferrer"
               aria-label="Instagram"
               className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-pink-500 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
-              title="إنستغرام"
+              title={locale === "en" ? "Instagram" : "إنستغرام"}
             >
               <InstagramIcon className="w-4 h-4" />
             </a>
@@ -115,7 +115,7 @@ export function Footer() {
               rel="noopener noreferrer"
               aria-label="TikTok"
               className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-black hover:bg-black hover:text-cyan-400 flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
-              title="تيك توك"
+              title={locale === "en" ? "TikTok" : "تيك توك"}
             >
               <TikTokIcon className="w-3.5 h-3.5" />
             </a>
@@ -127,7 +127,7 @@ export function Footer() {
               rel="noopener noreferrer"
               aria-label="Snapchat"
               className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-amber-400 hover:bg-[#FFFC00] hover:text-slate-900 flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
-              title="سناب شات"
+              title={locale === "en" ? "Snapchat" : "سناب شات"}
             >
               <SnapchatIcon className="w-4 h-4" />
             </a>
@@ -140,7 +140,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
                 className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-emerald-500 hover:bg-emerald-500 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
-                title="واتساب كفاءة"
+                title={locale === "en" ? "Kafaa WhatsApp" : "واتساب كفاءة"}
               >
                 <WhatsAppIcon className="w-4 h-4" />
               </a>

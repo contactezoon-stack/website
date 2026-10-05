@@ -23,14 +23,15 @@ import { RecruitmentContractItem, updateContractStatusAction } from "@/lib/actio
 import {
   StatusSelectDropdown,
   StatusItemConfig,
-  WAFID_STATUS_CONFIG,
-  TRAINING_STATUS_CONFIG,
-  WEKALA_STATUS_CONFIG,
-  VISA_STAMPING_CONFIG,
-  AIRPORT_OPTIONS,
+  getWafidStatusConfig,
+  getTrainingStatusConfig,
+  getWekalaStatusConfig,
+  getVisaStampingConfig,
+  getAirportOptions,
 } from "./custom-dropdowns";
 import { getContractDuration, generateContractWhatsAppUrl } from "./operations-utils";
 import { InlineClientEditor } from "./inline-client-editor";
+import { useTranslation } from "@/lib/i18n";
 
 interface OperationsSplitViewProps {
   contracts: RecruitmentContractItem[];
@@ -88,24 +89,39 @@ export function OperationsSplitView({
   onMarkAsRead,
   onConfirmArrival,
 }: OperationsSplitViewProps) {
+  const { language, direction } = useTranslation();
+  const isAr = language === "ar";
   const [isEditingClient, setIsEditingClient] = useState(false);
   const activeContract =
     contracts.find((c) => c.id === (selectedDetailId || contracts[0]?.id)) ||
     contracts[0];
 
+  const wafidOptions = getWafidStatusConfig(isAr);
+  const trainingOptions = getTrainingStatusConfig(isAr);
+  const visaStampingOptions = getVisaStampingConfig(isAr);
+  const localizedAirportOptions =
+    airportOptions && airportOptions.length > 0
+      ? airportOptions
+      : getAirportOptions(isAr);
+
   return (
-    <div className="flex flex-col lg:flex-row gap-5 p-5 bg-slate-50/60 min-h-[680px]">
-      {/* 1. Master List (Right) */}
+    <div
+      dir={direction}
+      className="flex flex-col lg:flex-row gap-5 p-5 bg-slate-50/60 min-h-[680px]"
+    >
+      {/* 1. Master List (Right/Left according to dir) */}
       <div className="w-full lg:w-96 shrink-0 space-y-2.5 overflow-y-auto max-h-[750px] pr-1">
         <div className="text-xs font-black text-slate-500 uppercase tracking-wider mb-2 flex items-center justify-between">
-          <span>قائمة المعاملات ({contracts.length}):</span>
+          <span>
+            {isAr ? "قائمة المعاملات" : "Contracts List"} ({contracts.length}):
+          </span>
           <span className="text-[10px] text-slate-400 font-sans font-normal">
-            اختر معاملة لإدارتها
+            {isAr ? "اختر معاملة لإدارتها" : "Select contract to manage"}
           </span>
         </div>
 
         {contracts.map((c) => {
-          const dur = getContractDuration(c.contractDate);
+          const dur = getContractDuration(c.contractDate, isAr);
           const isSelected = (selectedDetailId || contracts[0]?.id) === c.id;
           const isUnread = Boolean(unreadContractIds?.has(c.id));
 
@@ -136,8 +152,12 @@ export function OperationsSplitView({
                     className="relative flex h-3.5 w-3.5 shrink-0 items-center justify-center cursor-pointer group"
                     title={
                       isUnread
-                        ? "إجراء جديد غير مقروء - اضغط للتحويل إلى مقروء (أخضر)"
-                        : "تم الاطلاع والمراجعة (مقروء)"
+                        ? isAr
+                          ? "إجراء جديد غير مقروء - اضغط للتحويل إلى مقروء (أخضر)"
+                          : "New unread action - click to mark as read (green)"
+                        : isAr
+                          ? "تم الاطلاع والمراجعة (مقروء)"
+                          : "Reviewed and up to date (read)"
                     }
                   >
                     {isUnread ? (
@@ -160,12 +180,16 @@ export function OperationsSplitView({
                 <div className="flex items-center gap-1.5 shrink-0">
                   {isUnread && (
                     <span className="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[9px] font-bold border border-rose-200 animate-pulse">
-                      إجراء جديد
+                      {isAr ? "إجراء جديد" : "New Action"}
                     </span>
                   )}
 
                   <span
-                    title={`مهلة مساند (90 يوم): ${dur.label} (${dur.subLabel})`}
+                    title={
+                      isAr
+                        ? `مهلة مساند (90 يوم): ${dur.label} (${dur.subLabel})`
+                        : `Musaned SLA (90 days): ${dur.label} (${dur.subLabel})`
+                    }
                     className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold border flex items-center gap-1 ${
                       dur.level === "green"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -184,7 +208,11 @@ export function OperationsSplitView({
                 <div className="relative w-8 h-10 rounded-lg overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
                   <Image
                     src={c.worker.personalPhotoUrl}
-                    alt={c.worker.fullNameAr || c.worker.fullNameEn}
+                    alt={
+                      isAr
+                        ? c.worker.fullNameAr || c.worker.fullNameEn
+                        : c.worker.fullNameEn || c.worker.fullNameAr || ""
+                    }
                     fill
                     className="object-cover"
                     unoptimized
@@ -192,18 +220,26 @@ export function OperationsSplitView({
                 </div>
                 <div className="min-w-0 flex-1 text-xs">
                   <div className="font-bold text-slate-800 text-[11px] truncate">
-                    {c.worker.fullNameAr || c.worker.fullNameEn}
+                    {isAr
+                      ? c.worker.fullNameAr || c.worker.fullNameEn
+                      : c.worker.fullNameEn || c.worker.fullNameAr}
                   </div>
                   <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                    تأشيرة: #{c.visaNumber}
+                    {isAr ? "تأشيرة" : "Visa"}: #{c.visaNumber}
                   </div>
                   <div className="text-[10px] text-slate-500 font-medium truncate mt-0.5 flex items-center gap-1">
                     <Building2 className="w-2.5 h-2.5 text-[#207281] shrink-0" />
-                    <span className="truncate">{c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي"}</span>
-                    <span>({c.agency?.country || c.worker.nationalityAr || c.worker.nationality})</span>
+                    <span className="truncate">
+                      {isAr
+                        ? c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي"
+                        : c.agency?.nameEn || c.agency?.nameAr || "Foreign Agency"}
+                    </span>
+                    <span>
+                      ({c.agency?.country || (isAr ? c.worker.nationalityAr : c.worker.nationality) || c.worker.nationality})
+                    </span>
                   </div>
                 </div>
-                <div className="text-left shrink-0">
+                <div className="shrink-0">
                   <span
                     className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
                       c.visaStampingStatus === "visa_stamped"
@@ -214,10 +250,16 @@ export function OperationsSplitView({
                     }`}
                   >
                     {c.visaStampingStatus === "visa_stamped"
-                      ? "مختومة"
+                      ? isAr
+                        ? "مختومة"
+                        : "Stamped"
                       : c.wekalaStatus === "need_wekala"
-                        ? "تطلب وكالة"
-                        : "قيد الإجراء"}
+                        ? isAr
+                          ? "تطلب وكالة"
+                          : "Needs Wekala"
+                        : isAr
+                          ? "قيد الإجراء"
+                          : "In Progress"}
                   </span>
                 </div>
               </div>
@@ -226,18 +268,24 @@ export function OperationsSplitView({
         })}
       </div>
 
-      {/* 2. Interactive Detailed Workspace (Left) */}
+      {/* 2. Interactive Detailed Workspace */}
       {!activeContract ? (
         <div className="flex-1 bg-white rounded-3xl border border-slate-200 shadow-sm p-12 text-center text-slate-400 flex flex-col items-center justify-center min-h-[400px]">
           <FileText className="w-12 h-12 mx-auto mb-2 text-slate-300" />
-          <div className="text-sm font-bold text-slate-700">لا توجد معاملة مختارة</div>
-          <p className="text-xs text-slate-400 mt-1">يرجى اختيار معاملة من القائمة الجانبية.</p>
+          <div className="text-sm font-bold text-slate-700">
+            {isAr ? "لا توجد معاملة مختارة" : "No Contract Selected"}
+          </div>
+          <p className="text-xs text-slate-400 mt-1">
+            {isAr
+              ? "يرجى اختيار معاملة من القائمة الجانبية."
+              : "Please select a contract from the side list."}
+          </p>
         </div>
       ) : (
         <div className="flex-1 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-6">
           {/* Header */}
           {(() => {
-            const dur = getContractDuration(activeContract.contractDate);
+            const dur = getContractDuration(activeContract.contractDate, isAr);
             const whatsappUrl = generateContractWhatsAppUrl(activeContract);
 
             return (
@@ -246,17 +294,19 @@ export function OperationsSplitView({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-md bg-[#207281] text-white font-mono font-bold text-xs">
-                        معاملة #{activeContract.serialNumber}
+                        {isAr ? "معاملة" : "Contract"} #{activeContract.serialNumber}
                       </span>
                       <span className="text-xs text-slate-400">
-                        تاريخ العقد: {activeContract.contractDate}
+                        {isAr ? "تاريخ العقد" : "Contract Date"}: {activeContract.contractDate}
                       </span>
                     </div>
                     <h2 className="text-xl font-black text-slate-900 mt-1.5 flex items-center gap-2">
-                      <span>العميل: {activeContract.client.fullName}</span>
+                      <span>
+                        {isAr ? "العميل" : "Client"}: {activeContract.client.fullName}
+                      </span>
                     </h2>
                     <p className="text-xs text-slate-500 font-mono mt-0.5">
-                      رقم التأشيرة: {activeContract.visaNumber} • المسؤول:{" "}
+                      {isAr ? "رقم التأشيرة" : "Visa No"}: {activeContract.visaNumber} • {isAr ? "المسؤول" : "Assigned"}:{" "}
                       {activeContract.assignedEmployee?.name || "—"}
                     </p>
                   </div>
@@ -290,14 +340,13 @@ export function OperationsSplitView({
                       </span>
                     )}
                     <span className="text-[10px] text-slate-400 font-medium">
-                      المهلة المعتمدة بمساند: 90 يوماً
+                      {isAr ? "المهلة المعتمدة بمساند: 90 يوماً" : "Musaned SLA: 90 Days"}
                     </span>
                   </div>
                 </div>
 
                 {/* 2-Columns: Client vs Worker Overview */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Client Info Panel */}
                   {/* Client Info Panel */}
                   {isEditingClient && onUpdateClientDetails ? (
                     <div className="md:col-span-2">
@@ -312,17 +361,17 @@ export function OperationsSplitView({
                       <div className="font-bold text-slate-900 text-xs flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <User className="w-4 h-4 text-[#207281]" />
-                          <span>بيانات العميل (تلقائي من الحجز):</span>
+                          <span>{isAr ? "بيانات العميل (تلقائي من الحجز):" : "Client Details (Auto):"}</span>
                         </div>
                         {activeContract.client.fullName !== "بانتظار تسجيل بيانات العميل" && (
                           <button
                             type="button"
                             onClick={() => setIsEditingClient(true)}
                             className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                            title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
+                            title={isAr ? "تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل" : "Edit client & visa details directly"}
                           >
                             <UserCog className="w-2.5 h-2.5" />
-                            <span>تغيير بيانات العميل</span>
+                            <span>{isAr ? "تغيير بيانات العميل" : "Edit Client"}</span>
                           </button>
                         )}
                       </div>
@@ -330,10 +379,12 @@ export function OperationsSplitView({
                         <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2">
                           <div className="font-bold text-xs text-amber-900 flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                            <span>بانتظار تسجيل بيانات العميل والتأشيرة</span>
+                            <span>{isAr ? "بانتظار تسجيل بيانات العميل والتأشيرة" : "Awaiting Client & Visa Details"}</span>
                           </div>
                           <p className="text-[11px] text-amber-800 leading-tight">
-                            استقدام بالاسم: يرجى تسجيل بيانات الكفيل الجديد ورقم التأشيرة لاعتماد المعاملة.
+                            {isAr
+                              ? "استقدام بالاسم: يرجى تسجيل بيانات الكفيل الجديد ورقم التأشيرة لاعتماد المعاملة."
+                              : "Named recruitment: Please register sponsor details and visa number to approve contract."}
                           </p>
                           <button
                             type="button"
@@ -341,14 +392,14 @@ export function OperationsSplitView({
                             className="w-full px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                           >
                             <UserCog className="w-3.5 h-3.5" />
-                            <span>تعبئة بيانات العميل والتأشيرة الآن</span>
+                            <span>{isAr ? "تعبئة بيانات العميل والتأشيرة الآن" : "Fill Client & Visa Details Now"}</span>
                           </button>
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div>
                             <span className="text-[10px] text-slate-400 block">
-                              الهوية الوطنية:
+                              {isAr ? "الهوية الوطنية:" : "National ID:"}
                             </span>
                             <span className="font-mono font-bold text-slate-800">
                               {activeContract.client.nationalId}
@@ -356,7 +407,7 @@ export function OperationsSplitView({
                           </div>
                           <div>
                             <span className="text-[10px] text-slate-400 block">
-                              الميلاد بالهجري:
+                              {isAr ? "الميلاد بالهجري:" : "Hijri Birth Date:"}
                             </span>
                             <span className="font-mono font-bold text-slate-800">
                               {activeContract.client.hijriBirthDate || "—"}
@@ -364,7 +415,7 @@ export function OperationsSplitView({
                           </div>
                           <div>
                             <span className="text-[10px] text-slate-400 block">
-                              الجوال الأساسي (إلزامي):
+                              {isAr ? "الجوال الأساسي (إلزامي):" : "Primary Phone (Req):"}
                             </span>
                             <span className="font-mono font-bold text-emerald-700">
                               {activeContract.client.primaryPhone}
@@ -372,7 +423,7 @@ export function OperationsSplitView({
                           </div>
                           <div>
                             <span className="text-[10px] text-slate-400 block">
-                              جوال إضافي (اختياري):
+                              {isAr ? "جوال إضافي (اختياري):" : "Secondary Phone:"}
                             </span>
                             <span className="font-mono text-slate-700">
                               {activeContract.client.secondaryPhone || "—"}
@@ -380,7 +431,7 @@ export function OperationsSplitView({
                           </div>
                           <div className="col-span-2 pt-1 border-t border-slate-200/60 flex items-center justify-between">
                             <span className="text-[10px] text-slate-400">
-                              مدينة وجهة الوصول:
+                              {isAr ? "مدينة وجهة الوصول:" : "Arrival Destination City:"}
                             </span>
                             <span className="font-bold text-[#207281]">
                               {activeContract.arrivalCity || "—"}
@@ -395,7 +446,7 @@ export function OperationsSplitView({
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                     <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
                       <Building2 className="w-4 h-4 text-[#207281]" />
-                      <span>بيانات العاملة والمكتب الخارجي:</span>
+                      <span>{isAr ? "بيانات العاملة والمكتب الخارجي:" : "Worker & Agency Details:"}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <a
@@ -406,11 +457,15 @@ export function OperationsSplitView({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="relative w-14 h-16 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs group cursor-pointer block"
-                        title="معاينة السيرة الذاتية (CV)"
+                        title={isAr ? "معاينة السيرة الذاتية (CV)" : "Preview CV"}
                       >
                         <Image
                           src={activeContract.worker.personalPhotoUrl}
-                          alt={activeContract.worker.fullNameEn}
+                          alt={
+                            isAr
+                              ? activeContract.worker.fullNameAr || activeContract.worker.fullNameEn
+                              : activeContract.worker.fullNameEn || activeContract.worker.fullNameAr || ""
+                          }
                           fill
                           className="object-cover group-hover:scale-105 transition-transform"
                           unoptimized
@@ -419,22 +474,28 @@ export function OperationsSplitView({
                       <div className="min-w-0 flex-1 text-xs">
                         <div
                           className="font-black text-slate-900 text-sm truncate"
-                          title={activeContract.worker.fullNameEn}
+                          title={
+                            isAr
+                              ? activeContract.worker.fullNameAr || activeContract.worker.fullNameEn
+                              : activeContract.worker.fullNameEn || activeContract.worker.fullNameAr
+                          }
                         >
-                          {activeContract.worker.fullNameEn}
+                          {isAr
+                            ? activeContract.worker.fullNameAr || activeContract.worker.fullNameEn
+                            : activeContract.worker.fullNameEn || activeContract.worker.fullNameAr}
                         </div>
                         <div className="text-[11px] text-slate-600 font-mono font-bold mt-1">
-                          جواز: {activeContract.worker.passportNumber}
+                          {isAr ? "جواز" : "Passport"}: {activeContract.worker.passportNumber}
                         </div>
                         <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => onReassignWorker?.(activeContract)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
-                            title="تغيير العاملة واختيار بديلة للعقد في حال رغب العميل بعاملة أخرى"
+                            title={isAr ? "تغيير العاملة واختيار بديلة للعقد في حال رغب العميل بعاملة أخرى" : "Reassign worker for this contract"}
                           >
                             <UserCheck className="w-3 h-3 text-amber-700" />
-                            <span>تغيير العاملة</span>
+                            <span>{isAr ? "تغيير العاملة" : "Change Worker"}</span>
                           </button>
                           <button
                             type="button"
@@ -448,10 +509,10 @@ export function OperationsSplitView({
                               })
                             }
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
-                            title="تعديل اسم العاملة ورقم الجواز في السيرة الذاتية (CV)"
+                            title={isAr ? "تعديل اسم العاملة ورقم الجواز في السيرة الذاتية (CV)" : "Edit worker CV details"}
                           >
                             <Edit3 className="w-3 h-3 text-slate-600" />
-                            <span>تعديل بيانات العاملة</span>
+                            <span>{isAr ? "تعديل بيانات العاملة" : "Edit Worker Data"}</span>
                           </button>
                         </div>
                         <div className="mt-2 flex items-center gap-2">
@@ -465,13 +526,13 @@ export function OperationsSplitView({
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#207281] text-white font-bold text-[10px] shadow-xs"
                           >
                             <FileText className="w-3 h-3" />
-                            <span>فتح السيرة الذاتية (CV)</span>
+                            <span>{isAr ? "فتح السيرة الذاتية (CV)" : "Open CV"}</span>
                             <ExternalLink className="w-2.5 h-2.5" />
                           </a>
                           <span className="text-[10px] text-slate-500">
                             {activeContract.agency
-                              ? `${activeContract.agency.nameAr} (${activeContract.agency.country})`
-                              : (activeContract.worker.nationalityAr || "غير محدد")}
+                              ? `${isAr ? activeContract.agency.nameAr : activeContract.agency.nameEn || activeContract.agency.nameAr} (${activeContract.agency.country})`
+                              : (isAr ? activeContract.worker.nationalityAr : activeContract.worker.nationality) || "—"}
                           </span>
                         </div>
                       </div>
@@ -485,13 +546,15 @@ export function OperationsSplitView({
                     <span className="flex items-center gap-1.5 text-[#207281]">
                       <Sparkles className="w-4 h-4" />
                       <span>
-                        مسار مساند والعمليات (تعديل مباشر وفوري بدون مودل):
+                        {isAr
+                          ? "مسار مساند والعمليات (تعديل مباشر وفوري بدون مودل):"
+                          : "Musaned & Operations Pipeline (Direct inline editing):"}
                       </span>
                     </span>
                     {inlineSavingId === activeContract.id && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-bold animate-pulse">
                         <Check className="w-3 h-3" />
-                        <span>تم الحفظ في قاعدة البيانات</span>
+                        <span>{isAr ? "تم الحفظ في قاعدة البيانات" : "Saved to Database"}</span>
                       </span>
                     )}
                   </div>
@@ -500,7 +563,7 @@ export function OperationsSplitView({
                     {/* Musaned Contract Number */}
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        رقم عقد مساند:
+                        {isAr ? "رقم عقد مساند:" : "Musaned Contract No:"}
                       </label>
                       <input
                         key={`split-musaned-${activeContract.id}-${activeContract.musanedContractNumber || ""}`}
@@ -508,7 +571,7 @@ export function OperationsSplitView({
                         defaultValue={
                           activeContract.musanedContractNumber || ""
                         }
-                        placeholder="مثال: 1094820"
+                        placeholder={isAr ? "مثال: 1094820" : "e.g. 1094820"}
                         onBlur={(e) => {
                           const val = e.target.value.trim();
                           if (
@@ -527,13 +590,13 @@ export function OperationsSplitView({
                     {/* Intermediary Contract Number */}
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        رقم عقد التوسط:
+                        {isAr ? "رقم عقد التوسط:" : "Intermediary Contract No:"}
                       </label>
                       <input
                         key={`split-interm-${activeContract.id}-${activeContract.intermediaryNumber || ""}`}
                         type="text"
                         defaultValue={activeContract.intermediaryNumber || ""}
-                        placeholder="مثال: INT-9481"
+                        placeholder={isAr ? "مثال: INT-9481" : "e.g. INT-9481"}
                         onBlur={(e) => {
                           const val = e.target.value.trim();
                           if (
@@ -551,11 +614,11 @@ export function OperationsSplitView({
                     {/* Wafid Medical */}
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        الفحص الطبي (وافد):
+                        {isAr ? "الفحص الطبي (وافد):" : "Medical Check (Wafid):"}
                       </label>
                       <StatusSelectDropdown
                         value={activeContract.medicalStatus}
-                        options={WAFID_STATUS_CONFIG}
+                        options={wafidOptions}
                         onChange={(val) =>
                           onInlineUpdate(activeContract.id, {
                             medicalStatus: val as any,
@@ -570,11 +633,11 @@ export function OperationsSplitView({
                     {/* Training */}
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        التدريب والتأهيل:
+                        {isAr ? "التدريب والتأهيل:" : "Training & Qualification:"}
                       </label>
                       <StatusSelectDropdown
                         value={activeContract.trainingStatusName || ""}
-                        options={TRAINING_STATUS_CONFIG}
+                        options={trainingOptions}
                         onChange={(val) =>
                           onInlineUpdate(activeContract.id, {
                             trainingStatusName: val,
@@ -589,7 +652,7 @@ export function OperationsSplitView({
                     {/* Wekala */}
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        الوكالة ورقم التفويض:
+                        {isAr ? "الوكالة ورقم التفويض:" : "Wekala & Authorization No:"}
                       </label>
                       <div className="flex gap-1.5 items-center">
                         {activeContract.wekalaStatus === "need_wekala" ? (
@@ -601,7 +664,7 @@ export function OperationsSplitView({
                               })
                             }
                             className="w-1/2 py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition-all active:scale-95 animate-pulse hover:animate-none cursor-pointer flex items-center justify-center gap-1.5"
-                            title="المكتب يطلب وكالة - انقر للاعتماد (Wekala Done)"
+                            title={isAr ? "المكتب يطلب وكالة - انقر للاعتماد (Wekala Done)" : "Agency requested wekala - click to confirm"}
                           >
                             <Check className="w-4 h-4" />
                             <span>Wekala Done ✓</span>
@@ -610,7 +673,7 @@ export function OperationsSplitView({
                           <div className="w-1/2 inline-flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold shadow-2xs">
                             <span className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                              <span>تمت الوكالة ✓</span>
+                              <span>{isAr ? "تمت الوكالة ✓" : "Wekala Done ✓"}</span>
                             </span>
                             <button
                               type="button"
@@ -620,14 +683,16 @@ export function OperationsSplitView({
                                 })
                               }
                               className="text-slate-400 hover:text-rose-500 text-xs cursor-pointer"
-                              title="تراجع"
+                              title={isAr ? "تراجع" : "Undo"}
                             >
                               ✕
                             </button>
                           </div>
                         ) : (
                           <div className="w-1/2 flex items-center justify-between px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
-                            <span className="text-xs text-slate-400 font-medium">لم تُطلب</span>
+                            <span className="text-xs text-slate-400 font-medium">
+                              {isAr ? "لم تُطلب" : "Not Requested"}
+                            </span>
                             <button
                               type="button"
                               onClick={() =>
@@ -645,7 +710,7 @@ export function OperationsSplitView({
                           key={`split-wekala-${activeContract.id}-${activeContract.wekalaNumber || ""}`}
                           type="text"
                           defaultValue={activeContract.wekalaNumber || ""}
-                          placeholder="رقم الوكالة..."
+                          placeholder={isAr ? "رقم الوكالة..." : "Wekala No..."}
                           onBlur={(e) => {
                             const val = e.target.value.trim();
                             if (val !== (activeContract.wekalaNumber || "")) {
@@ -662,11 +727,11 @@ export function OperationsSplitView({
                     {/* Visa Stamping */}
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">
-                        ختم التأشيرة بالسفارة:
+                        {isAr ? "ختم التأشيرة بالسفارة:" : "Visa Stamping at Embassy:"}
                       </label>
                       <StatusSelectDropdown
                         value={activeContract.visaStampingStatus}
-                        options={VISA_STAMPING_CONFIG}
+                        options={visaStampingOptions}
                         onChange={(val) =>
                           onInlineUpdate(activeContract.id, {
                             visaStampingStatus: val as any,
@@ -683,12 +748,12 @@ export function OperationsSplitView({
                   <div className="pt-3 border-t border-[#207281]/15 space-y-2">
                     <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                       <Plane className="w-3.5 h-3.5 text-[#207281]" />
-                      <span>لوجستيات ومواعيد تذاكر الطيران:</span>
+                      <span>{isAr ? "لوجستيات ومواعيد تذاكر الطيران:" : "Flight & Travel Logistics:"}</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                       <div>
                         <label className="text-[10px] text-slate-500 font-bold block mb-1">
-                          تاريخ السفر:
+                          {isAr ? "تاريخ السفر:" : "Travel Date:"}
                         </label>
                         <input
                           key={`sp-trav-${activeContract.id}-${activeContract.travelDate || ""}`}
@@ -704,7 +769,7 @@ export function OperationsSplitView({
                       </div>
                       <div>
                         <label className="text-[10px] text-slate-500 font-bold block mb-1">
-                          تاريخ الوصول:
+                          {isAr ? "تاريخ الوصول:" : "Arrival Date:"}
                         </label>
                         <input
                           key={`sp-arrd-${activeContract.id}-${activeContract.arrivalDate || ""}`}
@@ -720,7 +785,7 @@ export function OperationsSplitView({
                       </div>
                       <div>
                         <label className="text-[10px] text-slate-500 font-bold block mb-1">
-                          ساعة الوصول:
+                          {isAr ? "ساعة الوصول:" : "Arrival Time:"}
                         </label>
                         <input
                           key={`sp-arrt-${activeContract.id}-${activeContract.arrivalTime || ""}`}
@@ -736,11 +801,11 @@ export function OperationsSplitView({
                       </div>
                       <div>
                         <label className="text-[10px] text-slate-500 font-bold block mb-1">
-                          مطار الوصول:
+                          {isAr ? "مطار الوصول:" : "Arrival Airport:"}
                         </label>
                         <StatusSelectDropdown
                           value={activeContract.arrivalAirport || ""}
-                          options={airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS}
+                          options={localizedAirportOptions}
                           onChange={(val) =>
                             onInlineUpdate(activeContract.id, {
                               arrivalAirport: val,
@@ -763,10 +828,10 @@ export function OperationsSplitView({
                       type="button"
                       onClick={() => onConfirmArrival?.(activeContract)}
                       className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-                      title="تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين"
+                      title={isAr ? "تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين" : "Confirm worker arrival and move to archive"}
                     >
                       <PlaneLanding className="w-4 h-4" />
-                      <span>تم وصول العاملة (أرشفة)</span>
+                      <span>{isAr ? "تم وصول العاملة (أرشفة)" : "Worker Arrived (Archive)"}</span>
                     </button>
 
                     <a
@@ -776,7 +841,7 @@ export function OperationsSplitView({
                       className="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center gap-1.5 border border-emerald-200 transition-all"
                     >
                       <MessageSquare className="w-4 h-4" />
-                      <span>واتساب للعميل</span>
+                      <span>{isAr ? "واتساب للعميل" : "WhatsApp Client"}</span>
                     </a>
                   </div>
 
@@ -787,7 +852,7 @@ export function OperationsSplitView({
                       className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Edit3 className="w-4 h-4 text-[#207281]" />
-                      <span>النافذة الشاملة</span>
+                      <span>{isAr ? "النافذة الشاملة" : "Comprehensive Window"}</span>
                     </button>
 
                     {currentUserRole === "admin" && (
@@ -797,7 +862,7 @@ export function OperationsSplitView({
                         className="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
-                        <span>حذف العقد</span>
+                        <span>{isAr ? "حذف العقد" : "Delete Contract"}</span>
                       </button>
                     )}
                   </div>

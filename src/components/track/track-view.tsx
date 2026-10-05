@@ -228,7 +228,9 @@ export function TrackView() {
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full md:w-auto">
                       <a
                         href={`https://api.whatsapp.com/send?phone=${selectedOrder.advisorWhatsapp}&text=${encodeURIComponent(
-                          `السلام عليكم، بخصوص موعد استقبال العاملة [${selectedOrder.workerNameAr}] في [${selectedOrder.arrivalAirportAr}] بتاريخ [${selectedOrder.estimatedArrivalDate}]، أود التنسيق مع فريق الاستقبال.`,
+                          locale === "en"
+                            ? `Hello, regarding the arrival and airport reception of worker [${selectedOrder.workerNameEn || selectedOrder.workerNameAr}] at [${selectedOrder.arrivalAirportEn || selectedOrder.arrivalAirportAr}] on [${selectedOrder.estimatedArrivalDate}], I would like to coordinate with the reception team.`
+                            : `السلام عليكم، بخصوص موعد استقبال العاملة [${selectedOrder.workerNameAr}] في [${selectedOrder.arrivalAirportAr}] بتاريخ [${selectedOrder.estimatedArrivalDate}]، أود التنسيق مع فريق الاستقبال.`,
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -582,7 +584,9 @@ export function TrackView() {
                     <div className="flex items-center gap-2 shrink-0">
                       <a
                         href={`https://api.whatsapp.com/send?phone=${selectedOrder.advisorWhatsapp}&text=${encodeURIComponent(
-                          `السلام عليكم ${selectedOrder.advisorNameAr}، أود الاستفسار عن حالة طلبي بعقد مساند رقم [${selectedOrder.musanedContractNumber}].`,
+                          locale === "en"
+                            ? `Hello ${selectedOrder.advisorNameEn || selectedOrder.advisorNameAr}, I would like to inquire about my recruitment application status under Musaned contract [${selectedOrder.musanedContractNumber}].`
+                            : `السلام عليكم ${selectedOrder.advisorNameAr}، أود الاستفسار عن حالة طلبي بعقد مساند رقم [${selectedOrder.musanedContractNumber}].`,
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"

@@ -152,10 +152,42 @@ export function ConsultantsModal({
           {/* Advisors Grid: dynamic cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-2">
             {repsList.map((rep: CustomerRep) => {
-              const displayName = isAr ? rep.name : rep.nameEn;
-              const workerName = worker.fullNameAr || worker.fullNameEn;
-              const waMessage = `السلام عليكم ${displayName}، أود الاستفسار بخصوص العاملة (${workerName}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}). هل السيرة متاحة حالياً لتجهيز عقد مساند؟`;
+              const transliteratedRepName = (name: string, nameEn?: string) => {
+                if (isAr) return name;
+                if (nameEn && !/[\u0600-\u06FF]/.test(nameEn)) return nameEn;
+                const knownNames: Record<string, string> = {
+                  "أحمد علي": "Ahmed Ali",
+                  "أ. محمد": "Mr. Mohammed",
+                  "أ. علا": "Ms. Ola",
+                  "أ. خديجة": "Ms. Khadijah",
+                  "أ. خالد": "Mr. Khaled",
+                  "أ. عويض": "Mr. Owaid",
+                  "أ. عبدالله": "Mr. Abdullah",
+                  "محمد": "Mohammed",
+                  "علي": "Ali",
+                  "خالد": "Khaled",
+                  "سارة": "Sarah",
+                };
+                return knownNames[name.trim()] || (nameEn || name);
+              };
+
+              const displayName = transliteratedRepName(rep.name, rep.nameEn);
+              const workerName = isAr
+                ? worker.fullNameAr || worker.fullNameEn
+                : worker.fullNameEn || worker.fullNameAr;
+              const waMessage = isAr
+                ? `السلام عليكم ${displayName}، أود الاستفسار بخصوص العاملة (${workerName}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}). هل السيرة متاحة حالياً لتجهيز عقد مساند؟`
+                : `Hello ${displayName}, I would like to inquire about worker (${workerName}) with code [${worker.referenceCode}] from (${worker.nationalityEn}). Is this CV currently available on Musaned?`;
               const waUrl = `https://api.whatsapp.com/send?phone=${rep.whatsapp}&text=${encodeURIComponent(waMessage)}`;
+
+              const roleTitle = !isAr
+                ? !rep.role ||
+                  rep.role === "خدمة العملاء والمبيعات" ||
+                  rep.role === "خدمة العملاء" ||
+                  /[\u0600-\u06FF]/.test(rep.role)
+                  ? "Customer Care & Sales"
+                  : rep.role
+                : rep.role || "خدمة العملاء والمبيعات";
 
               return (
                 <div
@@ -183,7 +215,7 @@ export function ConsultantsModal({
 
                   {/* Role Title */}
                   <span className="text-[11px] font-bold text-[#207281] bg-[#f0f8f9] px-2.5 py-0.5 rounded-full border border-[#207281]/15 mt-1 mb-2">
-                    {rep.role}
+                    {roleTitle}
                   </span>
 
                   {/* Direct Phone Number */}

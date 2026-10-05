@@ -235,7 +235,11 @@ export function HomeJourneyHub() {
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
               <a
-                href="https://api.whatsapp.com/send?phone=966532986666&text=السلام%20عليكم%20لدي%20استفسار%20بخصوص%20الاستقدام"
+                href={`https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
+                  locale === "en"
+                    ? "Hello Kafaa Recruitment, I have an inquiry regarding recruitment services."
+                    : "السلام عليكم، لدي استفسار بخصوص الاستقدام"
+                )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-black rounded-xl shadow-xs transition-transform hover:scale-105 flex items-center gap-2"

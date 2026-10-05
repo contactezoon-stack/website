@@ -21,6 +21,7 @@ import {
   Check,
   Power,
   RefreshCw,
+  ChevronRight,
 } from "lucide-react";
 import type { AirportItem, AirportsStats } from "@/types/airport";
 import { AirportsStatsCards } from "./airports-stats-cards";
@@ -28,6 +29,7 @@ import { AddAirportModal } from "./add-airport-modal";
 import { EditAirportModal } from "./edit-airport-modal";
 import { DeleteAirportModal } from "./delete-airport-modal";
 import { toggleAirportStatusAction, seedAllSaudiAirportsAction } from "@/lib/actions/airports";
+import { useTranslation } from "@/i18n/context";
 
 interface AirportsDirectoryViewProps {
   initialAirports: AirportItem[];
@@ -40,6 +42,9 @@ export function AirportsDirectoryView({
   initialStats,
   currentUserRole,
 }: AirportsDirectoryViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [airportsList, setAirportsList] = useState<AirportItem[]>(initialAirports);
   const [stats, setStats] = useState<AirportsStats>(initialStats);
 
@@ -60,7 +65,9 @@ export function AirportsDirectoryView({
   const handleSyncAllAirports = async () => {
     if (
       !window.confirm(
-        "هل ترغب في استيراد وتحديث كافة مطارات المملكة العربية السعودية الـ 28 مطاراً؟ سيتم تحديث وتثبيت كافة المطارات الرسمية."
+        isAr
+          ? "هل ترغب في استيراد وتحديث كافة مطارات المملكة العربية السعودية الـ 28 مطاراً؟ سيتم تحديث وتثبيت كافة المطارات الرسمية."
+          : "Do you want to import and sync all 28 official Saudi airports in the system?"
       )
     ) {
       return;
@@ -71,10 +78,10 @@ export function AirportsDirectoryView({
       if (res.success) {
         window.location.reload();
       } else {
-        alert(res.error || "فشل استيراد المطارات");
+        alert(res.error || (isAr ? "فشل استيراد المطارات" : "Failed to import airports"));
       }
     } catch {
-      alert("حدث خطأ أثناء استيراد المطارات");
+      alert(isAr ? "حدث خطأ أثناء استيراد المطارات" : "An error occurred while importing airports");
     } finally {
       setIsSyncing(false);
     }
@@ -188,7 +195,7 @@ export function AirportsDirectoryView({
   }, [airportsList, selectedStatus, selectedType, searchQuery]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6" dir="rtl">
+    <div className="w-full max-w-7xl mx-auto space-y-6" dir={direction}>
       {/* Top Banner / Breadcrumb & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e2dfda] dark:border-[#283438]">
         <div>
@@ -197,18 +204,22 @@ export function AirportsDirectoryView({
               href="/admin"
               className="hover:text-[#248895] transition-colors"
             >
-              لوحة التحكم
+              {isAr ? "لوحة التحكم" : "Dashboard"}
             </Link>
-            <span>/</span>
-            <span>العمليات والشركاء</span>
-            <span>/</span>
-            <span className="text-[#248895] font-bold">المطارات ومحطات الوصول</span>
+            <ChevronRight className={`w-3 h-3 text-slate-400 ${isAr ? "rotate-180" : ""}`} />
+            <span>{isAr ? "العمليات والشركاء" : "Operations & Partners"}</span>
+            <ChevronRight className={`w-3 h-3 text-slate-400 ${isAr ? "rotate-180" : ""}`} />
+            <span className="text-[#248895] font-bold">
+              {isAr ? "المطارات ومحطات الوصول" : "Airports & Arrival Hubs"}
+            </span>
           </div>
           <h1 className="text-2xl font-bold text-[#111618] dark:text-white tracking-tight">
-            دليل وإدارة مطارات الاستقبال المعتمدة
+            {isAr ? "دليل وإدارة مطارات الاستقبال المعتمدة" : "Accredited Arrival Airports Directory"}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            إدارة وتخصيص مطارات وصول العمالة وتحديثها ديناميكياً في مسار عمليات مساند وتتبع الرحلات
+            {isAr
+              ? "إدارة وتخصيص مطارات وصول العمالة وتحديثها ديناميكياً في مسار عمليات مساند وتتبع الرحلات"
+              : "Manage and configure worker arrival airports dynamically linked across Musaned operations & flight tracking"}
           </p>
         </div>
 
@@ -219,14 +230,22 @@ export function AirportsDirectoryView({
               onClick={handleSyncAllAirports}
               disabled={isSyncing}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#182023] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#202b2f] transition-colors cursor-pointer"
-              title="تحديث واستيراد كافة مطارات المملكة الـ 28"
+              title={isAr ? "تحديث واستيراد كافة مطارات المملكة الـ 28" : "Sync all 28 Saudi airports"}
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 text-[#248895] ${
                   isSyncing ? "animate-spin" : ""
                 }`}
               />
-              <span>{isSyncing ? "جاري التحديث..." : "مزامنة مطارات المملكة (28)"}</span>
+              <span>
+                {isSyncing
+                  ? isAr
+                    ? "جاري التحديث..."
+                    : "Syncing..."
+                  : isAr
+                  ? "مزامنة مطارات المملكة (28)"
+                  : "Sync Saudi Airports (28)"}
+              </span>
             </button>
           )}
 
@@ -235,7 +254,7 @@ export function AirportsDirectoryView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#182023] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#202b2f] transition-colors"
           >
             <FileText className="w-4 h-4 text-[#248895]" />
-            <span>مسار عمليات مساند</span>
+            <span>{isAr ? "مسار عمليات مساند" : "Musaned Operations"}</span>
           </Link>
 
           <button
@@ -244,7 +263,7 @@ export function AirportsDirectoryView({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#248895] hover:bg-[#1b6b77] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>إضافة مطار جديد</span>
+            <span>{isAr ? "إضافة مطار جديد" : "Add New Airport"}</span>
           </button>
         </div>
       </div>
@@ -256,20 +275,24 @@ export function AirportsDirectoryView({
       <div className="p-4 bg-white dark:bg-[#182023] rounded-2xl border border-[#e2dfda] dark:border-[#283438] flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search className="w-4 h-4 absolute rtl:right-3.5 ltr:left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="بحث بكود المطار (ELQ, RUH)، اسم المطار، أو المدينة..."
+            placeholder={
+              isAr
+                ? "بحث بكود المطار (ELQ, RUH)، اسم المطار، أو المدينة..."
+                : "Search by code (ELQ, RUH), airport name, or city..."
+            }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pr-10 pl-4 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#111618] text-xs text-[#111618] dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-[#248895]"
+            className="w-full rtl:pr-10 rtl:pl-4 ltr:pl-10 ltr:pr-4 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#111618] text-xs text-[#111618] dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-[#248895]"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
             >
-              مسح
+              {isAr ? "مسح" : "Clear"}
             </button>
           )}
         </div>
@@ -282,9 +305,15 @@ export function AirportsDirectoryView({
             onChange={(e) => setSelectedStatus(e.target.value as any)}
             className="px-3 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#111618] text-xs text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-[#248895]"
           >
-            <option value="all">كافة الحالات ({airportsList.length})</option>
-            <option value="active">المطارات النشطة فقط ({stats.active})</option>
-            <option value="inactive">المعطلة مؤقتاً ({stats.inactive})</option>
+            <option value="all">
+              {isAr ? "كافة الحالات" : "All Statuses"} ({airportsList.length})
+            </option>
+            <option value="active">
+              {isAr ? "المطارات النشطة فقط" : "Active Only"} ({stats.active})
+            </option>
+            <option value="inactive">
+              {isAr ? "المعطلة مؤقتاً" : "Inactive Only"} ({stats.inactive})
+            </option>
           </select>
 
           {/* Type Filter */}
@@ -293,9 +322,13 @@ export function AirportsDirectoryView({
             onChange={(e) => setSelectedType(e.target.value as any)}
             className="px-3 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#111618] text-xs text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-[#248895]"
           >
-            <option value="all">كافة التصنيفات</option>
-            <option value="international">مطارات دولية ({stats.international})</option>
-            <option value="domestic">مطارات داخلية / إقليمية ({stats.domestic})</option>
+            <option value="all">{isAr ? "كافة التصنيفات" : "All Classifications"}</option>
+            <option value="international">
+              {isAr ? "مطارات دولية" : "International"} ({stats.international})
+            </option>
+            <option value="domestic">
+              {isAr ? "مطارات داخلية / إقليمية" : "Domestic / Regional"} ({stats.domestic})
+            </option>
           </select>
 
           {/* View Switcher */}
@@ -303,24 +336,24 @@ export function AirportsDirectoryView({
             <button
               type="button"
               onClick={() => setViewMode("cards")}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                 viewMode === "cards"
                   ? "bg-white dark:bg-[#182023] text-[#248895] shadow-2xs font-bold"
                   : "text-slate-400 hover:text-slate-600"
               }`}
-              title="عرض بطاقات"
+              title={isAr ? "عرض بطاقات" : "Grid View"}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode("table")}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                 viewMode === "table"
                   ? "bg-white dark:bg-[#182023] text-[#248895] shadow-2xs font-bold"
                   : "text-slate-400 hover:text-slate-600"
               }`}
-              title="عرض جدول"
+              title={isAr ? "عرض جدول" : "Table View"}
             >
               <Table2 className="w-4 h-4" />
             </button>
@@ -335,10 +368,12 @@ export function AirportsDirectoryView({
             <Plane className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-[#111618] dark:text-white">
-            لم يتم العثور على مطارات مطابقة للبحث
+            {isAr ? "لم يتم العثور على مطارات مطابقة للبحث" : "No matching airports found"}
           </h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            تأكد من كتابة رمز المطار أو الاسم بدقة، أو قم بتغيير معايير التصفية.
+            {isAr
+              ? "تأكد من كتابة رمز المطار أو الاسم بدقة، أو قم بتغيير معايير التصفية."
+              : "Verify the airport code or name, or adjust your filter selection."}
           </p>
           {(searchQuery || selectedStatus !== "all" || selectedType !== "all") && (
             <button
@@ -348,9 +383,9 @@ export function AirportsDirectoryView({
                 setSelectedStatus("all");
                 setSelectedType("all");
               }}
-              className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold text-[#248895] bg-[#eaf5f7] dark:bg-[#1f2c30] hover:bg-[#d8edf0] transition-colors"
+              className="mt-4 px-4 py-2 rounded-xl text-xs font-semibold text-[#248895] bg-[#eaf5f7] dark:bg-[#1f2c30] hover:bg-[#d8edf0] transition-colors cursor-pointer"
             >
-              إعادة ضبط الفلاتر
+              {isAr ? "إعادة ضبط الفلاتر" : "Reset Filters"}
             </button>
           )}
         </div>
@@ -399,31 +434,41 @@ export function AirportsDirectoryView({
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
                             : "bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200"
                         }`}
-                        title={airport.isActive ? "تعطيل المطار" : "تفعيل المطار"}
+                        title={
+                          airport.isActive
+                            ? isAr
+                              ? "تعطيل المطار"
+                              : "Deactivate airport"
+                            : isAr
+                            ? "تفعيل المطار"
+                            : "Activate airport"
+                        }
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
                             airport.isActive ? "bg-emerald-500" : "bg-slate-400"
                           }`}
                         />
-                        <span>{airport.isActive ? "نشط" : "معطل"}</span>
+                        <span>
+                          {airport.isActive ? (isAr ? "نشط" : "Active") : (isAr ? "معطل" : "Inactive")}
+                        </span>
                       </button>
                     </div>
                   </div>
 
                   {/* Airport Names */}
                   <h3 className="text-base font-bold text-[#111618] dark:text-white leading-snug">
-                    {airport.nameAr}
+                    {isAr ? airport.nameAr : airport.nameEn}
                   </h3>
                   <p className="text-xs text-slate-400 font-sans mt-0.5 line-clamp-1" dir="ltr">
-                    {airport.nameEn}
+                    {isAr ? airport.nameEn : airport.nameAr}
                   </p>
 
                   {/* City & Classification */}
                   <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-slate-600 dark:text-slate-300">
                     <span className="inline-flex items-center gap-1 bg-slate-100 dark:bg-[#202b2f] px-2.5 py-1 rounded-md text-[11px] font-medium">
                       <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{airport.cityNameAr}</span>
+                      <span>{isAr ? airport.cityNameAr : airport.cityNameEn}</span>
                     </span>
 
                     <span
@@ -434,7 +479,15 @@ export function AirportsDirectoryView({
                       }`}
                     >
                       <Globe2 className="w-3.5 h-3.5" />
-                      <span>{airport.isInternational ? "دولي" : "محلي / إقليمي"}</span>
+                      <span>
+                        {airport.isInternational
+                          ? isAr
+                            ? "دولي"
+                            : "International"
+                          : isAr
+                          ? "محلي / إقليمي"
+                          : "Domestic / Regional"}
+                      </span>
                     </span>
                   </div>
 
@@ -448,16 +501,18 @@ export function AirportsDirectoryView({
                   {/* Additional Airport Fee / رسوم الاستقبال بالمطار */}
                   <div className="mt-3 pt-2.5 border-t border-dashed border-[#e2dfda] dark:border-[#283438] flex items-center justify-between">
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                      رسوم الاستقبال بالمطار:
+                      {isAr ? "رسوم الاستقبال بالمطار:" : "Airport Reception Fee:"}
                     </span>
                     {airport.additionalPrice > 0 ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black font-mono bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
                         <span>+{airport.additionalPrice.toLocaleString()}</span>
-                        <span className="text-[10px] font-sans font-bold">ر.س إضافية</span>
+                        <span className="text-[10px] font-sans font-bold">
+                          {isAr ? "ر.س إضافية" : "SAR extra"}
+                        </span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-[#202b2f]">
-                        بدون رسوم إضافية (0 ر.س)
+                        {isAr ? "بدون رسوم إضافية (0 ر.س)" : "No extra fee (0 SAR)"}
                       </span>
                     )}
                   </div>
@@ -466,18 +521,22 @@ export function AirportsDirectoryView({
                 {/* Card Bottom Row: Metrics & Actions */}
                 <div className="pt-4 mt-4 border-t border-[#e2dfda] dark:border-[#283438] flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block">عقود مرتبطة</span>
+                    <div className={isAr ? "text-right" : "text-left"}>
+                      <span className="text-[10px] text-slate-400 block">
+                        {isAr ? "عقود مرتبطة" : "Contracts"}
+                      </span>
                       <span className="text-xs font-bold font-mono text-[#111618] dark:text-white">
-                        {airport.linkedContractsCount} عقد
+                        {airport.linkedContractsCount} {isAr ? "عقد" : "contracts"}
                       </span>
                     </div>
 
                     {airport.arrivalsThisWeek > 0 && (
-                      <div className="text-right border-r border-[#e2dfda] dark:border-[#283438] pr-3">
-                        <span className="text-[10px] text-emerald-600 block">هذا الأسبوع</span>
+                      <div className={`${isAr ? "text-right border-r pr-3" : "text-left border-l pl-3"} border-[#e2dfda] dark:border-[#283438]`}>
+                        <span className="text-[10px] text-emerald-600 block">
+                          {isAr ? "هذا الأسبوع" : "This Week"}
+                        </span>
                         <span className="text-xs font-bold font-mono text-emerald-700">
-                          {airport.arrivalsThisWeek} رحلة
+                          {airport.arrivalsThisWeek} {isAr ? "رحلة" : "flights"}
                         </span>
                       </div>
                     )}
@@ -487,8 +546,8 @@ export function AirportsDirectoryView({
                     <button
                       type="button"
                       onClick={() => setEditingAirport(airport)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-[#248895] hover:bg-slate-100 dark:hover:bg-[#202b2f] transition-colors"
-                      title="تعديل بيانات المطار"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-[#248895] hover:bg-slate-100 dark:hover:bg-[#202b2f] transition-colors cursor-pointer"
+                      title={isAr ? "تعديل بيانات المطار" : "Edit airport"}
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -496,8 +555,8 @@ export function AirportsDirectoryView({
                       <button
                         type="button"
                         onClick={() => setDeletingAirport(airport)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                        title="حذف المطار"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                        title={isAr ? "حذف المطار" : "Delete airport"}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -512,19 +571,19 @@ export function AirportsDirectoryView({
         /* Table View */
         <div className="bg-white dark:bg-[#182023] rounded-2xl border border-[#e2dfda] dark:border-[#283438] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className={`w-full text-xs ${isAr ? "text-right" : "text-left"}`}>
               <thead className="bg-slate-50 dark:bg-[#111618] border-b border-[#e2dfda] dark:border-[#283438] text-slate-500 font-semibold">
                 <tr>
-                  <th className="py-3 px-4">كود IATA</th>
-                  <th className="py-3 px-4">اسم المطار الرسمي</th>
-                  <th className="py-3 px-4">المدينة / المنطقة</th>
-                  <th className="py-3 px-4">النوع</th>
-                  <th className="py-3 px-4 text-center">رسوم الاستقبال</th>
-                  <th className="py-3 px-4 text-center">الترتيب</th>
-                  <th className="py-3 px-4 text-center">العقود المرتبطة</th>
-                  <th className="py-3 px-4 text-center">رحلات هذا الأسبوع</th>
-                  <th className="py-3 px-4 text-center">الحالة</th>
-                  <th className="py-3 px-4 text-center">الإجراءات</th>
+                  <th className="py-3 px-4">{isAr ? "كود IATA" : "IATA Code"}</th>
+                  <th className="py-3 px-4">{isAr ? "اسم المطار الرسمي" : "Official Airport Name"}</th>
+                  <th className="py-3 px-4">{isAr ? "المدينة / المنطقة" : "City / Region"}</th>
+                  <th className="py-3 px-4">{isAr ? "النوع" : "Type"}</th>
+                  <th className="py-3 px-4 text-center">{isAr ? "رسوم الاستقبال" : "Fee"}</th>
+                  <th className="py-3 px-4 text-center">{isAr ? "الترتيب" : "Order"}</th>
+                  <th className="py-3 px-4 text-center">{isAr ? "العقود المرتبطة" : "Contracts"}</th>
+                  <th className="py-3 px-4 text-center">{isAr ? "رحلات هذا الأسبوع" : "This Week"}</th>
+                  <th className="py-3 px-4 text-center">{isAr ? "الحالة" : "Status"}</th>
+                  <th className="py-3 px-4 text-center">{isAr ? "الإجراءات" : "Actions"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e2dfda] dark:divide-[#283438]">
@@ -554,16 +613,16 @@ export function AirportsDirectoryView({
                     <td className="py-3 px-4">
                       <div>
                         <p className="font-bold text-[#111618] dark:text-white">
-                          {airport.nameAr}
+                          {isAr ? airport.nameAr : airport.nameEn}
                         </p>
                         <p className="text-[11px] text-slate-400 line-clamp-1" dir="ltr">
-                          {airport.nameEn}
+                          {isAr ? airport.nameEn : airport.nameAr}
                         </p>
                       </div>
                     </td>
                     <td className="py-3 px-4">
                       <span className="text-slate-700 dark:text-slate-300">
-                        {airport.cityNameAr}
+                        {isAr ? airport.cityNameAr : airport.cityNameEn}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -574,16 +633,18 @@ export function AirportsDirectoryView({
                             : "bg-amber-50 text-amber-800 dark:bg-amber-950/30"
                         }`}
                       >
-                        {airport.isInternational ? "دولي" : "محلي"}
+                        {airport.isInternational ? (isAr ? "دولي" : "International") : (isAr ? "محلي" : "Domestic")}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
                       {airport.additionalPrice > 0 ? (
                         <span className="inline-block px-2.5 py-0.5 rounded-md text-xs font-black font-mono bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                          +{airport.additionalPrice.toLocaleString()} ر.س
+                          +{airport.additionalPrice.toLocaleString()} {isAr ? "ر.س" : "SAR"}
                         </span>
                       ) : (
-                        <span className="text-slate-400 font-mono text-[11px]">0 ر.س</span>
+                        <span className="text-slate-400 font-mono text-[11px]">
+                          0 {isAr ? "ر.س" : "SAR"}
+                        </span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-center font-mono text-slate-600 dark:text-slate-400">
@@ -618,7 +679,9 @@ export function AirportsDirectoryView({
                             airport.isActive ? "bg-emerald-500" : "bg-slate-400"
                           }`}
                         />
-                        <span>{airport.isActive ? "نشط" : "معطل"}</span>
+                        <span>
+                          {airport.isActive ? (isAr ? "نشط" : "Active") : (isAr ? "معطل" : "Inactive")}
+                        </span>
                       </button>
                     </td>
                     <td className="py-3 px-4 text-center">
@@ -626,8 +689,8 @@ export function AirportsDirectoryView({
                         <button
                           type="button"
                           onClick={() => setEditingAirport(airport)}
-                          className="p-1 rounded-md text-slate-500 hover:text-[#248895] hover:bg-slate-100 dark:hover:bg-[#202b2f] transition-colors"
-                          title="تعديل"
+                          className="p-1 rounded-md text-slate-500 hover:text-[#248895] hover:bg-slate-100 dark:hover:bg-[#202b2f] transition-colors cursor-pointer"
+                          title={isAr ? "تعديل" : "Edit"}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -635,8 +698,8 @@ export function AirportsDirectoryView({
                           <button
                             type="button"
                             onClick={() => setDeletingAirport(airport)}
-                            className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                            title="حذف"
+                            className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                            title={isAr ? "حذف" : "Delete"}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

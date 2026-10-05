@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, UserPlus, Shield, ShieldCheck, Mail, Phone, Lock, Building2, UserCheck, AlertCircle, MessageCircle, Headphones } from "lucide-react";
 import { UserRole } from "@/lib/auth/roles";
 import { createAdminUserAction } from "@/lib/actions/users-admin";
+import { useTranslation } from "@/i18n/context";
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -18,6 +19,9 @@ export function AddUserModal({
   onSuccess,
   agenciesList,
 }: AddUserModalProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [email, setEmail] = useState("");
@@ -39,28 +43,28 @@ export function AddUserModal({
     setError(null);
 
     if (!name.trim() || !email.trim()) {
-      setError("يرجى إدخال اسم المستخدم والبريد الإلكتروني");
+      setError(isAr ? "يرجى إدخال اسم المستخدم والبريد الإلكتروني" : "Please enter user name and email");
       return;
     }
 
     if (password && password.length < 6) {
-      setError("كلمة المرور يجب أن لا تقل عن 6 خانات");
+      setError(isAr ? "كلمة المرور يجب أن لا تقل عن 6 خانات" : "Password must be at least 6 characters");
       return;
     }
 
     if (role === "employee") {
       if (!phone.trim()) {
-        setError("يرجى إدخال رقم الاتصال المباشر للموظف لعرضه في بطاقات خدمة العملاء بالموقع العام");
+        setError(isAr ? "يرجى إدخال رقم الاتصال المباشر للموظف لعرضه في بطاقات خدمة العملاء بالموقع العام" : "Please enter direct phone number for support display");
         return;
       }
       if (!whatsapp.trim()) {
-        setError("يرجى إدخال رقم الواتساب المباشر للموظف للتواصل الفوري");
+        setError(isAr ? "يرجى إدخال رقم الواتساب المباشر للموظف للتواصل الفوري" : "Please enter direct WhatsApp number for employee");
         return;
       }
     }
 
     if (role === "external_agency" && !agencyId) {
-      setError("يرجى اختيار الوكالة الخارجية التابع لها هذا الحساب");
+      setError(isAr ? "يرجى اختيار الوكالة الخارجية التابع لها هذا الحساب" : "Please select the overseas agency for this account");
       return;
     }
 
@@ -84,17 +88,17 @@ export function AddUserModal({
         onSuccess();
         onClose();
       } else {
-        setError(res.error || "فشلت عملية إنشاء الحساب");
+        setError(res.error || (isAr ? "فشلت عملية إنشاء الحساب" : "Failed to create user account"));
       }
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ غير متوقع");
+      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" dir={direction}>
       <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-850/50">
@@ -104,17 +108,17 @@ export function AddUserModal({
             </div>
             <div>
               <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                إضافة عضو فريق أو مستخدم جديد
+                {isAr ? "إضافة عضو فريق أو مستخدم جديد" : "Add Team Member or New User"}
               </h3>
               <p className="text-xs text-slate-400">
-                تسجيل مستخدم وتعيين الدور والصلاحيات وكلمة المرور
+                {isAr ? "تسجيل مستخدم وتعيين الدور والصلاحيات وكلمة المرور" : "Register user, assign role, permissions & password"}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -132,7 +136,7 @@ export function AddUserModal({
           {/* Full Name */}
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              الاسم الكامل <span className="text-rose-500">*</span>
+              {isAr ? "الاسم الكامل" : "Full Name"} <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <input
@@ -140,7 +144,7 @@ export function AddUserModal({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="مثال: سارة القحطاني / فهد التميمي"
+                placeholder={isAr ? "مثال: سارة القحطاني / فهد التميمي" : "e.g. Sarah Al-Qahtani / Fahad Al-Tamimi"}
                 className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900"
               />
             </div>
@@ -149,17 +153,19 @@ export function AddUserModal({
           {/* Email */}
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              البريد الإلكتروني (اسم المستخدم) <span className="text-rose-500">*</span>
+              {isAr ? "البريد الإلكتروني (اسم المستخدم)" : "Email (Username)"} <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="user@kafaa-recruitment.com"
-                className="w-full pr-10 pl-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 direction-ltr text-right"
+                className={`w-full py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 direction-ltr ${
+                  isAr ? "pr-10 pl-3.5 text-right" : "pl-10 pr-3.5 text-left"
+                }`}
               />
             </div>
           </div>
@@ -167,97 +173,101 @@ export function AddUserModal({
           {/* Password */}
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              كلمة المرور (6 خانات على الأقل)
+              {isAr ? "كلمة المرور (6 خانات على الأقل)" : "Password (min. 6 characters)"}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
               <input
                 type="text"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="أدخل كلمة مرور الحساب..."
-                className="w-full pr-10 pl-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900"
+                placeholder={isAr ? "أدخل كلمة مرور الحساب..." : "Enter account password..."}
+                className={`w-full py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 ${
+                  isAr ? "pr-10 pl-3.5" : "pl-10 pr-3.5"
+                }`}
               />
             </div>
             <p className="text-[10px] text-slate-400 mt-1">
-              إذا تُركت فارغة، لن يتمكن المستخدم من الدخول التقليدي حتى تعيين كلمة مرور.
+              {isAr
+                ? "إذا تُركت فارغة، لن يتمكن المستخدم من الدخول التقليدي حتى تعيين كلمة مرور."
+                : "If left blank, user cannot log in normally until password is set."}
             </p>
           </div>
 
           {/* Role Selection */}
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              الدور والصلاحية <span className="text-rose-500">*</span>
+              {isAr ? "الدور والصلاحية" : "Role & Permissions"} <span className="text-rose-500">*</span>
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setRole("employee")}
-                className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-start transition-all cursor-pointer ${
                   role === "employee"
                     ? "bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-900 dark:text-blue-200 shadow-2xs"
                     : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
                 }`}
               >
                 <div className="font-bold flex items-center justify-between">
-                  <span>موظف عمليات واستقدام</span>
+                  <span>{isAr ? "موظف عمليات واستقدام" : "Operations Employee"}</span>
                   {role === "employee" && <UserCheck className="w-4 h-4 text-blue-600" />}
                 </div>
                 <div className="text-[10px] opacity-75 mt-0.5">
-                  السير، الحجوزات، ومسار مساند
+                  {isAr ? "السير، الحجوزات، ومسار مساند" : "CVs, bookings & Musaned"}
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setRole("admin")}
-                className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-start transition-all cursor-pointer ${
                   role === "admin"
                     ? "bg-purple-50 dark:bg-purple-950/40 border-purple-500 text-purple-900 dark:text-purple-200 shadow-2xs"
                     : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
                 }`}
               >
                 <div className="font-bold flex items-center justify-between">
-                  <span>مدير عام (Admin)</span>
+                  <span>{isAr ? "مدير عام (Admin)" : "System Admin"}</span>
                   {role === "admin" && <Shield className="w-4 h-4 text-purple-600" />}
                 </div>
                 <div className="text-[10px] opacity-75 mt-0.5">
-                  كامل الصلاحيات والإعدادات
+                  {isAr ? "كامل الصلاحيات والإعدادات" : "Full access & settings"}
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setRole("external_agency")}
-                className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-start transition-all cursor-pointer ${
                   role === "external_agency"
                     ? "bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-900 dark:text-amber-200 shadow-2xs"
                     : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
                 }`}
               >
                 <div className="font-bold flex items-center justify-between">
-                  <span>وكيل خارجي (Agency)</span>
+                  <span>{isAr ? "وكيل خارجي (Agency)" : "Overseas Agency"}</span>
                   {role === "external_agency" && <Building2 className="w-4 h-4 text-amber-600" />}
                 </div>
                 <div className="text-[10px] opacity-75 mt-0.5">
-                  بوابة المكتب الخارجي فقط
+                  {isAr ? "بوابة المكتب الخارجي فقط" : "Agency portal access only"}
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setRole("client")}
-                className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
+                className={`p-3 rounded-xl border text-start transition-all cursor-pointer ${
                   role === "client"
                     ? "bg-slate-200 dark:bg-slate-700 border-slate-400 text-slate-900 dark:text-white shadow-2xs"
                     : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400"
                 }`}
               >
                 <div className="font-bold flex items-center justify-between">
-                  <span>عميل (Client)</span>
+                  <span>{isAr ? "عميل (Client)" : "Client"}</span>
                 </div>
                 <div className="text-[10px] opacity-75 mt-0.5">
-                  تتبع رحلة العاملة والموقع
+                  {isAr ? "تتبع رحلة العاملة والموقع" : "Track worker progress"}
                 </div>
               </button>
             </div>
@@ -265,7 +275,9 @@ export function AddUserModal({
             <div className="mt-2.5 px-3 py-2 rounded-xl bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-800/70 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
               <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
               <span>
-                يمكنك بعد إضافة المستخدم تخصيص الصلاحيات الفردية الدقيقة للأقسام الـ 11 عبر زر <strong>"الصلاحيات"</strong>.
+                {isAr
+                  ? "يمكنك بعد إضافة المستخدم تخصيص الصلاحيات الفردية الدقيقة للأقسام الـ 11 عبر زر 'الصلاحيات'."
+                  : "After adding the user, fine-tune individual permissions for all 11 modules via the 'Permissions' button."}
               </span>
             </div>
           </div>
@@ -274,7 +286,7 @@ export function AddUserModal({
           {role === "external_agency" && (
             <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                الوكالة الخارجية التابع لها <span className="text-rose-500">*</span>
+                {isAr ? "الوكالة الخارجية التابع لها" : "Affiliated Overseas Agency"} <span className="text-rose-500">*</span>
               </label>
               <select
                 required
@@ -282,7 +294,7 @@ export function AddUserModal({
                 onChange={(e) => setAgencyId(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 cursor-pointer"
               >
-                <option value="">-- اختر الوكالة الخارجية من القائمة --</option>
+                <option value="">{isAr ? "-- اختر الوكالة الخارجية من القائمة --" : "-- Select overseas agency from list --"}</option>
                 {agenciesList.map((ag) => (
                   <option key={ag.id} value={ag.id}>
                     {ag.nameAr} - {ag.nameEn} ({ag.country})
@@ -302,10 +314,12 @@ export function AddUserModal({
                   </div>
                   <div>
                     <div className="font-extrabold text-slate-900 dark:text-white text-xs">
-                      بيانات التواصل وخدمة العملاء المباشرة
+                      {isAr ? "بيانات التواصل وخدمة العملاء المباشرة" : "Direct Contact & Support Details"}
                     </div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      تظهر هذه البيانات مباشرة في بطاقات "خدمة العملاء والمبيعات" بالموقع العام
+                      {isAr
+                        ? "تظهر هذه البيانات مباشرة في بطاقات 'خدمة العملاء والمبيعات' بالموقع العام"
+                        : "Appears on Customer Support cards on the public website"}
                     </div>
                   </div>
                 </div>
@@ -316,27 +330,29 @@ export function AddUserModal({
                 {/* Direct Call Phone */}
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    رقم الاتصال المباشر <span className="text-rose-500">*</span>
+                    {isAr ? "رقم الاتصال المباشر" : "Direct Phone Number"} <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-blue-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <Phone className={`w-4 h-4 text-blue-600 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
                     <input
                       type="tel"
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0532986666"
-                      className="w-full pr-10 pl-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-hidden focus:border-blue-600 direction-ltr text-right"
+                      className={`w-full py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-hidden focus:border-blue-600 direction-ltr ${
+                        isAr ? "pr-10 pl-3.5 text-right" : "pl-10 pr-3.5 text-left"
+                      }`}
                     />
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1">يُشغّل زر الاتصال الهاتفي المباشر</div>
+                  <div className="text-[10px] text-slate-400 mt-1">{isAr ? "يُشغّل زر الاتصال الهاتفي المباشر" : "Powers direct phone calling"}</div>
                 </div>
 
                 {/* WhatsApp Number */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700 dark:text-slate-300">
-                      رقم الواتساب المباشر <span className="text-rose-500">*</span>
+                      {isAr ? "رقم الواتساب المباشر" : "Direct WhatsApp"} <span className="text-rose-500">*</span>
                     </label>
                     {phone && (
                       <button
@@ -344,22 +360,24 @@ export function AddUserModal({
                         onClick={() => setWhatsapp(phone)}
                         className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
                       >
-                        مطابق للاتصال؟
+                        {isAr ? "مطابق للاتصال؟" : "Same as phone?"}
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <MessageCircle className="w-4 h-4 text-emerald-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <MessageCircle className={`w-4 h-4 text-emerald-600 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
                     <input
                       type="tel"
                       required
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
-                      placeholder="0532986666 أو 966532986666"
-                      className="w-full pr-10 pl-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-hidden focus:border-emerald-600 direction-ltr text-right"
+                      placeholder={isAr ? "0532986666 أو 966532986666" : "0532986666 or 966532986666"}
+                      className={`w-full py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-hidden focus:border-emerald-600 direction-ltr ${
+                        isAr ? "pr-10 pl-3.5 text-right" : "pl-10 pr-3.5 text-left"
+                      }`}
                     />
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1">يفتح محادثة واتساب فوري للعميل</div>
+                  <div className="text-[10px] text-slate-400 mt-1">{isAr ? "يفتح محادثة واتساب فوري للعميل" : "Launches instant WhatsApp chat"}</div>
                 </div>
               </div>
 
@@ -367,26 +385,28 @@ export function AddUserModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    المسمى الوظيفي
+                    {isAr ? "المسمى الوظيفي" : "Job Title"}
                   </label>
                   <input
                     type="text"
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    placeholder="خدمة العملاء والمبيعات"
+                    placeholder={isAr ? "خدمة العملاء والمبيعات" : "Customer Support & Sales"}
                     className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-blue-600 text-xs"
                   />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    الاسم بالإنجليزية (اختياري)
+                    {isAr ? "الاسم بالإنجليزية (اختياري)" : "English Name (Optional)"}
                   </label>
                   <input
                     type="text"
                     value={nameEn}
                     onChange={(e) => setNameEn(e.target.value)}
                     placeholder="Mr. Mohammed"
-                    className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-blue-600 text-xs direction-ltr text-right"
+                    className={`w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium focus:outline-hidden focus:border-blue-600 text-xs direction-ltr ${
+                      isAr ? "text-right" : "text-left"
+                    }`}
                   />
                 </div>
               </div>
@@ -400,7 +420,9 @@ export function AddUserModal({
                   className="w-4 h-4 rounded text-[#207281] focus:ring-0 cursor-pointer"
                 />
                 <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
-                  إظهار بطاقة هذا الموظف في قسم خدمة العملاء والمبيعات بالموقع العام
+                  {isAr
+                    ? "إظهار بطاقة هذا الموظف في قسم خدمة العملاء والمبيعات بالموقع العام"
+                    : "Show this employee card in the public website Customer Support section"}
                 </span>
               </label>
             </div>
@@ -408,16 +430,18 @@ export function AddUserModal({
             /* Regular Phone for other roles */
             <div>
               <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                رقم الجوال
+                {isAr ? "رقم الجوال" : "Phone Number"}
               </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                <Phone className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="05XXXXXXXX أو +966XXXXXXXXX"
-                  className="w-full pr-10 pl-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 direction-ltr text-right"
+                  placeholder={isAr ? "05XXXXXXXX أو +966XXXXXXXXX" : "05XXXXXXXX or +966XXXXXXXXX"}
+                  className={`w-full py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 direction-ltr ${
+                    isAr ? "pr-10 pl-3.5 text-right" : "pl-10 pr-3.5 text-left"
+                  }`}
                 />
               </div>
             </div>
@@ -426,9 +450,11 @@ export function AddUserModal({
           {/* Status Toggle */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
             <div>
-              <div className="font-bold text-slate-800 dark:text-white">حالة الحساب</div>
+              <div className="font-bold text-slate-800 dark:text-white">{isAr ? "حالة الحساب" : "Account Status"}</div>
               <div className="text-[10px] text-slate-400">
-                {isActive ? "الحساب نشط ويمكنه الدخول فوراً" : "الحساب موقوف ولن يتمكن من الدخول"}
+                {isActive
+                  ? isAr ? "الحساب نشط ويمكنه الدخول فوراً" : "Account active, can log in immediately"
+                  : isAr ? "الحساب موقوف ولن يتمكن من الدخول" : "Account suspended, login blocked"}
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -449,7 +475,7 @@ export function AddUserModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition-colors cursor-pointer"
             >
-              إلغاء
+              {isAr ? "إلغاء" : "Cancel"}
             </button>
             <button
               type="submit"
@@ -457,7 +483,7 @@ export function AddUserModal({
               className="px-5 py-2.5 rounded-xl bg-[#207281] hover:bg-[#1a5d6a] text-white font-bold transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{loading ? "جاري الحفظ..." : "حفظ وإنشاء المستخدم"}</span>
+              <span>{loading ? (isAr ? "جاري الحفظ..." : "Saving...") : (isAr ? "حفظ وإنشاء المستخدم" : "Save & Create User")}</span>
             </button>
           </div>
         </form>

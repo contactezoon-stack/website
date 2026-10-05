@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { RecruitmentContractItem } from "@/lib/actions/operations";
 import { HijriDatePicker } from "@/components/ui/hijri-date-picker";
+import { useTranslation } from "@/lib/i18n";
 
 interface InlineClientEditorProps {
   contract: RecruitmentContractItem;
@@ -40,6 +41,9 @@ export function InlineClientEditor({
   onSave,
   onCancel,
 }: InlineClientEditorProps) {
+  const { language, direction } = useTranslation();
+  const isAr = language === "ar";
+
   const isPlaceholderClient = contract.client.fullName === "بانتظار تسجيل بيانات العميل";
   const [fullName, setFullName] = useState(isPlaceholderClient ? "" : (contract.client.fullName || ""));
   const [nationalId, setNationalId] = useState(isPlaceholderClient ? "" : (contract.client.nationalId || ""));
@@ -47,7 +51,7 @@ export function InlineClientEditor({
     contract.client.hijriBirthDate || ""
   );
   const [visaNumber, setVisaNumber] = useState(isPlaceholderClient ? "" : (contract.visaNumber || ""));
-  const [arrivalCity, setArrivalCity] = useState(contract.arrivalCity || "القصيم");
+  const [arrivalCity, setArrivalCity] = useState(contract.arrivalCity || (isAr ? "القصيم" : "Qassim"));
   const [primaryPhone, setPrimaryPhone] = useState(
     isPlaceholderClient ? "" : (contract.client.primaryPhone || "")
   );
@@ -67,19 +71,19 @@ export function InlineClientEditor({
     const trimmedPhone = primaryPhone.trim();
 
     if (!trimmedName) {
-      setError("يرجى إدخال اسم العميل");
+      setError(isAr ? "يرجى إدخال اسم العميل" : "Please enter client name");
       return;
     }
     if (cleanNationalId.length !== 10) {
-      setError("رقم الهوية يجب أن يتكون من 10 أرقام بالضبط");
+      setError(isAr ? "رقم الهوية يجب أن يتكون من 10 أرقام بالضبط" : "National ID must be exactly 10 digits");
       return;
     }
     if (cleanVisaNumber.length !== 10) {
-      setError("رقم التأشيرة يجب أن يتكون من 10 أرقام بالضبط");
+      setError(isAr ? "رقم التأشيرة يجب أن يتكون من 10 أرقام بالضبط" : "Visa number must be exactly 10 digits");
       return;
     }
     if (!trimmedPhone) {
-      setError("رقم الجوال الأساسي مطلوب");
+      setError(isAr ? "رقم الجوال الأساسي مطلوب" : "Primary phone is required");
       return;
     }
 
@@ -94,16 +98,16 @@ export function InlineClientEditor({
         secondaryPhone: secondaryPhone.trim() || null,
         hijriBirthDate: hijriBirthDate.trim() || null,
         visaNumber: cleanVisaNumber,
-        arrivalCity: arrivalCity.trim() || "القصيم",
+        arrivalCity: arrivalCity.trim() || (isAr ? "القصيم" : "Qassim"),
       });
 
       if (res.success) {
         onCancel(); // Close the inline editor
       } else {
-        setError(res.error || "فشل حفظ التعديلات");
+        setError(res.error || (isAr ? "فشل حفظ التعديلات" : "Failed to save changes"));
       }
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ غير متوقع أثناء الحفظ");
+      setError(err?.message || (isAr ? "حدث خطأ غير متوقع أثناء الحفظ" : "An unexpected error occurred"));
     } finally {
       setIsSaving(false);
     }
@@ -117,6 +121,7 @@ export function InlineClientEditor({
 
   return (
     <div
+      dir={direction}
       onKeyDown={handleKeyDown}
       className="bg-gradient-to-b from-amber-50/70 via-white to-amber-50/40 border-2 border-amber-300/80 rounded-2xl p-3 shadow-md text-xs space-y-2.5 min-w-[280px] max-w-[340px] animate-in fade-in zoom-in-95 duration-150"
     >
@@ -124,14 +129,22 @@ export function InlineClientEditor({
       <div className="flex items-center justify-between border-b border-amber-200/70 pb-2">
         <div className="flex items-center gap-1.5 font-black text-amber-900 text-xs">
           <UserCog className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>{isPlaceholderClient ? "تسجيل بيانات العميل والتأشيرة" : "تعديل بيانات العميل والتأشيرة"}</span>
+          <span>
+            {isPlaceholderClient
+              ? isAr
+                ? "تسجيل بيانات العميل والتأشيرة"
+                : "Register Client & Visa Details"
+              : isAr
+                ? "تعديل بيانات العميل والتأشيرة"
+                : "Edit Client & Visa Details"}
+          </span>
         </div>
         <button
           type="button"
           onClick={onCancel}
           disabled={isSaving}
           className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-amber-100/60 transition-colors cursor-pointer"
-          title="إلغاء التعديل (Esc)"
+          title={isAr ? "إلغاء التعديل (Esc)" : "Cancel editing (Esc)"}
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -139,7 +152,9 @@ export function InlineClientEditor({
 
       {isPlaceholderClient && (
         <div className="p-2 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-900 text-[11px] leading-tight font-medium">
-          عقد استقدام بالاسم: الحقول فارغة لتسجيل بيانات الكفيل الجديد ورقم التأشيرة لمتابعة مسار مساند.
+          {isAr
+            ? "عقد استقدام بالاسم: الحقول فارغة لتسجيل بيانات الكفيل الجديد ورقم التأشيرة لمتابعة مسار مساند."
+            : "Named recruitment: Fields are open to register sponsor details and visa number."}
         </div>
       )}
 
@@ -155,13 +170,13 @@ export function InlineClientEditor({
       <div>
         <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
           <User className="w-3 h-3 text-slate-400" />
-          <span>اسم العميل الرباعي:</span>
+          <span>{isAr ? "اسم العميل الرباعي:" : "Client Full Name:"}</span>
         </label>
         <input
           type="text"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="مثال: سلطان بن فهد المطيري"
+          placeholder={isAr ? "مثال: سلطان بن فهد المطيري" : "e.g. Sultan Al-Mutairi"}
           className="w-full text-xs font-bold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281] focus:ring-1 focus:ring-[#207281]"
         />
       </div>
@@ -171,26 +186,26 @@ export function InlineClientEditor({
         <div>
           <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
             <CreditCard className="w-3 h-3 text-slate-400" />
-            <span>رقم الهوية:</span>
+            <span>{isAr ? "رقم الهوية:" : "National ID:"}</span>
           </label>
           <input
             type="text"
             maxLength={10}
             value={nationalId}
             onChange={(e) => setNationalId(e.target.value.replace(/\D/g, ""))}
-            placeholder="10 أرقام"
+            placeholder={isAr ? "10 أرقام" : "10 digits"}
             className="w-full text-xs font-mono font-bold px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
         <div>
           <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
             <Calendar className="w-3 h-3 text-slate-400" />
-            <span>الميلاد هجري:</span>
+            <span>{isAr ? "الميلاد هجري:" : "Hijri Birth Date:"}</span>
           </label>
           <HijriDatePicker
             value={hijriBirthDate}
             onChange={(val) => setHijriBirthDate(val)}
-            placeholder="1405/08/12هـ"
+            placeholder={isAr ? "1405/08/12هـ" : "1405/08/12H"}
           />
         </div>
       </div>
@@ -200,27 +215,27 @@ export function InlineClientEditor({
         <div>
           <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
             <FileText className="w-3 h-3 text-[#207281]" />
-            <span className="text-[#207281]">رقم التأشيرة:</span>
+            <span className="text-[#207281]">{isAr ? "رقم التأشيرة:" : "Visa Number:"}</span>
           </label>
           <input
             type="text"
             maxLength={10}
             value={visaNumber}
             onChange={(e) => setVisaNumber(e.target.value.replace(/\D/g, ""))}
-            placeholder="10 أرقام"
+            placeholder={isAr ? "10 أرقام" : "10 digits"}
             className="w-full text-xs font-mono font-bold px-2 py-1.5 bg-teal-50/50 border border-[#207281] rounded-lg text-[#207281] focus:outline-hidden focus:ring-1 focus:ring-[#207281]"
           />
         </div>
         <div>
           <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
             <MapPin className="w-3 h-3 text-slate-400" />
-            <span>المدينة / الوجهة:</span>
+            <span>{isAr ? "المدينة / الوجهة:" : "City / Dest:"}</span>
           </label>
           <input
             type="text"
             value={arrivalCity}
             onChange={(e) => setArrivalCity(e.target.value)}
-            placeholder="عنيزة، الرياض..."
+            placeholder={isAr ? "عنيزة، الرياض..." : "Riyadh, Qassim..."}
             className="w-full text-xs px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
@@ -231,7 +246,7 @@ export function InlineClientEditor({
         <div>
           <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
             <Phone className="w-3 h-3 text-emerald-600" />
-            <span>الجوال الأساسي:</span>
+            <span>{isAr ? "الجوال الأساسي:" : "Primary Phone:"}</span>
           </label>
           <input
             type="text"
@@ -244,13 +259,13 @@ export function InlineClientEditor({
         <div>
           <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
             <Phone className="w-3 h-3 text-slate-400" />
-            <span>جوال إضافي:</span>
+            <span>{isAr ? "جوال إضافي:" : "Secondary Phone:"}</span>
           </label>
           <input
             type="text"
             value={secondaryPhone}
             onChange={(e) => setSecondaryPhone(e.target.value)}
-            placeholder="اختياري"
+            placeholder={isAr ? "اختياري" : "Optional"}
             className="w-full text-xs font-mono px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
@@ -264,7 +279,7 @@ export function InlineClientEditor({
           disabled={isSaving}
           className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
         >
-          إلغاء
+          {isAr ? "إلغاء" : "Cancel"}
         </button>
         <button
           type="button"
@@ -277,7 +292,7 @@ export function InlineClientEditor({
           ) : (
             <Check className="w-3.5 h-3.5" />
           )}
-          <span>{isSaving ? "جاري الحفظ..." : "حفظ التعديلات ✓"}</span>
+          <span>{isSaving ? (isAr ? "جاري الحفظ..." : "Saving...") : (isAr ? "حفظ التعديلات ✓" : "Save Changes ✓")}</span>
         </button>
       </div>
     </div>

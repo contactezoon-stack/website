@@ -113,7 +113,7 @@ export function Navbar() {
             <Link
               href="/admin/login"
               className="flex items-center gap-1.5 text-white/95 hover:text-white hover:bg-white/20 transition-colors cursor-pointer px-2.5 py-0.5 bg-white/10 border border-white/20 rounded-full text-[10px] sm:text-[11px] font-sans font-bold shadow-2xs backdrop-blur-xs whitespace-nowrap shrink-0"
-              title="بوابة دخول الإدارة والموظفين والشركاء"
+              title={locale === "ar" ? "بوابة دخول الإدارة والموظفين والشركاء" : "Staff and Admin Portal Login"}
             >
               <LogIn className="w-3 h-3 text-[#ffe082] shrink-0" />
               <span>{locale === "ar" ? "دخول الموظفين" : "Staff Login"}</span>
@@ -448,7 +448,7 @@ export function Navbar() {
                 ? "text-slate-700 hover:bg-slate-100"
                 : "text-white hover:bg-white/10"
             }`}
-            aria-label="القائمة الرئيسية"
+            aria-label={locale === "en" ? "Main Menu" : "القائمة الرئيسية"}
           >
             {mobileMenuOpen ? (
               <X className="w-6 h-6" />

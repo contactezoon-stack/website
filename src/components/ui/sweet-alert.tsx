@@ -50,13 +50,14 @@ function emitAlert(alert: ActiveAlert | null) {
  * });
  */
 export function confirmAlert(options: SweetAlertOptions): Promise<boolean> {
+  const isEn = typeof document !== "undefined" && document.documentElement.lang === "en";
   return new Promise<boolean>((resolve) => {
     const alert: ActiveAlert = {
       ...options,
       id: Math.random().toString(36).substring(7),
       showCancelButton: options.showCancelButton ?? true,
-      confirmText: options.confirmText || "تأكيد",
-      cancelText: options.cancelText || "إلغاء",
+      confirmText: options.confirmText || (isEn ? "Confirm" : "تأكيد"),
+      cancelText: options.cancelText || (isEn ? "Cancel" : "إلغاء"),
       icon: options.icon || "warning",
       confirmVariant: options.confirmVariant || (options.icon === "danger" ? "danger" : "teal"),
       resolve: (val: boolean) => {
@@ -72,11 +73,12 @@ export function confirmAlert(options: SweetAlertOptions): Promise<boolean> {
  * دالة التنبيه والإشعار (بديل SweetAlert alert)
  */
 export function showAlert(options: Omit<SweetAlertOptions, "showCancelButton">): Promise<void> {
+  const isEn = typeof document !== "undefined" && document.documentElement.lang === "en";
   return new Promise<void>((resolve) => {
     confirmAlert({
       ...options,
       showCancelButton: false,
-      confirmText: options.confirmText || "حسناً",
+      confirmText: options.confirmText || (isEn ? "OK" : "حسناً"),
     }).then(() => resolve());
   });
 }

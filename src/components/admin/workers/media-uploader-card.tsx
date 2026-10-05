@@ -12,6 +12,7 @@ import {
   Eye,
   Loader2 
 } from "lucide-react";
+import { useTranslation } from "@/context/translation-context";
 
 interface MediaUploaderCardProps {
   title: string;
@@ -34,6 +35,9 @@ export function MediaUploaderCard({
   onChange,
   required = false,
 }: MediaUploaderCardProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +61,7 @@ export function MediaUploaderCard({
       onChange(result.publicUrl);
     } catch (err: any) {
       console.error("Upload error:", err);
-      setError(err?.message || "فشل رفع الملف. يرجى المحاولة مجدداً.");
+      setError(err?.message || (isAr ? "فشل رفع الملف. يرجى المحاولة مجدداً." : "Upload failed. Please try again."));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -72,7 +76,7 @@ export function MediaUploaderCard({
   };
 
   return (
-    <div className={`p-4 rounded-2xl border transition ${
+    <div dir={direction} className={`p-4 rounded-2xl border transition ${
       value 
         ? "bg-white border-emerald-300 ring-2 ring-emerald-500/10 shadow-xs" 
         : error
@@ -86,11 +90,11 @@ export function MediaUploaderCard({
             <span>{title}</span>
             {required ? (
               <span className="text-[10px] text-rose-700 font-bold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                إلزامي *
+                {isAr ? "إلزامي *" : "Required *"}
               </span>
             ) : (
               <span className="text-[10px] text-slate-500 font-medium bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                اختياري
+                {isAr ? "اختياري" : "Optional"}
               </span>
             )}
           </h4>
@@ -99,7 +103,7 @@ export function MediaUploaderCard({
         {value && (
           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-2xs">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            تم الرفع
+            {isAr ? "تم الرفع" : "Uploaded"}
           </span>
         )}
       </div>
@@ -144,7 +148,7 @@ export function MediaUploaderCard({
               className="text-xs text-slate-600 hover:text-[#207281] flex items-center gap-1 transition font-bold"
             >
               <Eye className="w-3.5 h-3.5" />
-              <span>معاينة الرابط</span>
+              <span>{isAr ? "معاينة الرابط" : "Preview Link"}</span>
             </a>
             <div className="flex items-center gap-1.5">
               <button
@@ -152,13 +156,13 @@ export function MediaUploaderCard({
                 onClick={() => fileInputRef.current?.click()}
                 className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
               >
-                تغيير
+                {isAr ? "تغيير" : "Change"}
               </button>
               <button
                 type="button"
                 onClick={handleRemove}
                 className="p-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer"
-                title="حذف"
+                title={isAr ? "حذف" : "Delete"}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -169,7 +173,9 @@ export function MediaUploaderCard({
         /* Progress State */
         <div className="h-40 rounded-xl border border-dashed border-[#207281]/40 bg-[#207281]/5 flex flex-col items-center justify-center p-4">
           <Loader2 className="w-8 h-8 text-[#207281] animate-spin mb-3" />
-          <p className="text-xs text-slate-800 font-bold mb-2">جاري رفع الملف إلى Cloudflare R2...</p>
+          <p className="text-xs text-slate-800 font-bold mb-2">
+            {isAr ? "جاري رفع الملف إلى Cloudflare R2..." : "Uploading file to Cloudflare R2..."}
+          </p>
           <div className="w-full max-w-xs bg-slate-200 rounded-full h-2 overflow-hidden">
             <div
               className="bg-[#207281] h-full transition-all duration-300"
@@ -188,10 +194,12 @@ export function MediaUploaderCard({
             <UploadCloud className="w-5 h-5" />
           </div>
           <p className="text-xs font-bold text-slate-800 group-hover:text-[#207281] transition">
-            اضغط لاختيار الملف من جهازك
+            {isAr ? "اضغط لاختيار الملف من جهازك" : "Click to select file from device"}
           </p>
           <p className="text-[11px] text-slate-500 mt-1 font-medium">
-            {isVideo ? "صيغ MP4, WebM (حد أقصى 50MB)" : "صيغ JPG, PNG, WebP (حد أقصى 5MB)"}
+            {isVideo
+              ? isAr ? "صيغ MP4, WebM (حد أقصى 50MB)" : "Formats MP4, WebM (Max 50MB)"
+              : isAr ? "صيغ JPG, PNG, WebP (حد أقصى 5MB)" : "Formats JPG, PNG, WebP (Max 5MB)"}
           </p>
         </div>
       )}

@@ -12,6 +12,7 @@ import {
   Sparkles,
   ArrowUpRight,
   ArrowLeft,
+  ArrowRight,
   ShieldCheck,
   Building2,
   Globe2
@@ -34,6 +35,8 @@ import { RecentActivityTable } from "./recent-activity-table";
 import { ContractsDistributionChart } from "./contracts-distribution-chart";
 import { MusanedPipelineCard } from "./musaned-pipeline-card";
 import { DetailedStatsGrid } from "./detailed-stats-grid";
+
+import { useTranslation } from "@/i18n/context";
 
 interface OverviewViewProps {
   user: SessionUser;
@@ -62,6 +65,9 @@ export function OverviewView({
   agenciesStats,
   airportsStats
 }: OverviewViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const isAgency = user.role === "external_agency";
 
   // Safe fallbacks for optional stats objects
@@ -127,7 +133,7 @@ export function OverviewView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir={direction}>
       
       {/* 1. Welcome Banner */}
       <div className="bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-lg shadow-[#0a2c3d]/10">
@@ -137,26 +143,26 @@ export function OverviewView({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-mono font-bold mb-3 border border-white/10">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>النظام متصل وقاعدة بيانات Neon تعمل بكفاءة</span>
+              <span>{isAr ? "النظام متصل وقاعدة بيانات Neon تعمل بكفاءة" : "System Connected & Neon Database Active"}</span>
             </div>
             
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              أهلاً بك، {user.name} 👋
+              {isAr ? `أهلاً بك، ${user.name} 👋` : `Welcome back, ${user.name} 👋`}
             </h1>
             <p className="text-xs sm:text-sm text-slate-200 mt-1 font-medium max-w-xl">
-              {user.role === "admin" && "لديك الصلاحية الكاملة لإدارة الأسعار، السير الذاتية، ومتابعة كافة عمليات مساند وموظفي المكتب."}
-              {user.role === "employee" && "لوحة العمليات التشغيلية لمتابعة استلام حجوزات العملاء ومسار إجراءات وعقود مساند."}
-              {user.role === "external_agency" && "بوابة الشريك الخارجي لرفع السير الذاتية ومتابعة الفحص وتذاكر الطيران لعمالة مكتبك."}
+              {user.role === "admin" && (isAr ? "لديك الصلاحية الكاملة لإدارة الأسعار، السير الذاتية، ومتابعة كافة عمليات مساند وموظفي المكتب." : "Full access to manage recruitment pricing, worker profiles, Musaned workflow operations, and staff.")}
+              {user.role === "employee" && (isAr ? "لوحة العمليات التشغيلية لمتابعة استلام حجوزات العملاء ومسار إجراءات وعقود مساند." : "Operations dashboard to manage incoming customer bookings and track Musaned processing stages.")}
+              {user.role === "external_agency" && (isAr ? "بوابة الشريك الخارجي لرفع السير الذاتية ومتابعة الفحص وتذاكر الطيران لعمالة مكتبك." : "Agency portal to submit candidate profiles, monitor medical results, and coordinate flight bookings.")}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <div className="px-4 py-2.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-center">
-              <div className="text-[11px] text-slate-300 font-bold">صلاحية الحساب النشط</div>
+              <div className="text-[11px] text-slate-300 font-bold">{isAr ? "صلاحية الحساب النشط" : "Active Account Role"}</div>
               <div className="text-xs font-black text-white mt-0.5">
-                {user.role === "admin" && "👑 حساب الأدمن (الإدارة)"}
-                {user.role === "employee" && "👔 حساب الموظفين (فريق العمل)"}
-                {user.role === "external_agency" && "✈️ لمكاتب العمالة الخارجية"}
+                {user.role === "admin" && (isAr ? "👑 حساب الأدمن (الإدارة)" : "👑 Admin Account")}
+                {user.role === "employee" && (isAr ? "👔 حساب الموظفين (فريق العمل)" : "👔 Staff Member")}
+                {user.role === "external_agency" && (isAr ? "✈️ لمكاتب العمالة الخارجية" : "✈️ External Agency")}
               </div>
             </div>
           </div>
@@ -173,17 +179,21 @@ export function OverviewView({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full text-white">
-                  🚨 تنبيه وصول رحلة اليوم
+                  {isAr ? "🚨 تنبيه وصول رحلة اليوم" : "🚨 Flight Arrival Alert Today"}
                 </span>
                 <span className="text-xs font-bold text-rose-100 font-mono">
-                  {stats.upcomingArrivals === 1 ? "رحلة واحدة مجدولة" : `${stats.upcomingArrivals} رحلات مجدولة`}
+                  {isAr 
+                    ? (stats.upcomingArrivals === 1 ? "رحلة واحدة مجدولة" : `${stats.upcomingArrivals} رحلات مجدولة`)
+                    : `${stats.upcomingArrivals} flight(s) scheduled`}
                 </span>
               </div>
               <h4 className="text-sm font-black text-white mt-1">
                 {stats.arrivalFlightsList[0].workerName} ({stats.arrivalFlightsList[0].nationality}) - {stats.arrivalFlightsList[0].arrivalAirport}
               </h4>
               <p className="text-xs text-rose-100 mt-0.5">
-                موعد الوصول: {stats.arrivalFlightsList[0].arrivalDate} الساعة {stats.arrivalFlightsList[0].arrivalTime} • {stats.arrivalFlightsList[0].timeStatusText} • العميل: {stats.arrivalFlightsList[0].clientName} ({stats.arrivalFlightsList[0].clientPhone})
+                {isAr
+                  ? `موعد الوصول: ${stats.arrivalFlightsList[0].arrivalDate} الساعة ${stats.arrivalFlightsList[0].arrivalTime} • ${stats.arrivalFlightsList[0].timeStatusText} • العميل: ${stats.arrivalFlightsList[0].clientName} (${stats.arrivalFlightsList[0].clientPhone})`
+                  : `Arrival: ${stats.arrivalFlightsList[0].arrivalDate} at ${stats.arrivalFlightsList[0].arrivalTime} • ${stats.arrivalFlightsList[0].timeStatusText} • Client: ${stats.arrivalFlightsList[0].clientName} (${stats.arrivalFlightsList[0].clientPhone})`}
               </p>
             </div>
           </div>
@@ -192,8 +202,8 @@ export function OverviewView({
             href="/admin/operations"
             className="px-4 py-2.5 rounded-xl bg-white text-rose-700 hover:bg-rose-50 text-xs font-black shadow-sm transition-all flex items-center gap-1.5 shrink-0 self-start sm:self-center"
           >
-            <span>شاشة استقبال المطار</span>
-            <ArrowLeft className="w-4 h-4" />
+            <span>{isAr ? "شاشة استقبال المطار" : "Airport Reception Screen"}</span>
+            <ArrowIcon className="w-4 h-4" />
           </Link>
         </div>
       )}
@@ -201,22 +211,26 @@ export function OverviewView({
       {/* 2. Primary KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <KpiCard
-          title="إجمالي السير الذاتية"
+          title={isAr ? "إجمالي السير الذاتية" : "Total Candidates (CVs)"}
           value={String(stats.totalWorkers)}
-          subtitle={`${stats.publishedWorkers} معروضة في الموقع العام`}
+          subtitle={isAr ? `${stats.publishedWorkers} معروضة في الموقع العام` : `${stats.publishedWorkers} published on public website`}
           icon={Users2}
-          trend={{ value: `${stats.totalWorkers} مسجلة`, isPositive: true }}
+          trend={{ value: isAr ? `${stats.totalWorkers} مسجلة` : `${stats.totalWorkers} Registered`, isPositive: true }}
           accentColor="text-[#207281]"
           bgColor="bg-[#207281]/10"
         />
 
         <KpiCard
-          title="طلبات وحجوزات جديدة"
+          title={isAr ? "طلبات وحجوزات جديدة" : "New Bookings & Leads"}
           value={String(stats.totalBookings)}
-          subtitle={stats.unassignedBookings > 0 ? `${stats.unassignedBookings} تحتاج تواصل وتأكيد` : "كافة الطلبات مستلمة ومتابعة"}
+          subtitle={stats.unassignedBookings > 0 
+            ? (isAr ? `${stats.unassignedBookings} تحتاج تواصل وتأكيد` : `${stats.unassignedBookings} require follow-up`) 
+            : (isAr ? "كافة الطلبات مستلمة ومتابعة" : "All bookings assigned and tracked")}
           icon={ClipboardList}
           trend={{ 
-            value: stats.unassignedBookings > 0 ? `${stats.unassignedBookings} غير مسندة` : "محدث بالكامل", 
+            value: stats.unassignedBookings > 0 
+              ? (isAr ? `${stats.unassignedBookings} غير مسندة` : `${stats.unassignedBookings} Unassigned`) 
+              : (isAr ? "محدث بالكامل" : "Up to date"), 
             isPositive: stats.unassignedBookings === 0 
           }}
           accentColor="text-amber-600"
@@ -224,28 +238,30 @@ export function OverviewView({
         />
 
         <KpiCard
-          title="عقود مساند قيد الإجراء"
+          title={isAr ? "عقود مساند قيد الإجراء" : "Active Musaned Contracts"}
           value={String(stats.activeContracts)}
-          subtitle="بمختلف مراحل الفحص والتفييز"
+          subtitle={isAr ? "بمختلف مراحل الفحص والتفييز" : "In medical, wekala, or visa stages"}
           icon={FileCheck2}
-          trend={{ value: "متابعة مساند المباشرة", isPositive: true }}
+          trend={{ value: isAr ? "متابعة مساند المباشرة" : "Musaned Live Track", isPositive: true }}
           accentColor="text-blue-600"
           bgColor="bg-blue-500/10"
         />
 
         <KpiCard
-          title="رحلات تصل اليوم (أقل من 12 ساعة)"
+          title={isAr ? "رحلات تصل اليوم (أقل من 12 ساعة)" : "Arrival Flights Today (<12h)"}
           value={String(stats.upcomingArrivals)}
           subtitle={
             stats.upcomingArrivals > 0
               ? stats.arrivalFlightsList && stats.arrivalFlightsList.length > 0
-                ? `${stats.arrivalFlightsList[0].arrivalAirport} (${stats.arrivalFlightsList[0].arrivalTime || "اليوم"})`
-                : "تتطلب حضور مندوب الاستقبال"
-              : "لا توجد رحلات تصل اليوم أو خلال 12 ساعة"
+                ? `${stats.arrivalFlightsList[0].arrivalAirport} (${stats.arrivalFlightsList[0].arrivalTime || (isAr ? "اليوم" : "Today")})`
+                : (isAr ? "تتطلب حضور مندوب الاستقبال" : "Requires airport pickup delegate")
+              : (isAr ? "لا توجد رحلات تصل اليوم أو خلال 12 ساعة" : "No flights arriving today or within 12h")
           }
           icon={PlaneTakeoff}
           trend={{ 
-            value: stats.upcomingArrivals > 0 ? "استقبال عاجل اليوم" : "محدث لحظياً", 
+            value: stats.upcomingArrivals > 0 
+              ? (isAr ? "استقبال عاجل اليوم" : "Urgent Arrival") 
+              : (isAr ? "محدث لحظياً" : "Live Synced"), 
             isPositive: stats.upcomingArrivals === 0 
           }}
           accentColor={stats.upcomingArrivals > 0 ? "text-rose-600" : "text-emerald-600"}

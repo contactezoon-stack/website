@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
+import { useTranslation } from "@/i18n/context";
 
 interface OfficialCvSheetProps {
   worker: WorkerCV;
@@ -30,6 +31,7 @@ export function OfficialCvSheet({
 }: OfficialCvSheetProps) {
   const [copied, setCopied] = useState(false);
   const cvRef = useRef<HTMLDivElement>(null);
+  const { locale } = useTranslation();
 
   // Absolute CV URL for QR Code and sharing
   const origin =
@@ -142,7 +144,10 @@ export function OfficialCvSheet({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const whatsappMessage = `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود المرجعي [${worker.referenceCode}] من جنسية (${worker.nationalityAr}). الرابط: ${cvUrl}`;
+  const whatsappMessage =
+    locale === "en"
+      ? `Hello Kafaa Recruitment, I would like to inquire about and book the candidate (${worker.fullNameEn || worker.fullNameAr}) with reference code [${worker.referenceCode}] from (${worker.nationalityEn || worker.nationalityAr}). Link: ${cvUrl}`
+      : `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود المرجعي [${worker.referenceCode}] من جنسية (${worker.nationalityAr}). الرابط: ${cvUrl}`;
   const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
     whatsappMessage
   )}`;
@@ -215,7 +220,9 @@ export function OfficialCvSheet({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-xs font-bold text-slate-800">
-              نموذج السيرة الرسمية المعتمدة - مكتب كفاءة للإستقدام
+              {locale === "en"
+                ? "Official Certified CV Form - Kafaa Recruitment"
+                : "نموذج السيرة الرسمية المعتمدة - مكتب كفاءة للإستقدام"}
             </span>
             <span className="text-[11px] font-mono font-bold text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-md border border-[#207281]/20">
               {worker.referenceCode}
@@ -230,7 +237,7 @@ export function OfficialCvSheet({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0a2c3d] hover:bg-[#124258] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>طباعة / PDF</span>
+              <span>{locale === "en" ? "Print / PDF" : "طباعة / PDF"}</span>
             </button>
 
             {/* Share / Copy */}
@@ -242,12 +249,14 @@ export function OfficialCvSheet({
               {copied ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">تم النسخ</span>
+                  <span className="text-emerald-700">
+                    {locale === "en" ? "Copied" : "تم النسخ"}
+                  </span>
                 </>
               ) : (
                 <>
                   <Share2 className="w-3.5 h-3.5" />
-                  <span>نسخ الرابط</span>
+                  <span>{locale === "en" ? "Copy Link" : "نسخ الرابط"}</span>
                 </>
               )}
             </button>
@@ -260,7 +269,7 @@ export function OfficialCvSheet({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-all shadow-xs"
             >
               <MessageCircle className="w-3.5 h-3.5 fill-white" />
-              <span>حجز فوري</span>
+              <span>{locale === "en" ? "Book Now" : "حجز فوري"}</span>
             </a>
 
             {/* Close button if modal */}
@@ -419,9 +428,15 @@ export function OfficialCvSheet({
                       } animate-pulse`}
                     />
                     {worker.status === "reserved"
-                      ? "محجوزة مؤقتاً"
+                      ? locale === "en"
+                        ? "Temporarily Reserved"
+                        : "محجوزة مؤقتاً"
                       : worker.status === "contracted"
-                      ? "تم التعاقد"
+                      ? locale === "en"
+                        ? "Contracted"
+                        : "تم التعاقد"
+                      : locale === "en"
+                      ? "Available for Booking"
                       : "متاحة للحجز"}
                   </span>
                 </div>

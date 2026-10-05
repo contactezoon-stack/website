@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   Archive,
   ArrowRight,
+  ArrowLeft,
   Search,
   RotateCcw,
   PlaneLanding,
@@ -23,6 +24,7 @@ import {
   AlertCircle,
   X,
 } from "lucide-react";
+import { useTranslation } from "@/context/translation-context";
 import {
   RecruitmentContractItem,
   restoreArchivedContractAction,
@@ -42,6 +44,9 @@ export function OperationsArchiveView({
   arrivedThisMonth,
   currentUserRole,
 }: OperationsArchiveViewProps) {
+  const { t, locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [contracts, setContracts] = useState<RecruitmentContractItem[]>(initialContracts);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNationality, setSelectedNationality] = useState("all");
@@ -53,11 +58,13 @@ export function OperationsArchiveView({
   const availableNationalities = useMemo(() => {
     const map = new Map<string, number>();
     contracts.forEach((c) => {
-      const name = c.worker?.nationalityAr || c.worker?.nationality || "أخرى";
+      const name = isAr
+        ? (c.worker?.nationalityAr || c.worker?.nationality || "أخرى")
+        : (c.worker?.nationality || c.worker?.nationalityAr || "Other");
       map.set(name, (map.get(name) || 0) + 1);
     });
     return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
-  }, [contracts]);
+  }, [contracts, isAr]);
 
   // Filtered contracts
   const filteredContracts = useMemo(() => {
@@ -80,7 +87,9 @@ export function OperationsArchiveView({
 
     if (selectedNationality !== "all") {
       list = list.filter(
-        (c) => (c.worker?.nationalityAr || c.worker?.nationality || "أخرى") === selectedNationality
+        (c) =>
+          (c.worker?.nationalityAr || c.worker?.nationality || "أخرى") === selectedNationality ||
+          (c.worker?.nationality || c.worker?.nationalityAr || "Other") === selectedNationality
       );
     }
 
@@ -97,13 +106,15 @@ export function OperationsArchiveView({
         setContracts((prev) => prev.filter((c) => c.id !== contractToRestore.id));
         setFeedback({
           type: "success",
-          text: `تم استعادة معاملة العميل ${contractToRestore.client.fullName} بنجاح إلى مسار العمليات النشطة ✓`,
+          text: isAr
+            ? `تم استعادة معاملة العميل ${contractToRestore.client.fullName} بنجاح إلى مسار العمليات النشطة ✓`
+            : `Transaction for client ${contractToRestore.client.fullName} restored successfully to active operations ✓`,
         });
         setContractToRestore(null);
       } else {
         setFeedback({
           type: "error",
-          text: res.error || "فشلت عملية استعادة المعاملة",
+          text: res.error || (isAr ? "فشلت عملية استعادة المعاملة" : "Failed to restore transaction"),
         });
       }
       setTimeout(() => setFeedback(null), 4000);
@@ -114,19 +125,33 @@ export function OperationsArchiveView({
   const handleExportCsv = () => {
     if (filteredContracts.length === 0) return;
 
-    const headers = [
-      "رقم المعاملة",
-      "اسم العميل",
-      "رقم الهوية",
-      "رقم الجوال",
-      "اسم العاملة بالإنجليزي",
-      "رقم الجواز",
-      "الجنسية",
-      "رقم التأشيرة",
-      "تاريخ الوصول",
-      "مطار الوصول",
-      "تاريخ الأرشفة",
-    ];
+    const headers = isAr
+      ? [
+          "رقم المعاملة",
+          "اسم العميل",
+          "رقم الهوية",
+          "رقم الجوال",
+          "اسم العاملة بالإنجليزي",
+          "رقم الجواز",
+          "الجنسية",
+          "رقم التأشيرة",
+          "تاريخ الوصول",
+          "مطار الوصول",
+          "تاريخ الأرشفة",
+        ]
+      : [
+          "Transaction #",
+          "Client Name",
+          "National ID",
+          "Phone Number",
+          "Worker Name (EN)",
+          "Passport #",
+          "Nationality",
+          "Visa #",
+          "Arrival Date",
+          "Arrival Airport",
+          "Archived Date",
+        ];
 
     const rows = filteredContracts.map((c) => [
       c.serialNumber,
@@ -135,7 +160,7 @@ export function OperationsArchiveView({
       `"${c.client.primaryPhone}"`,
       `"${c.worker.fullNameEn.replace(/"/g, '""')}"`,
       `"${c.worker.passportNumber}"`,
-      `"${c.worker.nationalityAr}"`,
+      `"${isAr ? c.worker.nationalityAr : (c.worker.nationality || c.worker.nationalityAr)}"`,
       `"${c.visaNumber}"`,
       `"${c.arrivalDate || ""}"`,
       `"${c.arrivalAirport || ""}"`,
@@ -154,7 +179,7 @@ export function OperationsArchiveView({
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div dir={direction} className="space-y-6 pb-16">
       {/* Toast Feedback */}
       {feedback && (
         <div
@@ -188,11 +213,13 @@ export function OperationsArchiveView({
             href="/admin/operations"
             className="text-slate-500 hover:text-[#207281] flex items-center gap-1 font-bold transition-colors"
           >
-            <ArrowRight className="w-4 h-4" />
-            <span>العودة إلى مسار عمليات مساند</span>
+            {isAr ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
+            <span>{isAr ? "العودة إلى مسار عمليات مساند" : "Back to Musaned Operations"}</span>
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="text-slate-800 font-black">أرشيف المعاملات والعمالة الواصلة</span>
+          <span className="text-slate-800 font-black">
+            {isAr ? "أرشيف المعاملات والعمالة الواصلة" : "Transactions & Arrived Workers Archive"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -202,7 +229,7 @@ export function OperationsArchiveView({
             className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>تصدير إكسل ({filteredContracts.length})</span>
+            <span>{isAr ? `تصدير إكسل (${filteredContracts.length})` : `Export Excel (${filteredContracts.length})`}</span>
           </button>
         </div>
       </div>
@@ -214,24 +241,26 @@ export function OperationsArchiveView({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
               <PlaneLanding className="w-3.5 h-3.5" />
-              <span>المعاملات المكتملة والأرشيف الرسمي</span>
+              <span>{isAr ? "المعاملات المكتملة والأرشيف الرسمي" : "Completed Transactions & Official Archive"}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-white">
-              سجل المعاملات المؤرشفة والعمالة الواصلة
+              {isAr ? "سجل المعاملات المؤرشفة والعمالة الواصلة" : "Archived Transactions & Arrived Workers Record"}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              هنا تجد كافة العقود والمعاملات التي تم تأكيد وصول العاملة لها واستكمال كافة مراحلها بنجاح، محفوظة للرجوع إليها وللسجلات القانونية مع إمكانية استعادتها لأي سبب.
+              {isAr
+                ? "هنا تجد كافة العقود والمعاملات التي تم تأكيد وصول العاملة لها واستكمال كافة مراحلها بنجاح، محفوظة للرجوع إليها وللسجلات القانونية مع إمكانية استعادتها لأي سبب."
+                : "Here you can find all contracts and transactions where worker arrival was confirmed and all stages successfully completed, archived for legal and reference purposes with restore capability."}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 shrink-0 w-full sm:w-auto">
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 text-center min-w-[130px]">
               <div className="text-2xl font-black text-white font-mono">{contracts.length}</div>
-              <div className="text-[11px] text-slate-300 mt-0.5">إجمالي المؤرشفين</div>
+              <div className="text-[11px] text-slate-300 mt-0.5">{isAr ? "إجمالي المؤرشفين" : "Total Archived"}</div>
             </div>
             <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 text-center min-w-[130px]">
               <div className="text-2xl font-black text-emerald-400 font-mono">{arrivedThisMonth}</div>
-              <div className="text-[11px] text-slate-300 mt-0.5">وصول هذا الشهر</div>
+              <div className="text-[11px] text-slate-300 mt-0.5">{isAr ? "وصول هذا الشهر" : "Arrived This Month"}</div>
             </div>
           </div>
         </div>
@@ -240,18 +269,22 @@ export function OperationsArchiveView({
       {/* Filter and Search Bar */}
       <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-96">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+          <Search className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث باسم العميل، العاملة، الجواز، التأشيرة..."
-            className="w-full pr-10 pl-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#207281]/30 focus:border-[#207281]"
+            placeholder={isAr ? "بحث باسم العميل، العاملة، الجواز، التأشيرة..." : "Search by client, worker, passport, visa..."}
+            className={`w-full py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#207281]/30 focus:border-[#207281] ${
+              isAr ? "pr-10 pl-3.5" : "pl-10 pr-3.5"
+            }`}
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className={`absolute top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer ${
+                isAr ? "left-3" : "right-3"
+              }`}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -264,7 +297,9 @@ export function OperationsArchiveView({
             onChange={(e) => setSelectedNationality(e.target.value)}
             className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-[#207281]/30"
           >
-            <option value="all">كافة الجنسيات ({contracts.length})</option>
+            <option value="all">
+              {isAr ? `كافة الجنسيات (${contracts.length})` : `All Nationalities (${contracts.length})`}
+            </option>
             {availableNationalities.map((nat) => (
               <option key={nat.name} value={nat.name}>
                 {nat.name} ({nat.count})
@@ -273,7 +308,7 @@ export function OperationsArchiveView({
           </select>
 
           <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-2 rounded-xl">
-            {filteredContracts.length} معاملة
+            {isAr ? `${filteredContracts.length} معاملة` : `${filteredContracts.length} transactions`}
           </span>
         </div>
       </div>
@@ -282,18 +317,24 @@ export function OperationsArchiveView({
       {filteredContracts.length === 0 ? (
         <div className="p-16 bg-white rounded-3xl border border-slate-200 text-center text-slate-400 shadow-2xs">
           <Archive className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-          <h3 className="text-sm font-bold text-slate-700">لا توجد معاملات مؤرشفة مطابقة للبحث</h3>
+          <h3 className="text-sm font-bold text-slate-700">
+            {isAr ? "لا توجد معاملات مؤرشفة مطابقة للبحث" : "No archived transactions match your search"}
+          </h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
             {contracts.length === 0
-              ? "لم يتم أرشفة أي معاملة حتى الآن. عندما تصل العاملة يمكنك الضغط على زر (تم وصول العاملة) في مسار العمليات لنقلها إلى هنا."
-              : "جرب تغيير مصطلح البحث أو الفلتر المختار."}
+              ? isAr
+                ? "لم يتم أرشفة أي معاملة حتى الآن. عندما تصل العاملة يمكنك الضغط على زر (تم وصول العاملة) في مسار العمليات لنقلها إلى هنا."
+                : "No transactions archived yet. When a worker arrives, click 'Worker Arrived' in operations to move it here."
+              : isAr
+              ? "جرب تغيير مصطلح البحث أو الفلتر المختار."
+              : "Try changing the search query or selected filter."}
           </p>
           <Link
             href="/admin/operations"
             className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-xl bg-[#207281] text-white text-xs font-bold hover:bg-[#1a5d6a] transition-colors"
           >
-            <ArrowRight className="w-4 h-4" />
-            <span>الانتقال لمسار العمليات</span>
+            {isAr ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
+            <span>{isAr ? "الانتقال لمسار العمليات" : "Go to Operations"}</span>
           </Link>
         </div>
       ) : (
@@ -314,13 +355,17 @@ export function OperationsArchiveView({
                       <span>{c.client.fullName}</span>
                       <span className="text-slate-300">•</span>
                       <span className="text-xs font-mono text-[#207281] font-bold">
-                        تأشيرة #{c.visaNumber}
+                        {isAr ? `تأشيرة #${c.visaNumber}` : `Visa #${c.visaNumber}`}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
-                      <span>عقد: {c.contractDate}</span>
+                      <span>{isAr ? "عقد:" : "Contract:"} {c.contractDate}</span>
                       <span>•</span>
-                      <span>{c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي"}</span>
+                      <span>
+                        {isAr
+                          ? (c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي")
+                          : (c.agency?.nameEn || c.agency?.nameAr || "External Agency")}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -328,7 +373,7 @@ export function OperationsArchiveView({
                 <div className="flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold text-xs">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>تم الوصول والأرشفة</span>
+                    <span>{isAr ? "تم الوصول والأرشفة" : "Arrived & Archived"}</span>
                   </span>
                 </div>
               </div>
@@ -339,21 +384,23 @@ export function OperationsArchiveView({
                 <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70 space-y-2">
                   <div className="text-[11px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-[#207281]" />
-                    <span>بيانات العميل والكفيل</span>
+                    <span>{isAr ? "بيانات العميل والكفيل" : "Client & Sponsor Details"}</span>
                   </div>
 
                   <div className="text-xs space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400 text-[11px]">الهوية الوطنية:</span>
+                      <span className="text-slate-400 text-[11px]">{isAr ? "الهوية الوطنية:" : "National ID:"}</span>
                       <span className="font-mono font-bold text-slate-700">{c.client.nationalId}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400 text-[11px]">رقم الجوال:</span>
+                      <span className="text-slate-400 text-[11px]">{isAr ? "رقم الجوال:" : "Phone Number:"}</span>
                       <span className="font-mono font-bold text-slate-700 dir-ltr">{c.client.primaryPhone}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400 text-[11px]">مدينة الوصول:</span>
-                      <span className="font-bold text-slate-700">{c.arrivalCity || "غير محدد"}</span>
+                      <span className="text-slate-400 text-[11px]">{isAr ? "مدينة الوصول:" : "Arrival City:"}</span>
+                      <span className="font-bold text-slate-700">
+                        {c.arrivalCity || (isAr ? "غير محدد" : "Not specified")}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -372,16 +419,20 @@ export function OperationsArchiveView({
 
                   <div className="min-w-0 flex-1 space-y-1 text-xs">
                     <div className="font-black text-slate-900 text-xs truncate">
-                      {c.worker.fullNameAr || c.worker.fullNameEn}
+                      {isAr ? (c.worker.fullNameAr || c.worker.fullNameEn) : (c.worker.fullNameEn || c.worker.fullNameAr)}
                     </div>
                     <div className="text-slate-500 text-[11px] truncate">
-                      {c.worker.fullNameEn}
+                      {isAr ? c.worker.fullNameEn : c.worker.fullNameAr}
                     </div>
                     <div className="text-slate-500 text-[10px] font-mono">
-                      جواز: #{c.worker.passportNumber}
+                      {isAr ? "جواز:" : "Passport:"} #{c.worker.passportNumber}
                     </div>
                     <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                      <span>الجنسية: {c.worker.nationalityAr}</span>
+                      <span>
+                        {isAr
+                          ? `الجنسية: ${c.worker.nationalityAr}`
+                          : `Nationality: ${c.worker.nationality || c.worker.nationalityAr}`}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -396,18 +447,20 @@ export function OperationsArchiveView({
                     </div>
                     <div>
                       <div className="font-bold text-emerald-950 text-xs">
-                        تأكيد الوصول: {c.arrivalDate || c.travelDate || "تم تأكيد الوصول"}
+                        {isAr ? "تأكيد الوصول:" : "Arrival Confirmed:"}{" "}
+                        {c.arrivalDate || c.travelDate || (isAr ? "تم تأكيد الوصول" : "Confirmed")}
                         {c.arrivalTime && ` (${c.arrivalTime})`}
                       </div>
                       <div className="text-[11px] text-emerald-700 font-medium">
-                        المطار: {c.arrivalAirport || c.arrivalCity || "مطار الوصول المعتمد"}
+                        {isAr ? "المطار:" : "Airport:"}{" "}
+                        {c.arrivalAirport || c.arrivalCity || (isAr ? "مطار الوصول المعتمد" : "Confirmed Airport")}
                       </div>
                     </div>
                   </div>
 
                   {c.archivedAt && (
                     <div className="text-[10px] text-slate-400 font-mono">
-                      تاريخ الأرشفة: {c.archivedAt.slice(0, 10)}
+                      {isAr ? "تاريخ الأرشفة:" : "Archived Date:"} {c.archivedAt.slice(0, 10)}
                     </div>
                   )}
                 </div>
@@ -423,7 +476,7 @@ export function OperationsArchiveView({
                     className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
-                    <span>مراسلة العميل</span>
+                    <span>{isAr ? "مراسلة العميل" : "Chat with Client"}</span>
                   </a>
 
                   {c.worker.generatedCvPdfUrl && (
@@ -434,7 +487,7 @@ export function OperationsArchiveView({
                       className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5 text-[#207281]" />
-                      <span>السيرة الذاتية</span>
+                      <span>{isAr ? "السيرة الذاتية" : "CV Profile"}</span>
                     </a>
                   )}
                 </div>
@@ -444,10 +497,14 @@ export function OperationsArchiveView({
                   type="button"
                   onClick={() => setContractToRestore(c)}
                   className="px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="استعادة هذه المعاملة ونقلها إلى مسار العمليات النشطة مجدداً"
+                  title={
+                    isAr
+                      ? "استعادة هذه المعاملة ونقلها إلى مسار العمليات النشطة مجدداً"
+                      : "Restore this transaction back to active operations"
+                  }
                 >
                   <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
-                  <span>استعادة للعمليات النشطة</span>
+                  <span>{isAr ? "استعادة للعمليات النشطة" : "Restore to Active"}</span>
                 </button>
               </div>
             </div>
@@ -457,25 +514,42 @@ export function OperationsArchiveView({
 
       {/* Restore Confirmation Modal */}
       {contractToRestore && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70" dir={direction}>
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
                 <RotateCcw className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900">استعادة المعاملة من الأرشيف</h3>
-                <p className="text-xs text-slate-400 mt-0.5">معاملة #{contractToRestore.serialNumber}</p>
+                <h3 className="text-base font-black text-slate-900">
+                  {isAr ? "استعادة المعاملة من الأرشيف" : "Restore Transaction from Archive"}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {isAr ? "معاملة" : "Transaction"} #{contractToRestore.serialNumber}
+                </p>
               </div>
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              هل أنت متأكد من رغبتك في استعادة معاملة العميل{" "}
-              <strong className="text-slate-900">{contractToRestore.client.fullName}</strong> والعاملة{" "}
-              <strong className="text-slate-900">
-                {contractToRestore.worker.fullNameAr || contractToRestore.worker.fullNameEn}
-              </strong>{" "}
-              وإعادتها إلى مسار العمليات الجارية؟
+              {isAr ? (
+                <>
+                  هل أنت متأكد من رغبتك في استعادة معاملة العميل{" "}
+                  <strong className="text-slate-900">{contractToRestore.client.fullName}</strong> والعاملة{" "}
+                  <strong className="text-slate-900">
+                    {contractToRestore.worker.fullNameAr || contractToRestore.worker.fullNameEn}
+                  </strong>{" "}
+                  وإعادتها إلى مسار العمليات الجارية؟
+                </>
+              ) : (
+                <>
+                  Are you sure you want to restore the transaction for client{" "}
+                  <strong className="text-slate-900">{contractToRestore.client.fullName}</strong> and worker{" "}
+                  <strong className="text-slate-900">
+                    {contractToRestore.worker.fullNameEn || contractToRestore.worker.fullNameAr}
+                  </strong>{" "}
+                  back to active operations?
+                </>
+              )}
             </p>
 
             <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -485,7 +559,7 @@ export function OperationsArchiveView({
                 disabled={isPending}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
               >
-                إلغاء
+                {isAr ? "إلغاء" : "Cancel"}
               </button>
               <button
                 type="button"
@@ -493,7 +567,13 @@ export function OperationsArchiveView({
                 disabled={isPending}
                 className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
-                {isPending ? "جاري الاستعادة..." : "تأكيد الاستعادة"}
+                {isPending
+                  ? isAr
+                    ? "جاري الاستعادة..."
+                    : "Restoring..."
+                  : isAr
+                  ? "تأكيد الاستعادة"
+                  : "Confirm Restore"}
               </button>
             </div>
           </div>

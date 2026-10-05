@@ -40,6 +40,7 @@ import {
   UserRole,
 } from "@/lib/auth/roles";
 import { updateUserPermissionsAction } from "@/lib/actions/users-admin";
+import { useTranslation } from "@/i18n/context";
 
 interface UserPermissionsModalProps {
   user: AdminUserItem | null;
@@ -71,6 +72,9 @@ export function UserPermissionsModal({
   onPermissionsUpdated,
   currentUserId,
 }: UserPermissionsModalProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   if (!isOpen || !user) return null;
 
   const isSelf = user.id === currentUserId;
@@ -97,7 +101,11 @@ export function UserPermissionsModal({
   const handleToggleModule = (key: PermissionModuleKey) => {
     // If self-admin, prevent disabling users or settings
     if (isSelf && (key === "users" || key === "settings") && permissions[key]?.allowed) {
-      setErrorMsg("لا يمكنك تعطيل صلاحية إدارة المستخدمين أو الإعدادات لحسابك الحالي لضمان استمرارية الإدارة.");
+      setErrorMsg(
+        isAr
+          ? "لا يمكنك تعطيل صلاحية إدارة المستخدمين أو الإعدادات لحسابك الحالي لضمان استمرارية الإدارة."
+          : "You cannot disable user management or settings permissions for your own account to ensure administrative continuity."
+      );
       return;
     }
 
@@ -238,19 +246,19 @@ export function UserPermissionsModal({
     try {
       const res = await updateUserPermissionsAction(user.id, permissions);
       if (!res.success) {
-        setErrorMsg(res.error || "فشل حفظ الصلاحيات.");
+        setErrorMsg(res.error || (isAr ? "فشل حفظ الصلاحيات." : "Failed to save permissions."));
         setLoading(false);
         return;
       }
 
-      setSuccessMsg("تم حفظ وتحديث صلاحيات المستخدم بنجاح!");
+      setSuccessMsg(isAr ? "تم حفظ وتحديث صلاحيات المستخدم بنجاح!" : "User permissions updated and saved successfully!");
       onPermissionsUpdated(user.id, permissions);
 
       setTimeout(() => {
         onClose();
       }, 1000);
     } catch (err: any) {
-      setErrorMsg(err?.message || "حدث خطأ غير متوقع.");
+      setErrorMsg(err?.message || (isAr ? "حدث خطأ غير متوقع." : "An unexpected error occurred."));
     } finally {
       setLoading(false);
     }
@@ -262,7 +270,7 @@ export function UserPermissionsModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in duration-200" dir={direction}>
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[90vh]">
         {/* ================= 1. MODAL HEADER ================= */}
         <div className="p-5 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-slate-50 via-teal-50/20 to-slate-50 dark:from-slate-900 dark:via-teal-950/20 dark:to-slate-900 flex items-center justify-between shrink-0">
@@ -273,14 +281,16 @@ export function UserPermissionsModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-black text-slate-900 dark:text-white">
-                  دايلوج تخصيص الصلاحيات الفردية
+                  {isAr ? "دايلوج تخصيص الصلاحيات الفردية" : "Custom Permissions Dialog"}
                 </h2>
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-300 dark:border-teal-800">
-                  تحكم دقيق (Granular RBAC)
+                  {isAr ? "تحكم دقيق (Granular RBAC)" : "Granular RBAC"}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                تحديد وضبط الأقسام والعمليات المسموحة للمستخدم بشكل مخصص ومباشر
+                {isAr
+                  ? "تحديد وضبط الأقسام والعمليات المسموحة للمستخدم بشكل مخصص ومباشر"
+                  : "Configure and fine-tune module access and operations directly for this user"}
               </p>
             </div>
           </div>
@@ -288,7 +298,7 @@ export function UserPermissionsModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -307,7 +317,7 @@ export function UserPermissionsModal({
                 </span>
                 {isSelf && (
                   <span className="text-[10px] bg-teal-600 text-white font-bold px-1.5 py-0.5 rounded-md">
-                    حسابك الحالي
+                    {isAr ? "حسابك الحالي" : "Current Account"}
                   </span>
                 )}
               </div>
@@ -319,12 +329,14 @@ export function UserPermissionsModal({
 
           {/* Allowed Modules Progress */}
           <div className="flex items-center gap-3 bg-white dark:bg-slate-900 px-4 py-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-            <div className="text-right">
+            <div className={isAr ? "text-right" : "text-left"}>
               <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                الأقسام المسموحة
+                {isAr ? "الأقسام المسموحة" : "Allowed Modules"}
               </div>
               <div className="text-xs font-black text-slate-900 dark:text-white">
-                {allowedCount} من {totalCount} قسم ({percentage}%)
+                {isAr
+                  ? `${allowedCount} من ${totalCount} قسم (${percentage}%)`
+                  : `${allowedCount} of ${totalCount} modules (${percentage}%)`}
               </div>
             </div>
             <div className="w-16 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -347,44 +359,44 @@ export function UserPermissionsModal({
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs font-bold text-slate-500 ml-1 flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              قوالب جاهزة:
+              {isAr ? "قوالب جاهزة:" : "Presets:"}
             </span>
             <button
               type="button"
               onClick={() => applyPreset("admin")}
               className="text-xs font-bold px-2.5 py-1 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 transition cursor-pointer"
             >
-              👑 مدير كامل الصلاحيات
+              {isAr ? "👑 مدير كامل الصلاحيات" : "👑 Full System Admin"}
             </button>
             <button
               type="button"
               onClick={() => applyPreset("operations")}
               className="text-xs font-bold px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition cursor-pointer"
             >
-              📑 عمليات وعقود مساند
+              {isAr ? "📑 عمليات وعقود مساند" : "📑 Operations & Musaned"}
             </button>
             <button
               type="button"
               onClick={() => applyPreset("sales")}
               className="text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
             >
-              🎯 خدمة عملاء وحجوزات
+              {isAr ? "🎯 خدمة عملاء وحجوزات" : "🎯 Support & Bookings"}
             </button>
             <button
               type="button"
               onClick={() => applyPreset("readonly")}
               className="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition cursor-pointer"
             >
-              👁️ استعراض فقط
+              {isAr ? "👁️ استعراض فقط" : "👁️ Read-Only Access"}
             </button>
             <button
               type="button"
               onClick={() => applyPreset("default")}
               className="text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition flex items-center gap-1 cursor-pointer"
-              title="إعادة الصلاحيات الافتراضية المحددة لدور هذا المستخدم"
+              title={isAr ? "إعادة الصلاحيات الافتراضية المحددة لدور هذا المستخدم" : "Reset to default role permissions"}
             >
               <RotateCcw className="w-3 h-3" />
-              افتراضي الدور ({user.role})
+              {isAr ? `افتراضي الدور (${user.role})` : `Role Default (${user.role})`}
             </button>
           </div>
 
@@ -394,7 +406,7 @@ export function UserPermissionsModal({
               onClick={() => handleSelectAll(true)}
               className="text-teal-700 dark:text-teal-400 hover:underline px-2 py-0.5 cursor-pointer"
             >
-              تفعيل الكل
+              {isAr ? "تفعيل الكل" : "Enable All"}
             </button>
             <span className="text-slate-300">|</span>
             <button
@@ -402,7 +414,7 @@ export function UserPermissionsModal({
               onClick={() => handleSelectAll(false)}
               className="text-red-600 dark:text-red-400 hover:underline px-2 py-0.5 cursor-pointer"
             >
-              تعطيل الكل
+              {isAr ? "تعطيل الكل" : "Disable All"}
             </button>
           </div>
         </div>
@@ -412,57 +424,57 @@ export function UserPermissionsModal({
           <button
             type="button"
             onClick={() => setFilterCategory("all")}
-            className={`px-3 py-1 rounded-xl transition ${
+            className={`px-3 py-1 rounded-xl transition cursor-pointer ${
               filterCategory === "all"
                 ? "bg-slate-900 text-white dark:bg-teal-600"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700"
             }`}
           >
-            كافة الأقسام ({SYSTEM_MODULES_METADATA.length})
+            {isAr ? `كافة الأقسام (${SYSTEM_MODULES_METADATA.length})` : `All Modules (${SYSTEM_MODULES_METADATA.length})`}
           </button>
           <button
             type="button"
             onClick={() => setFilterCategory("core")}
-            className={`px-3 py-1 rounded-xl transition ${
+            className={`px-3 py-1 rounded-xl transition cursor-pointer ${
               filterCategory === "core"
                 ? "bg-slate-900 text-white dark:bg-teal-600"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700"
             }`}
           >
-            الرئيسية والطلبات
+            {isAr ? "الرئيسية والطلبات" : "Core & Bookings"}
           </button>
           <button
             type="button"
             onClick={() => setFilterCategory("operations")}
-            className={`px-3 py-1 rounded-xl transition ${
+            className={`px-3 py-1 rounded-xl transition cursor-pointer ${
               filterCategory === "operations"
                 ? "bg-slate-900 text-white dark:bg-teal-600"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700"
             }`}
           >
-            السير الذاتية ومسار مساند
+            {isAr ? "السير الذاتية ومسار مساند" : "CVs & Operations"}
           </button>
           <button
             type="button"
             onClick={() => setFilterCategory("partners")}
-            className={`px-3 py-1 rounded-xl transition ${
+            className={`px-3 py-1 rounded-xl transition cursor-pointer ${
               filterCategory === "partners"
                 ? "bg-slate-900 text-white dark:bg-teal-600"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700"
             }`}
           >
-            المكاتب والوكالات
+            {isAr ? "المكاتب والوكالات" : "Partners & Agencies"}
           </button>
           <button
             type="button"
             onClick={() => setFilterCategory("system")}
-            className={`px-3 py-1 rounded-xl transition ${
+            className={`px-3 py-1 rounded-xl transition cursor-pointer ${
               filterCategory === "system"
                 ? "bg-slate-900 text-white dark:bg-teal-600"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700"
             }`}
           >
-            النظام والإعدادات
+            {isAr ? "النظام والإعدادات" : "System & Settings"}
           </button>
         </div>
 
@@ -512,14 +524,14 @@ export function UserPermissionsModal({
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="font-bold text-xs text-slate-900 dark:text-white">
-                            {module.nameAr}
+                            {isAr ? module.nameAr : module.nameEn}
                           </h4>
                           <span className="font-mono text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-md direction-ltr">
                             {module.route}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          {module.description}
+                          {isAr ? module.description : `${module.nameEn} operations and configuration`}
                         </p>
                       </div>
                     </div>
@@ -538,12 +550,12 @@ export function UserPermissionsModal({
                         {isAllowed ? (
                           <>
                             <Check className="w-3.5 h-3.5" />
-                            <span>مسموح بالوصول</span>
+                            <span>{isAr ? "مسموح بالوصول" : "Access Allowed"}</span>
                           </>
                         ) : (
                           <>
                             <X className="w-3.5 h-3.5 text-slate-400" />
-                            <span>محظور</span>
+                            <span>{isAr ? "محظور" : "Blocked"}</span>
                           </>
                         )}
                       </button>
@@ -555,7 +567,7 @@ export function UserPermissionsModal({
                     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[11px] text-slate-500 font-bold flex items-center gap-1">
                         <Sliders className="w-3 h-3 text-teal-600" />
-                        صلاحيات العمليات الدقيقة:
+                        {isAr ? "صلاحيات العمليات الدقيقة:" : "Granular Action Permissions:"}
                       </div>
 
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -570,7 +582,7 @@ export function UserPermissionsModal({
                           }`}
                         >
                           <Eye className="w-3 h-3" />
-                          <span>استعراض</span>
+                          <span>{isAr ? "استعراض" : "View"}</span>
                         </button>
 
                         {/* 2. Create */}
@@ -584,7 +596,7 @@ export function UserPermissionsModal({
                           }`}
                         >
                           <PlusCircle className="w-3 h-3" />
-                          <span>إضافة جديدة</span>
+                          <span>{isAr ? "إضافة جديدة" : "Create"}</span>
                         </button>
 
                         {/* 3. Edit */}
@@ -598,7 +610,7 @@ export function UserPermissionsModal({
                           }`}
                         >
                           <Edit3 className="w-3 h-3" />
-                          <span>تعديل</span>
+                          <span>{isAr ? "تعديل" : "Edit"}</span>
                         </button>
 
                         {/* 4. Delete */}
@@ -612,7 +624,7 @@ export function UserPermissionsModal({
                           }`}
                         >
                           <Trash2 className="w-3 h-3" />
-                          <span>حذف السجلات</span>
+                          <span>{isAr ? "حذف السجلات" : "Delete"}</span>
                         </button>
 
                         {/* 5. Export */}
@@ -626,7 +638,7 @@ export function UserPermissionsModal({
                           }`}
                         >
                           <Download className="w-3 h-3" />
-                          <span>تصدير</span>
+                          <span>{isAr ? "تصدير" : "Export"}</span>
                         </button>
                       </div>
                     </div>
@@ -641,7 +653,7 @@ export function UserPermissionsModal({
         <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between shrink-0">
           <div className="text-xs text-slate-500 font-bold flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />
-            <span>سيتم تطبيق الصلاحيات فورياً على جلسة المستخدم</span>
+            <span>{isAr ? "سيتم تطبيق الصلاحيات فورياً على جلسة المستخدم" : "Permissions apply immediately to active session"}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -651,7 +663,7 @@ export function UserPermissionsModal({
               disabled={loading}
               className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
-              إلغاء
+              {isAr ? "إلغاء" : "Cancel"}
             </button>
             <button
               type="button"
@@ -660,11 +672,11 @@ export function UserPermissionsModal({
               className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
             >
               {loading ? (
-                <span>جاري حفظ الصلاحيات...</span>
+                <span>{isAr ? "جاري حفظ الصلاحيات..." : "Saving permissions..."}</span>
               ) : (
                 <>
                   <ShieldCheck className="w-4 h-4" />
-                  <span>حفظ وتطبيق الصلاحيات</span>
+                  <span>{isAr ? "حفظ وتطبيق الصلاحيات" : "Save & Apply Permissions"}</span>
                 </>
               )}
             </button>

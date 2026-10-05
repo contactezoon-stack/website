@@ -25,6 +25,7 @@ import {
   translateAgencyNameAction,
   toggleAgencyBlockAction,
 } from "@/lib/actions/agencies-admin";
+import { useTranslation } from "@/i18n/context";
 
 interface EditAgencyModalProps {
   agency: AdminAgencyItem;
@@ -41,6 +42,9 @@ export function EditAgencyModal({
   onSuccess,
   onDeleted,
 }: EditAgencyModalProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [nameAr, setNameAr] = useState(agency.nameAr);
   const [nameEn, setNameEn] = useState(agency.nameEn);
   const [contactPerson, setContactPerson] = useState(agency.contactPerson);
@@ -59,7 +63,7 @@ export function EditAgencyModal({
 
   const handleAutoTranslate = async () => {
     if (!nameAr.trim()) {
-      setErrorMsg("يرجى كتابة اسم المكتب بالعربية أولاً للترجمة");
+      setErrorMsg(isAr ? "يرجى كتابة اسم المكتب بالعربية أولاً للترجمة" : "Please enter the Arabic name first to translate");
       return;
     }
     setIsTranslating(true);
@@ -69,10 +73,10 @@ export function EditAgencyModal({
       if (res.success && res.translatedText) {
         setNameEn(res.translatedText);
       } else {
-        setErrorMsg(res.error || "تعذرت الترجمة التلقائية");
+        setErrorMsg(res.error || (isAr ? "تعذرت الترجمة التلقائية" : "Auto-translation failed"));
       }
     } catch {
-      setErrorMsg("حدث خطأ أثناء الترجمة");
+      setErrorMsg(isAr ? "حدث خطأ أثناء الترجمة" : "Error during translation");
     } finally {
       setIsTranslating(false);
     }
@@ -85,11 +89,11 @@ export function EditAgencyModal({
     setErrorMsg(null);
 
     if (!nameAr.trim() || !nameEn.trim()) {
-      setErrorMsg("اسم المكتب بالعربي والإنجليزي مطلوب");
+      setErrorMsg(isAr ? "اسم المكتب بالعربي والإنجليزي مطلوب" : "Agency name in Arabic and English is required");
       return;
     }
     if (!contactPerson.trim() || !phone.trim() || !email.trim()) {
-      setErrorMsg("اسم المسؤول ورقم الجوال والبريد الإلكتروني مطلوبة");
+      setErrorMsg(isAr ? "اسم المسؤول ورقم الجوال والبريد الإلكتروني مطلوبة" : "Contact person, phone, and email are required");
       return;
     }
 
@@ -103,7 +107,7 @@ export function EditAgencyModal({
         licenseNumber: licenseNumber.trim() || undefined,
         isVerified,
         isBlocked,
-        blockReason: isBlocked ? (blockReason.trim() || "تم حظر المكتب من قبل الإدارة") : undefined,
+        blockReason: isBlocked ? (blockReason.trim() || (isAr ? "تم حظر المكتب من قبل الإدارة" : "Agency suspended by administration")) : undefined,
         notes: notes.trim() || undefined,
       });
 
@@ -117,18 +121,21 @@ export function EditAgencyModal({
           licenseNumber: licenseNumber.trim() || null,
           isVerified,
           isBlocked,
-          blockReason: isBlocked ? (blockReason.trim() || "تم حظر المكتب من قبل الإدارة") : null,
+          blockReason: isBlocked ? (blockReason.trim() || (isAr ? "تم حظر المكتب من قبل الإدارة" : "Agency suspended by administration")) : null,
           notes: notes.trim() || null,
         });
         onClose();
       } else {
-        setErrorMsg(res.error || "فشل تحديث بيانات المكتب");
+        setErrorMsg(res.error || (isAr ? "فشل تحديث بيانات المكتب" : "Failed to update agency"));
       }
     });
   };
 
   const handleDelete = () => {
-    if (!confirm(`هل أنت متأكد تماماً من رغبتك في حذف مكتب "${agency.nameAr}"؟ سيتم إلغاء ارتباطه بالسير والعمليات.`)) {
+    const confirmMsg = isAr
+      ? `هل أنت متأكد تماماً من رغبتك في حذف مكتب "${agency.nameAr}"؟ سيتم إلغاء ارتباطه بالسير والعمليات.`
+      : `Are you sure you want to delete agency "${agency.nameEn || agency.nameAr}"? Its associated CVs and operations will be unlinked.`;
+    if (!confirm(confirmMsg)) {
       return;
     }
 
@@ -141,13 +148,13 @@ export function EditAgencyModal({
         if (onDeleted) onDeleted(agency.id);
         onClose();
       } else {
-        setErrorMsg(res.error || "فشل حذف المكتب");
+        setErrorMsg(res.error || (isAr ? "فشل حذف المكتب" : "Failed to delete agency"));
       }
     });
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60" dir={direction}>
       <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]">
         
         {/* Luxury Header */}
@@ -158,19 +165,20 @@ export function EditAgencyModal({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <span>تعديل بيانات المكتب الخارجي</span>
+                <span>{isAr ? "تعديل بيانات المكتب الخارجي" : "Edit External Agency Details"}</span>
                 <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                   {agency.country} ({agency.countryCode})
                 </span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                تحديث أرقام الاتصال، التراخيص، وحالة التوثيق أو الحظر
+                {isAr ? "تحديث أرقام الاتصال، التراخيص، وحالة التوثيق أو الحظر" : "Update contact info, licenses, accreditation, and status"}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={isAr ? "إغلاق النافذة" : "Close modal"}
             className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -189,12 +197,12 @@ export function EditAgencyModal({
           {/* Section 1: Names */}
           <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
             <div className="text-xs font-black text-slate-900 dark:text-white">
-              اسم وهوية المكتب
+              {isAr ? "اسم وهوية المكتب" : "Agency Identity & Names"}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  اسم المكتب بالعربية <span className="text-rose-500">*</span>
+                  {isAr ? "اسم المكتب بالعربية" : "Agency Name (Arabic)"} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -213,20 +221,21 @@ export function EditAgencyModal({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    الاسم بالإنجليزية (English) <span className="text-rose-500">*</span>
+                    {isAr ? "الاسم بالإنجليزية (English)" : "Agency Name (English)"} <span className="text-rose-500">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={handleAutoTranslate}
                     disabled={isTranslating || !nameAr.trim()}
                     className="inline-flex items-center gap-1 text-[10px] font-bold text-[#207281] dark:text-teal-300 bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 px-2 py-0.5 rounded-md transition-all cursor-pointer disabled:opacity-40"
+                    title={isAr ? "ترجمة تلقائية من الاسم العربي" : "Auto-translate from Arabic"}
                   >
                     {isTranslating ? (
                       <RefreshCw className="w-3 h-3 animate-spin text-[#207281]" />
                     ) : (
                       <Sparkles className="w-3 h-3 text-[#207281]" />
                     )}
-                    <span>{isTranslating ? "يترجم..." : "ترجمة ✨"}</span>
+                    <span>{isTranslating ? (isAr ? "يترجم..." : "Translating...") : (isAr ? "ترجمة ✨" : "Translate ✨")}</span>
                   </button>
                 </div>
                 <input
@@ -245,21 +254,21 @@ export function EditAgencyModal({
           <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
             <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-2">
               <User className="w-4 h-4 text-[#207281]" />
-              <span>معلومات التواصل والمسؤول المباشر</span>
+              <span>{isAr ? "معلومات التواصل والمسؤول المباشر" : "Contact Details & Direct Representative"}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  الشخص المسؤول <span className="text-rose-500">*</span>
+                  {isAr ? "الشخص المسؤول" : "Contact Person"} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <User className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3" />
+                  <User className="w-3.5 h-3.5 text-slate-400 absolute rtl:right-3 ltr:left-3 top-3" />
                   <input
                     type="text"
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
-                    className="w-full text-xs pr-8.5 pl-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281]"
+                    className="w-full text-xs rtl:pr-8.5 rtl:pl-3 ltr:pl-8.5 ltr:pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281]"
                     required
                   />
                 </div>
@@ -267,16 +276,16 @@ export function EditAgencyModal({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  رقم الواتساب / الجوال <span className="text-rose-500">*</span>
+                  {isAr ? "رقم الواتساب / الجوال" : "WhatsApp / Phone"} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3" />
+                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute rtl:right-3 ltr:left-3 top-3" />
                   <input
                     type="tel"
                     dir="ltr"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full text-xs pr-8.5 pl-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] text-left font-mono font-bold"
+                    className="w-full text-xs rtl:pr-8.5 rtl:pl-3 ltr:pl-8.5 ltr:pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] text-left font-mono font-bold"
                     required
                   />
                 </div>
@@ -284,16 +293,16 @@ export function EditAgencyModal({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  البريد الإلكتروني <span className="text-rose-500">*</span>
+                  {isAr ? "البريد الإلكتروني" : "Email Address"} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3" />
+                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute rtl:right-3 ltr:left-3 top-3" />
                   <input
                     type="email"
                     dir="ltr"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full text-xs pr-8.5 pl-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] text-left font-medium"
+                    className="w-full text-xs rtl:pr-8.5 rtl:pl-3 ltr:pl-8.5 ltr:pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] text-left font-medium"
                     required
                   />
                 </div>
@@ -306,16 +315,16 @@ export function EditAgencyModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  رقم ترخيص الاستقدام الخارجي
+                  {isAr ? "رقم ترخيص الاستقدام الخارجي" : "Overseas Recruitment License No."}
                 </label>
                 <div className="relative">
-                  <FileText className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3" />
+                  <FileText className="w-3.5 h-3.5 text-slate-400 absolute rtl:right-3 ltr:left-3 top-3" />
                   <input
                     type="text"
                     dir="ltr"
                     value={licenseNumber}
                     onChange={(e) => setLicenseNumber(e.target.value)}
-                    className="w-full text-xs pr-8.5 pl-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] font-mono text-left"
+                    className="w-full text-xs rtl:pr-8.5 rtl:pl-3 ltr:pl-8.5 ltr:pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] font-mono text-left"
                   />
                 </div>
               </div>
@@ -338,10 +347,10 @@ export function EditAgencyModal({
                   </div>
                   <div>
                     <div className="text-xs font-black text-slate-900 dark:text-white">
-                      {isVerified ? "موثق بمساند ✓" : "قيد التدقيق"}
+                      {isVerified ? (isAr ? "موثق بمساند ✓" : "Musaned Verified ✓") : (isAr ? "قيد التدقيق" : "Under Review")}
                     </div>
                     <div className="text-[10px] text-slate-500">
-                      {isVerified ? "معتمد لرفع السير" : "انقر للتفعيل"}
+                      {isVerified ? (isAr ? "معتمد لرفع السير" : "Approved for CVs") : (isAr ? "انقر للتفعيل" : "Click to verify")}
                     </div>
                   </div>
                 </div>
@@ -352,7 +361,7 @@ export function EditAgencyModal({
                 >
                   <div
                     className={`w-4 h-4 rounded-full bg-white shadow-xs transform transition-transform ${
-                      isVerified ? "translate-x-0" : "-translate-x-4"
+                      isVerified ? (isAr ? "translate-x-0" : "translate-x-4") : (isAr ? "-translate-x-4" : "translate-x-0")
                     }`}
                   />
                 </div>
@@ -375,17 +384,17 @@ export function EditAgencyModal({
                 </div>
                 <div>
                   <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>حالة تشغيل المكتب</span>
+                    <span>{isAr ? "حالة تشغيل المكتب" : "Agency Status"}</span>
                     {isBlocked && (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200 font-bold">
-                        محظور حالياً
+                        {isAr ? "محظور حالياً" : "Currently Blocked"}
                       </span>
                     )}
                   </div>
                   <div className="text-[10px] text-slate-500 dark:text-slate-400">
                     {isBlocked
-                      ? "المكتب معطل وموقوف عن العمل واستقبال السير"
-                      : "المكتب نشط ويعمل بشكل طبيعي"}
+                      ? (isAr ? "المكتب معطل وموقوف عن العمل واستقبال السير" : "Agency suspended from operations and CV submissions")
+                      : (isAr ? "المكتب نشط ويعمل بشكل طبيعي" : "Agency is active and operating normally")}
                   </div>
                 </div>
               </div>
@@ -399,7 +408,7 @@ export function EditAgencyModal({
                     : "bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200 dark:border-rose-800"
                 }`}
               >
-                {isBlocked ? "إلغاء الحظر وتفعيل المكتب" : "حظر هذا المكتب"}
+                {isBlocked ? (isAr ? "إلغاء الحظر وتفعيل المكتب" : "Unblock Agency") : (isAr ? "حظر هذا المكتب" : "Block Agency")}
               </button>
             </div>
 
@@ -407,13 +416,13 @@ export function EditAgencyModal({
             {isBlocked && (
               <div className="mt-3 pt-3 border-t border-rose-200/80 dark:border-rose-900/40 space-y-1.5">
                 <label className="block text-xs font-bold text-rose-900 dark:text-rose-200">
-                  سبب الحظر المسجل <span className="text-rose-500">*</span>
+                  {isAr ? "سبب الحظر المسجل" : "Registered Block Reason"} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={blockReason}
                   onChange={(e) => setBlockReason(e.target.value)}
-                  placeholder="مثال: مخالفة اشتراطات مساند، تأخر متكرر بالسفر..."
+                  placeholder={isAr ? "مثال: مخالفة اشتراطات مساند، تأخر متكرر بالسفر..." : "e.g. Musaned non-compliance, repeated flight delays..."}
                   className="w-full text-xs px-3.5 py-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-900 dark:text-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500 font-medium"
                 />
               </div>
@@ -423,13 +432,13 @@ export function EditAgencyModal({
           {/* Section 5: Internal Notes */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-              ملاحظات داخلية
+              {isAr ? "ملاحظات داخلية" : "Internal Notes"}
             </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="شروط الضمان، مدة الاستبدال (90 يوماً)، عمولة التوسط..."
+              placeholder={isAr ? "شروط الضمان، مدة الاستبدال (90 يوماً)، عمولة التوسط..." : "Warranty terms, replacement period (90 days), commission..."}
               className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#207281] resize-none font-medium"
             />
           </div>
@@ -443,7 +452,7 @@ export function EditAgencyModal({
               className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer font-bold"
             >
               <Trash2 className="w-4 h-4" />
-              <span>حذف المكتب</span>
+              <span>{isAr ? "حذف المكتب" : "Delete Agency"}</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -452,7 +461,7 @@ export function EditAgencyModal({
                 onClick={onClose}
                 className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
               >
-                إلغاء
+                {isAr ? "إلغاء" : "Cancel"}
               </button>
               <button
                 type="submit"
@@ -464,7 +473,7 @@ export function EditAgencyModal({
                 ) : (
                   <Save className="w-4 h-4" />
                 )}
-                <span>حفظ التعديلات</span>
+                <span>{isAr ? "حفظ التعديلات" : "Save Changes"}</span>
               </button>
             </div>
           </div>

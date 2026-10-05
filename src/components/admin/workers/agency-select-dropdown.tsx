@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { ChevronDown, Building2, Check, Globe } from "lucide-react";
 import { AgencyItem, getNationalityForAgency } from "./add-worker-wizard";
+import { useTranslation } from "@/context/translation-context";
 
 interface AgencySelectDropdownProps {
   agencies: AgencyItem[];
@@ -19,6 +20,9 @@ export function AgencySelectDropdown({
   disabled = false,
   className = "",
 }: AgencySelectDropdownProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +54,7 @@ export function AgencySelectDropdown({
   const selectedNat = getNationalityForAgency(selectedAgency);
 
   return (
-    <div ref={dropdownRef} className={`relative w-full ${className}`}>
+    <div ref={dropdownRef} dir={direction} className={`relative w-full ${className}`}>
       {/* Trigger Button */}
       <button
         type="button"
@@ -58,7 +62,9 @@ export function AgencySelectDropdown({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full bg-white border-2 rounded-2xl p-3 sm:p-3.5 text-right transition flex items-center justify-between gap-3 shadow-xs focus:outline-none ${
+        className={`w-full bg-white border-2 rounded-2xl p-3 sm:p-3.5 transition flex items-center justify-between gap-3 shadow-xs focus:outline-none ${
+          isAr ? "text-right" : "text-left"
+        } ${
           disabled
             ? "bg-slate-100 border-slate-200 cursor-not-allowed opacity-75"
             : isOpen
@@ -71,7 +77,7 @@ export function AgencySelectDropdown({
           <div className="relative shrink-0">
             <img
               src={selectedNat.flagUrl}
-              alt={selectedNat.nameAr}
+              alt={isAr ? selectedNat.nameAr : selectedNat.nameEn}
               className="w-10 h-7 rounded-lg object-cover border border-slate-200 shadow-2xs"
             />
             <span className="absolute -bottom-1 -left-1 px-1 py-0.2 rounded bg-slate-900 text-white font-mono text-[8px] font-bold shadow-xs">
@@ -82,24 +88,28 @@ export function AgencySelectDropdown({
           <div className="truncate">
             <div className="flex items-center gap-2">
               <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
-                {selectedAgency?.nameAr || "اختر المكتب الخارجي..."}
+                {isAr
+                  ? (selectedAgency?.nameAr || "اختر المكتب الخارجي...")
+                  : (selectedAgency?.nameEn || selectedAgency?.nameAr || "Select external agency...")}
               </span>
               <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#207281]/10 text-[#207281] shrink-0">
-                {selectedNat.nameAr}
+                {isAr ? selectedNat.nameAr : selectedNat.nameEn}
               </span>
             </div>
             <div className="text-[11px] text-slate-500 font-sans font-medium truncate mt-0.5">
-              {selectedAgency?.nameEn || selectedNat.nameEn}
+              {isAr ? (selectedAgency?.nameEn || selectedNat.nameEn) : (selectedAgency?.nameAr || selectedNat.nameAr)}
             </div>
           </div>
         </div>
 
         {/* Right/End side: Default Salary Tag + Chevron */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="hidden md:flex flex-col items-end">
-            <span className="text-[9px] text-slate-400 font-medium">الراتب الافتراضي</span>
+          <div className={`hidden md:flex flex-col ${isAr ? "items-end" : "items-start"}`}>
+            <span className="text-[9px] text-slate-400 font-medium">
+              {isAr ? "الراتب الافتراضي" : "Default Salary"}
+            </span>
             <span className="text-xs font-mono font-bold text-teal-700">
-              {selectedNat.defaultSalary.toLocaleString()} ر.س
+              {selectedNat.defaultSalary.toLocaleString()} {isAr ? "ر.س" : "SAR"}
             </span>
           </div>
 
@@ -122,10 +132,10 @@ export function AgencySelectDropdown({
           <div className="p-3 bg-gradient-to-r from-slate-50 to-slate-100/70 border-b border-slate-100 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Building2 className="w-4 h-4 text-[#207281]" />
-              <span>قائمة مكاتب الاستقدام الخارجية المعتمدة</span>
+              <span>{isAr ? "قائمة مكاتب الاستقدام الخارجية المعتمدة" : "Approved External Recruitment Agencies"}</span>
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#207281]/10 text-[#207281]">
-              {agencies.length} مكاتب
+              {isAr ? `${agencies.length} مكاتب` : `${agencies.length} agencies`}
             </span>
           </div>
 
@@ -152,32 +162,36 @@ export function AgencySelectDropdown({
                   <div className="flex items-center gap-3 min-w-0">
                     <img
                       src={nat.flagUrl}
-                      alt={nat.nameAr}
+                      alt={isAr ? nat.nameAr : nat.nameEn}
                       className="w-9 h-6.5 rounded-md object-cover border border-slate-200 shadow-2xs shrink-0"
                     />
                     <div className="truncate">
                       <div className="text-xs sm:text-sm font-black text-slate-900 truncate flex items-center gap-2">
-                        <span>{agency.nameAr}</span>
+                        <span>{isAr ? agency.nameAr : (agency.nameEn || agency.nameAr)}</span>
                         {isSelected && (
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#207281] text-white">
-                            المكتب المختار
+                            {isAr ? "المكتب المختار" : "Selected"}
                           </span>
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 font-sans flex items-center gap-1.5 mt-0.5">
                         <span className="truncate">{agency.nameEn || nat.nameEn}</span>
                         <span className="text-slate-300">•</span>
-                        <span className="font-bold text-slate-700 shrink-0">{nat.nameAr} ({agency.countryCode})</span>
+                        <span className="font-bold text-slate-700 shrink-0">
+                          {isAr ? nat.nameAr : nat.nameEn} ({agency.countryCode})
+                        </span>
                       </div>
                     </div>
                   </div>
 
                   {/* Pricing + Checkmark */}
                   <div className="flex items-center gap-3 shrink-0">
-                    <div className="text-left hidden sm:block">
-                      <div className="text-[9px] text-slate-400 font-medium">الراتب الافتراضي</div>
+                    <div className={`hidden sm:block ${isAr ? "text-left" : "text-right"}`}>
+                      <div className="text-[9px] text-slate-400 font-medium">
+                        {isAr ? "الراتب الافتراضي" : "Default Salary"}
+                      </div>
                       <div className="text-xs font-mono font-bold text-teal-700">
-                        {nat.defaultSalary.toLocaleString()} ر.س
+                        {nat.defaultSalary.toLocaleString()} {isAr ? "ر.س" : "SAR"}
                       </div>
                     </div>
 

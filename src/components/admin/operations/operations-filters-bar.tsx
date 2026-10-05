@@ -4,6 +4,7 @@ import React from "react";
 import { Search, SlidersHorizontal, Building2, Globe, ArrowUpDown, RotateCcw, Users, UserCheck, Sparkles } from "lucide-react";
 import { FilterDropdown, FilterOption } from "./custom-dropdowns";
 import { OperationsStats } from "@/lib/actions/operations";
+import { useTranslation } from "@/lib/i18n";
 
 export type OperationsTabType =
   | "all"
@@ -68,6 +69,9 @@ export function OperationsFiltersBar({
   displayedCount,
   totalCount,
 }: OperationsFiltersBarProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const isFiltered =
     selectedAgency !== "all" ||
     selectedNationality !== "all" ||
@@ -76,16 +80,16 @@ export function OperationsFiltersBar({
     sortBy !== "date_desc";
 
   const tabs: { id: OperationsTabType; label: string; count: number; tooltip?: string }[] = [
-    { id: "all", label: "كافة العقود", count: stats.total },
-    { id: "medical", label: "الفحص الطبي", count: stats.medicalUnderway },
-    { id: "need_wekala", label: "مطلوب وكالة", count: stats.needWekala, tooltip: "عقود مساند بانتظار إصدار الوكالة" },
-    { id: "wekala_done", label: "تمت الوكالة", count: stats.wekalaDone, tooltip: "تمت الوكالة وبانتظار ختم التأشيرة من المكتب الخارجي" },
-    { id: "visa_stamped", label: "تم ختم التأشيرة", count: stats.visaStamped, tooltip: "تم ختم التأشيرة وبانتظار إصدار التذاكر وحجز الطيران" },
-    { id: "flights", label: "الرحلات والاستقبال", count: stats.arrivalsThisWeek, tooltip: "رحلات مجدولة وتصل هذا الأسبوع" },
+    { id: "all", label: isAr ? "كافة العقود" : "All Contracts", count: stats.total },
+    { id: "medical", label: isAr ? "الفحص الطبي" : "Medical Exam", count: stats.medicalUnderway },
+    { id: "need_wekala", label: isAr ? "مطلوب وكالة" : "Needs Wekala", count: stats.needWekala, tooltip: isAr ? "عقود مساند بانتظار إصدار الوكالة" : "Musaned contracts awaiting Wekala" },
+    { id: "wekala_done", label: isAr ? "تمت الوكالة" : "Wekala Done", count: stats.wekalaDone, tooltip: isAr ? "تمت الوكالة وبانتظار ختم التأشيرة من المكتب الخارجي" : "Wekala issued, awaiting visa stamping" },
+    { id: "visa_stamped", label: isAr ? "تم ختم التأشيرة" : "Visa Stamped", count: stats.visaStamped, tooltip: isAr ? "تم ختم التأشيرة وبانتظار إصدار التذاكر وحجز الطيران" : "Visa stamped, awaiting ticketing & flight booking" },
+    { id: "flights", label: isAr ? "الرحلات والاستقبال" : "Arrivals & Flights", count: stats.arrivalsThisWeek, tooltip: isAr ? "رحلات مجدولة وتصل هذا الأسبوع" : "Scheduled flights arriving this week" },
   ];
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs space-y-4">
+    <div dir={direction} className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs space-y-4">
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         {/* Stage Tabs */}
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl">
@@ -120,10 +124,10 @@ export function OperationsFiltersBar({
                   ? "bg-white text-slate-900 shadow-2xs"
                   : "text-slate-500 hover:text-slate-900"
               }`}
-              title="عرض طلبات ومعاملات الجميع"
+              title={isAr ? "عرض طلبات ومعاملات الجميع" : "Show all staff contracts"}
             >
               <Users className="w-3.5 h-3.5 text-[#207281]" />
-              <span>طلبات الجميع</span>
+              <span>{isAr ? "طلبات الجميع" : "All Requests"}</span>
             </button>
             <button
               type="button"
@@ -133,10 +137,10 @@ export function OperationsFiltersBar({
                   ? "bg-[#207281] text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
-              title="تصفية وعرض طلباتي ومعاملاتي فقط"
+              title={isAr ? "تصفية وعرض طلباتي ومعاملاتي فقط" : "Filter my contracts only"}
             >
               <UserCheck className="w-3.5 h-3.5" />
-              <span>طلباتي فقط</span>
+              <span>{isAr ? "طلباتي فقط" : "My Requests"}</span>
               <span
                 className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
                   selectedEmployee === "mine"
@@ -151,13 +155,13 @@ export function OperationsFiltersBar({
 
           {/* Search Input */}
           <form onSubmit={onSearchSubmit} className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+            <Search className={`w-4 h-4 text-slate-400 absolute ${isAr ? "right-3.5" : "left-3.5"} top-1/2 -translate-y-1/2`} />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
-              placeholder="بحث بالعميل، الجوال، التأشيرة، العاملة..."
-              className="w-full pr-10 pl-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white transition-all"
+              placeholder={isAr ? "بحث بالعميل، الجوال، التأشيرة، العاملة..." : "Search client, phone, visa, worker..."}
+              className={`w-full ${isAr ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white transition-all`}
             />
           </form>
         </div>
@@ -168,12 +172,12 @@ export function OperationsFiltersBar({
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="font-bold text-slate-700 flex items-center gap-1.5 ml-1">
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#207281]" />
-            <span>تصفية وفرز:</span>
+            <span>{isAr ? "تصفية وفرز:" : "Filter & Sort:"}</span>
           </span>
 
           {/* Filter by Employee Dropdown */}
           <FilterDropdown
-            label="الموظف المسؤول"
+            label={isAr ? "الموظف المسؤول" : "Assigned Staff"}
             icon={<UserCheck className="w-3.5 h-3.5" />}
             value={selectedEmployee}
             options={employeeOptions}
@@ -183,7 +187,7 @@ export function OperationsFiltersBar({
           {/* Filter by Action Stage */}
           {actionStageOptions && onActionStageChange && (
             <FilterDropdown
-              label="مرحلة الإجراء"
+              label={isAr ? "مرحلة الإجراء" : "Action Stage"}
               icon={<Sparkles className="w-3.5 h-3.5" />}
               value={selectedActionStage || "all"}
               options={actionStageOptions}
@@ -193,7 +197,7 @@ export function OperationsFiltersBar({
 
           {/* Filter by Agency */}
           <FilterDropdown
-            label="كافة المكاتب والوكالات"
+            label={isAr ? "كافة المكاتب والوكالات" : "Agencies & Partners"}
             icon={<Building2 className="w-3.5 h-3.5" />}
             value={selectedAgency}
             options={agencyOptions}
@@ -202,7 +206,7 @@ export function OperationsFiltersBar({
 
           {/* Filter by Nationality */}
           <FilterDropdown
-            label="كافة الجنسيات والدول"
+            label={isAr ? "كافة الجنسيات والدول" : "Nationalities"}
             icon={<Globe className="w-3.5 h-3.5" />}
             value={selectedNationality}
             options={nationalityOptions}
@@ -211,7 +215,7 @@ export function OperationsFiltersBar({
 
           {/* Sort Dropdown */}
           <FilterDropdown
-            label="ترتيب القائمة"
+            label={isAr ? "ترتيب القائمة" : "Sort Order"}
             icon={<ArrowUpDown className="w-3.5 h-3.5" />}
             value={sortBy}
             options={sortOptions}
@@ -224,25 +228,25 @@ export function OperationsFiltersBar({
               type="button"
               onClick={onResetFilters}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition-all cursor-pointer"
-              title="إعادة ضبط الفلاتر والفرز للوضع الافتراضي"
+              title={isAr ? "إعادة ضبط الفلاتر والفرز للوضع الافتراضي" : "Reset all filters to default"}
             >
               <RotateCcw className="w-3 h-3" />
-              <span>إعادة ضبط</span>
+              <span>{isAr ? "إعادة ضبط" : "Reset"}</span>
             </button>
           )}
         </div>
 
         {/* Quick Match Count & Active Status */}
         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-bold shrink-0">
-          <span>معروض: </span>
+          <span>{isAr ? "معروض: " : "Showing: "}</span>
           <span className="font-mono text-xs text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-lg border border-[#207281]/20">
             {displayedCount}
           </span>
-          <span> من إجمالي </span>
+          <span>{isAr ? " من إجمالي " : " of "}</span>
           <span className="font-mono text-xs text-slate-700">
             {totalCount}
           </span>
-          <span> معاملة</span>
+          <span>{isAr ? " معاملة" : " contracts"}</span>
         </div>
       </div>
     </div>

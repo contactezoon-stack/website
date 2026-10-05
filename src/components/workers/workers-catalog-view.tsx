@@ -409,7 +409,9 @@ export function WorkersCatalogView({ initialWorkers }: WorkersCatalogViewProps) 
                       title={locale === "en" ? "Official CV Sheets" : "نماذج السير المعتمدة (مساند)"}
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline text-[11px]">السيرة الرسمية</span>
+                      <span className="hidden sm:inline text-[11px]">
+                        {locale === "en" ? "Official CV" : "السيرة الرسمية"}
+                      </span>
                     </button>
                   </div>
                 </div>

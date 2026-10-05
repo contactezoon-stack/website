@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { X, Save, RefreshCw, AlertCircle, CheckCircle2, User, CreditCard } from "lucide-react";
 import Image from "next/image";
 import { updateWorkerDetailsAction } from "@/lib/actions/operations";
+import { useTranslation } from "@/lib/i18n";
 
 interface EditWorkerModalProps {
   isOpen: boolean;
@@ -24,6 +25,9 @@ export function EditWorkerModal({
   onClose,
   onSuccess,
 }: EditWorkerModalProps) {
+  const { language, direction } = useTranslation();
+  const isAr = language === "ar";
+
   const [fullNameEn, setFullNameEn] = useState("");
   const [fullNameAr, setFullNameAr] = useState("");
   const [passportNumber, setPassportNumber] = useState("");
@@ -44,11 +48,11 @@ export function EditWorkerModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullNameEn.trim()) {
-      setError("يرجى إدخال اسم العاملة باللغة الإنجليزية");
+      setError(isAr ? "يرجى إدخال اسم العاملة باللغة الإنجليزية" : "Please enter worker name in English");
       return;
     }
     if (!passportNumber.trim()) {
-      setError("يرجى إدخال رقم جواز السفر");
+      setError(isAr ? "يرجى إدخال رقم جواز السفر" : "Please enter passport number");
       return;
     }
 
@@ -70,17 +74,20 @@ export function EditWorkerModal({
         });
         onClose();
       } else {
-        setError(res.error || "فشل تحديث بيانات العاملة");
+        setError(res.error || (isAr ? "فشل تحديث بيانات العاملة" : "Failed to update worker details"));
       }
     } catch (err: any) {
-      setError(err?.message || "حدث خطأ غير متوقع أثناء الحفظ");
+      setError(err?.message || (isAr ? "حدث خطأ غير متوقع أثناء الحفظ" : "An unexpected error occurred"));
     } finally {
       setIsPending(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div
+      dir={direction}
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+    >
       <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
         {/* Header */}
         <div className="p-5 bg-gradient-to-r from-slate-50 via-white to-slate-50 border-b border-slate-100 flex items-center justify-between">
@@ -96,10 +103,12 @@ export function EditWorkerModal({
             </div>
             <div>
               <h3 className="font-black text-slate-900 text-sm">
-                تعديل بيانات العاملة
+                {isAr ? "تعديل بيانات العاملة" : "Edit Worker Details"}
               </h3>
               <p className="text-xs text-slate-500 font-sans mt-0.5">
-                تحديث الاسم ورقم الجواز في السيرة الذاتية (CV)
+                {isAr
+                  ? "تحديث الاسم ورقم الجواز في السيرة الذاتية (CV)"
+                  : "Update name & passport in Worker CV"}
               </p>
             </div>
           </div>
@@ -125,14 +134,14 @@ export function EditWorkerModal({
           <div>
             <label className="font-bold text-slate-700 text-xs block mb-1.5 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-[#207281]" />
-              <span>اسم العاملة بالإنجليزي (Full Name - English) *</span>
+              <span>{isAr ? "اسم العاملة بالإنجليزي (Full Name - English) *" : "Worker Name (English) *"}</span>
             </label>
             <input
               type="text"
               required
               value={fullNameEn}
               onChange={(e) => setFullNameEn(e.target.value)}
-              placeholder="مثال: JANE DOE"
+              placeholder={isAr ? "مثال: JANE DOE" : "e.g. JANE DOE"}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs focus:outline-hidden focus:border-[#207281] focus:bg-white transition-colors"
             />
           </div>
@@ -141,14 +150,14 @@ export function EditWorkerModal({
           <div>
             <label className="font-bold text-slate-700 text-xs block mb-1.5 flex items-center gap-1.5">
               <CreditCard className="w-3.5 h-3.5 text-[#207281]" />
-              <span>رقم جواز السفر (Passport Number) *</span>
+              <span>{isAr ? "رقم جواز السفر (Passport Number) *" : "Passport Number *"}</span>
             </label>
             <input
               type="text"
               required
               value={passportNumber}
               onChange={(e) => setPassportNumber(e.target.value.toUpperCase())}
-              placeholder="مثال: P8912401B"
+              placeholder={isAr ? "مثال: P8912401B" : "e.g. P8912401B"}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-xs focus:outline-hidden focus:border-[#207281] focus:bg-white transition-colors uppercase tracking-wider"
             />
           </div>
@@ -156,19 +165,21 @@ export function EditWorkerModal({
           {/* Optional Arabic Name */}
           <div>
             <label className="font-bold text-slate-600 text-xs block mb-1.5">
-              <span>الاسم بالعربي (اختياري)</span>
+              <span>{isAr ? "الاسم بالعربي (اختياري)" : "Name in Arabic (Optional)"}</span>
             </label>
             <input
               type="text"
               value={fullNameAr}
               onChange={(e) => setFullNameAr(e.target.value)}
-              placeholder="الاسم المعرب للعاملة إن وجد"
+              placeholder={isAr ? "الاسم المعرب للعاملة إن وجد" : "Arabic name transliteration if any"}
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:border-[#207281] focus:bg-white transition-colors"
             />
           </div>
 
           <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-xl text-[11px] text-amber-900 leading-relaxed font-medium">
-            💡 يتم تطبيق وحفظ هذا التعديل مباشرة في سجل السيرة الذاتية (Worker CV) بقاعدة البيانات، وينعكس تلقائياً في كافة العقود والبوابات التابعة لهذه العاملة.
+            {isAr
+              ? "💡 يتم تطبيق وحفظ هذا التعديل مباشرة في سجل السيرة الذاتية (Worker CV) بقاعدة البيانات، وينعكس تلقائياً في كافة العقود والبوابات التابعة لهذه العاملة."
+              : "💡 This update is saved directly to the Worker CV record in the database and reflects automatically across all related contracts and portals."}
           </div>
 
           {/* Actions */}
@@ -178,7 +189,7 @@ export function EditWorkerModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              إلغاء
+              {isAr ? "إلغاء" : "Cancel"}
             </button>
             <button
               type="submit"
@@ -190,7 +201,7 @@ export function EditWorkerModal({
               ) : (
                 <Save className="w-3.5 h-3.5" />
               )}
-              <span>{isPending ? "جاري الحفظ..." : "حفظ التعديلات في السيرة ✓"}</span>
+              <span>{isPending ? (isAr ? "جاري الحفظ..." : "Saving...") : (isAr ? "حفظ التعديلات في السيرة ✓" : "Save Changes to CV ✓")}</span>
             </button>
           </div>
         </form>

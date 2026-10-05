@@ -35,6 +35,7 @@ import { DeleteUserModal } from "./delete-user-modal";
 import { UserPermissionsModal } from "./user-permissions-modal";
 import { PermissionsMatrix } from "./permissions-matrix";
 import { UserRole, UserCustomPermissions } from "@/lib/auth/roles";
+import { useTranslation } from "@/i18n/context";
 
 interface UsersDirectoryViewProps {
   initialUsers: AdminUserItem[];
@@ -51,6 +52,9 @@ export function UsersDirectoryView({
   currentUserId,
   currentUserRole,
 }: UsersDirectoryViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [usersList, setUsersList] = useState<AdminUserItem[]>(initialUsers);
   const [stats, setStats] = useState<AdminUsersStats>(initialStats);
   const [activeTab, setActiveTab] = useState<"all" | "staff" | "admin" | "employee" | "agency" | "client" | "matrix">("all");
@@ -68,7 +72,7 @@ export function UsersDirectoryView({
     setUsersList((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, permissions: updatedPermissions } : u))
     );
-    showFeedback("تم تحديث وحفظ صلاحيات المستخدم بنجاح ✓", "success");
+    showFeedback(isAr ? "تم تحديث وحفظ صلاحيات المستخدم بنجاح ✓" : "User permissions updated and saved successfully ✓", "success");
   };
 
   // Feedback notifications
@@ -89,7 +93,7 @@ export function UsersDirectoryView({
   // Toggle user active status
   const handleToggleActive = async (user: AdminUserItem) => {
     if (user.id === currentUserId) {
-      showFeedback("لا يمكنك تعطيل حسابك الشخصي النشط حالياً.", "error");
+      showFeedback(isAr ? "لا يمكنك تعطيل حسابك الشخصي النشط حالياً." : "You cannot suspend your own active account.", "error");
       return;
     }
 
@@ -103,20 +107,24 @@ export function UsersDirectoryView({
     try {
       const res = await toggleUserActiveAction(user.id, nextState);
       if (res.success) {
-        showFeedback(nextState ? `تم تفعيل حساب ${user.name} بنجاح ✓` : `تم إيقاف حساب ${user.name} مؤقتاً`);
+        showFeedback(
+          nextState
+            ? (isAr ? `تم تفعيل حساب ${user.name} بنجاح ✓` : `Account ${user.name} activated successfully ✓`)
+            : (isAr ? `تم إيقاف حساب ${user.name} مؤقتاً` : `Account ${user.name} suspended`)
+        );
       } else {
         // Revert
         setUsersList((prev) =>
           prev.map((u) => (u.id === user.id ? { ...u, isActive: user.isActive } : u))
         );
-        showFeedback(res.error || "فشل تغيير حالة الحساب", "error");
+        showFeedback(res.error || (isAr ? "فشل تغيير حالة الحساب" : "Failed to change account status"), "error");
       }
     } catch (err: any) {
       // Revert
       setUsersList((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, isActive: user.isActive } : u))
       );
-      showFeedback(err?.message || "حدث خطأ غير متوقع", "error");
+      showFeedback(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"), "error");
     }
   };
 
@@ -169,27 +177,27 @@ export function UsersDirectoryView({
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-[11px] font-bold">
             <Shield className="w-3 h-3 text-purple-600" />
-            <span>مدير عام (Admin)</span>
+            <span>{isAr ? "مدير عام (Admin)" : "System Admin"}</span>
           </span>
         );
       case "employee":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[11px] font-bold">
             <Users className="w-3 h-3 text-blue-600" />
-            <span>موظف عمليات</span>
+            <span>{isAr ? "موظف عمليات" : "Operations Staff"}</span>
           </span>
         );
       case "external_agency":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[11px] font-bold">
             <Building2 className="w-3 h-3 text-amber-600" />
-            <span>وكيل خارجي</span>
+            <span>{isAr ? "وكيل خارجي" : "Overseas Agency"}</span>
           </span>
         );
       case "client":
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
-            <span>عميل</span>
+            <span>{isAr ? "عميل" : "Client"}</span>
           </span>
         );
     }
@@ -233,14 +241,16 @@ export function UsersDirectoryView({
                 <ShieldCheck className="w-6 h-6" />
               </span>
               <h1 className="text-xl sm:text-2xl font-black">
-                فريق العمل وإدارة الصلاحيات
+                {isAr ? "فريق العمل وإدارة الصلاحيات" : "Team & Permissions Management"}
               </h1>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold">
-                لوحة الإدارة العليا
+                {isAr ? "لوحة الإدارة العليا" : "Executive Admin Board"}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              إدارة مستخدمي وموظفي مكتب كفاءة، حسابات دخول بوابات المكاتب والوكالات الخارجية، تعيين الصلاحيات ومصفوفة الأدوار المعتمدة في النظام.
+              {isAr
+                ? "إدارة مستخدمي وموظفي مكتب كفاءة، حسابات دخول بوابات المكاتب والوكالات الخارجية، تعيين الصلاحيات ومصفوفة الأدوار المعتمدة في النظام."
+                : "Manage Kafaa staff, external overseas agency portal logins, role permissions, and access matrices across the system."}
             </p>
           </div>
 
@@ -255,7 +265,7 @@ export function UsersDirectoryView({
               }`}
             >
               <Sparkles className="w-4 h-4 text-teal-300" />
-              <span>مصفوفة الصلاحيات</span>
+              <span>{isAr ? "مصفوفة الصلاحيات" : "Permissions Matrix"}</span>
             </button>
             <button
               type="button"
@@ -263,7 +273,7 @@ export function UsersDirectoryView({
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white text-xs font-bold transition-all shadow-lg active:scale-95 flex items-center gap-2 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>إضافة مستخدم جديد</span>
+              <span>{isAr ? "إضافة مستخدم جديد" : "Add New User"}</span>
             </button>
           </div>
         </div>
@@ -273,63 +283,75 @@ export function UsersDirectoryView({
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-            إجمالي المستخدمين
+            {isAr ? "إجمالي المستخدمين" : "Total Users"}
           </div>
           <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">
             {stats.totalUsers}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">كافة الحسابات المسجلة</div>
+          <div className="text-[10px] text-slate-400 mt-1">
+            {isAr ? "كافة الحسابات المسجلة" : "All registered accounts"}
+          </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-            مدراء النظام (Admin)
+            {isAr ? "مدراء النظام (Admin)" : "System Admins"}
           </div>
           <div className="text-2xl font-black text-purple-600 dark:text-purple-400 font-mono">
             {stats.totalAdmins}
           </div>
-          <div className="text-[10px] text-purple-600/70 mt-1">صلاحيات كاملة</div>
+          <div className="text-[10px] text-purple-600/70 mt-1">
+            {isAr ? "صلاحيات كاملة" : "Full permissions"}
+          </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-            موظفي العمليات
+            {isAr ? "موظفي العمليات" : "Operations Staff"}
           </div>
           <div className="text-2xl font-black text-blue-600 dark:text-blue-400 font-mono">
             {stats.totalEmployees}
           </div>
-          <div className="text-[10px] text-blue-600/70 mt-1">خدمة ومسار مساند</div>
+          <div className="text-[10px] text-blue-600/70 mt-1">
+            {isAr ? "خدمة ومسار مساند" : "Musaned & support"}
+          </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-            الوكالات الخارجية
+            {isAr ? "الوكالات الخارجية" : "Overseas Agencies"}
           </div>
           <div className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono">
             {stats.totalAgencies}
           </div>
-          <div className="text-[10px] text-amber-600/70 mt-1">بوابات الشركاء</div>
+          <div className="text-[10px] text-amber-600/70 mt-1">
+            {isAr ? "بوابات الشركاء" : "Partner portals"}
+          </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-            العملاء
+            {isAr ? "العملاء" : "Clients"}
           </div>
           <div className="text-2xl font-black text-slate-700 dark:text-slate-300 font-mono">
             {stats.totalClients}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">حسابات تتبع</div>
+          <div className="text-[10px] text-slate-400 mt-1">
+            {isAr ? "حسابات تتبع" : "Tracking accounts"}
+          </div>
         </div>
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
           <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-            الحسابات النشطة
+            {isAr ? "الحسابات النشطة" : "Active Accounts"}
           </div>
           <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
             {stats.activeUsers}
           </div>
           <div className="text-[10px] text-emerald-600/70 mt-1">
-            {stats.suspendedUsers > 0 ? `${stats.suspendedUsers} موقوف` : "الكل نشط"}
+            {stats.suspendedUsers > 0
+              ? isAr ? `${stats.suspendedUsers} موقوف` : `${stats.suspendedUsers} suspended`
+              : isAr ? "الكل نشط" : "All active"}
           </div>
         </div>
       </div>
@@ -348,7 +370,7 @@ export function UsersDirectoryView({
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <span>كافة المستخدمين</span>
+              <span>{isAr ? "كافة المستخدمين" : "All Users"}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200">
                 {stats.totalUsers}
               </span>
@@ -364,7 +386,7 @@ export function UsersDirectoryView({
               }`}
             >
               <Users className="w-3.5 h-3.5 text-blue-600" />
-              <span>فريق العمل الداخلي</span>
+              <span>{isAr ? "فريق العمل الداخلي" : "Internal Staff"}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">
                 {stats.totalAdmins + stats.totalEmployees}
               </span>
@@ -379,7 +401,7 @@ export function UsersDirectoryView({
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <span>المدراء</span>
+              <span>{isAr ? "المدراء" : "Admins"}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200">
                 {stats.totalAdmins}
               </span>
@@ -394,7 +416,7 @@ export function UsersDirectoryView({
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              <span>الموظفين</span>
+              <span>{isAr ? "الموظفين" : "Employees"}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">
                 {stats.totalEmployees}
               </span>
@@ -410,7 +432,7 @@ export function UsersDirectoryView({
               }`}
             >
               <Building2 className="w-3.5 h-3.5 text-amber-600" />
-              <span>الوكالات الخارجية</span>
+              <span>{isAr ? "الوكالات الخارجية" : "Overseas Agencies"}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
                 {stats.totalAgencies}
               </span>
@@ -426,20 +448,22 @@ export function UsersDirectoryView({
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>مصفوفة الصلاحيات</span>
+              <span>{isAr ? "مصفوفة الصلاحيات" : "Permissions Matrix"}</span>
             </button>
           </div>
 
           {/* Search Bar & Status Filter */}
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              <Search className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="بحث بالاسم، الإيميل، الجوال..."
-                className="w-full pr-10 pl-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-white"
+                placeholder={isAr ? "بحث بالاسم، الإيميل، الجوال..." : "Search by name, email, phone..."}
+                className={`w-full py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-white ${
+                  isAr ? "pr-10 pl-4" : "pl-10 pr-4"
+                }`}
               />
             </div>
 
@@ -449,9 +473,9 @@ export function UsersDirectoryView({
               onChange={(e) => setStatusFilter(e.target.value as any)}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer"
             >
-              <option value="all">كافة الحالات</option>
-              <option value="active">نشط فقط</option>
-              <option value="inactive">موقوف فقط</option>
+              <option value="all">{isAr ? "كافة الحالات" : "All Statuses"}</option>
+              <option value="active">{isAr ? "نشط فقط" : "Active Only"}</option>
+              <option value="inactive">{isAr ? "موقوف فقط" : "Suspended Only"}</option>
             </select>
 
             {/* View Mode Switcher */}
@@ -464,7 +488,7 @@ export function UsersDirectoryView({
                     ? "bg-white dark:bg-slate-700 text-teal-600 shadow-2xs"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
-                title="عرض الجدول"
+                title={isAr ? "عرض الجدول" : "Table View"}
               >
                 <Table2 className="w-4 h-4" />
               </button>
@@ -476,7 +500,7 @@ export function UsersDirectoryView({
                     ? "bg-white dark:bg-slate-700 text-teal-600 shadow-2xs"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
-                title="عرض البطاقات"
+                title={isAr ? "عرض البطاقات" : "Cards View"}
               >
                 <LayoutGrid className="w-4 h-4" />
               </button>
@@ -495,10 +519,10 @@ export function UsersDirectoryView({
             <Users className="w-6 h-6" />
           </div>
           <h3 className="font-bold text-slate-800 dark:text-white text-sm">
-            لا يوجد مستخدمين يطابقون معايير البحث
+            {isAr ? "لا يوجد مستخدمين يطابقون معايير البحث" : "No users match your search criteria"}
           </h3>
           <p className="text-xs text-slate-400">
-            جرب تعديل كلمة البحث أو إزالة فلاتر التصفية
+            {isAr ? "جرب تعديل كلمة البحث أو إزالة فلاتر التصفية" : "Try adjusting your search query or clearing filters"}
           </p>
           <button
             type="button"
@@ -509,24 +533,24 @@ export function UsersDirectoryView({
             }}
             className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer"
           >
-            إعادة تعيين الفلاتر
+            {isAr ? "إعادة تعيين الفلاتر" : "Reset Filters"}
           </button>
         </div>
       ) : viewMode === "table" ? (
         /* Detailed Table View */
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-right">
+            <table className={`w-full text-xs ${isAr ? "text-right" : "text-left"}`}>
               <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-bold">
                 <tr>
-                  <th className="p-3.5">المستخدم</th>
-                  <th className="p-3.5">البريد الإلكتروني</th>
-                  <th className="p-3.5">الدور والصلاحية</th>
-                  <th className="p-3.5">الجهة / الوكالة</th>
-                  <th className="p-3.5">الجوال والتواصل</th>
-                  <th className="p-3.5 text-center">كلمة المرور</th>
-                  <th className="p-3.5 text-center">حالة الحساب</th>
-                  <th className="p-3.5 text-center">الإجراءات</th>
+                  <th className="p-3.5">{isAr ? "المستخدم" : "User"}</th>
+                  <th className="p-3.5">{isAr ? "البريد الإلكتروني" : "Email"}</th>
+                  <th className="p-3.5">{isAr ? "الدور والصلاحية" : "Role & Permissions"}</th>
+                  <th className="p-3.5">{isAr ? "الجهة / الوكالة" : "Entity / Agency"}</th>
+                  <th className="p-3.5">{isAr ? "الجوال والتواصل" : "Phone & Contact"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "كلمة المرور" : "Password"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "حالة الحساب" : "Account Status"}</th>
+                  <th className="p-3.5 text-center">{isAr ? "الإجراءات" : "Actions"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -554,12 +578,12 @@ export function UsersDirectoryView({
                               <span>{user.name}</span>
                               {isSelf && (
                                 <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-bold border border-teal-200 dark:border-teal-800">
-                                  أنت
+                                  {isAr ? "أنت" : "You"}
                                 </span>
                               )}
                               {user.role === "employee" && user.showInSupport && (
                                 <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                                  خدمة العملاء بالموقع
+                                  {isAr ? "خدمة العملاء بالموقع" : "Customer Support"}
                                 </span>
                               )}
                             </div>
@@ -572,13 +596,13 @@ export function UsersDirectoryView({
 
                       {/* Email */}
                       <td className="p-3.5">
-                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 direction-ltr text-right">
+                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-300 direction-ltr">
                           <span>{user.email}</span>
                           <button
                             type="button"
                             onClick={() => handleCopy(user.email, `email_${user.id}`)}
                             className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer"
-                            title="نسخ البريد"
+                            title={isAr ? "نسخ البريد" : "Copy Email"}
                           >
                             {copiedId === `email_${user.id}` ? (
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -601,7 +625,9 @@ export function UsersDirectoryView({
                           </div>
                         ) : (
                           <span className="text-slate-400 text-[11px]">
-                            {user.role === "client" ? "عميل مباشر" : "مكتب كفاءة الرئيسي"}
+                            {user.role === "client"
+                              ? isAr ? "عميل مباشر" : "Direct Client"
+                              : isAr ? "مكتب كفاءة الرئيسي" : "Kafaa Headquarters"}
                           </span>
                         )}
                       </td>
@@ -628,7 +654,7 @@ export function UsersDirectoryView({
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-emerald-700 dark:text-emerald-400 hover:underline text-[10px] font-mono font-bold flex items-center gap-1 direction-ltr"
-                                title="محادثة واتساب مباشرة"
+                                title={isAr ? "محادثة واتساب مباشرة" : "Direct WhatsApp Chat"}
                               >
                                 {user.whatsapp || user.phone}
                               </a>
@@ -642,15 +668,15 @@ export function UsersDirectoryView({
                         {user.hasPasswordAccount ? (
                           <span
                             className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full font-bold"
-                            title={user.savedPassword ? `كلمة المرور: ${user.savedPassword}` : "مسجلة"}
+                            title={user.savedPassword ? `${isAr ? "كلمة المرور:" : "Password:"} ${user.savedPassword}` : (isAr ? "مسجلة" : "Configured")}
                           >
                             <KeyRound className="w-3 h-3 text-emerald-600" />
-                            <span>مسجلة</span>
+                            <span>{isAr ? "مسجلة" : "Configured"}</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full font-medium">
                             <Lock className="w-3 h-3" />
-                            <span>غير مسجلة</span>
+                            <span>{isAr ? "غير مسجلة" : "Not Set"}</span>
                           </span>
                         )}
                       </td>
@@ -668,10 +694,10 @@ export function UsersDirectoryView({
                               ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
                               : "bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800 cursor-pointer"
                           }`}
-                          title={isSelf ? "حسابك الشخصي" : user.isActive ? "انقر للتعطيل" : "انقر للتفعيل"}
+                          title={isSelf ? (isAr ? "حسابك الشخصي" : "Your personal account") : user.isActive ? (isAr ? "انقر للتعطيل" : "Click to suspend") : (isAr ? "انقر للتفعيل" : "Click to activate")}
                         >
                           <span className={`w-2 h-2 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-rose-500"}`} />
-                          <span>{user.isActive ? "نشط" : "معطل"}</span>
+                          <span>{user.isActive ? (isAr ? "نشط" : "Active") : (isAr ? "معطل" : "Suspended")}</span>
                         </button>
                       </td>
 
@@ -682,16 +708,16 @@ export function UsersDirectoryView({
                             type="button"
                             onClick={() => setUserForPermissions(user)}
                             className="p-1.5 rounded-lg text-teal-600 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition-colors cursor-pointer flex items-center gap-1 font-bold text-[11px]"
-                            title="تخصيص صلاحيات هذا المستخدم الفردية"
+                            title={isAr ? "تخصيص صلاحيات هذا المستخدم الفردية" : "Customize user permissions"}
                           >
                             <Shield className="w-4 h-4 text-teal-600" />
-                            <span className="hidden xl:inline">الصلاحيات</span>
+                            <span className="hidden xl:inline">{isAr ? "الصلاحيات" : "Permissions"}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setUserToEdit(user)}
                             className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
-                            title="تعديل المستخدم وكلمة المرور"
+                            title={isAr ? "تعديل المستخدم وكلمة المرور" : "Edit user and password"}
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -704,7 +730,7 @@ export function UsersDirectoryView({
                                 ? "text-slate-300 dark:text-slate-700 cursor-not-allowed"
                                 : "text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                             }`}
-                            title={isSelf ? "لا يمكنك حذف حسابك" : "حذف المستخدم"}
+                            title={isSelf ? (isAr ? "لا يمكنك حذف حسابك" : "Cannot delete your own account") : (isAr ? "حذف المستخدم" : "Delete user")}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -748,7 +774,7 @@ export function UsersDirectoryView({
                       }`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-rose-500"}`} />
-                      <span>{user.isActive ? "نشط" : "معطل"}</span>
+                      <span>{user.isActive ? (isAr ? "نشط" : "Active") : (isAr ? "معطل" : "Suspended")}</span>
                     </button>
                   </div>
 
@@ -762,11 +788,11 @@ export function UsersDirectoryView({
                         <span className="truncate">{user.name}</span>
                         {isSelf && (
                           <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-teal-100 text-teal-800 font-bold shrink-0">
-                            أنت
+                            {isAr ? "أنت" : "You"}
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-400 font-mono truncate direction-ltr text-right">
+                      <div className="text-[11px] text-slate-400 font-mono truncate direction-ltr">
                         {user.email}
                       </div>
                     </div>
@@ -776,7 +802,7 @@ export function UsersDirectoryView({
                   <div className="space-y-2 py-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                     {user.agencyName && (
                       <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                        <span>الوكالة الخارجية:</span>
+                        <span>{isAr ? "الوكالة الخارجية:" : "Overseas Agency:"}</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[170px]">
                           {user.agencyName}
                         </span>
@@ -784,7 +810,7 @@ export function UsersDirectoryView({
                     )}
                     {user.phone && (
                       <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                        <span>الاتصال المباشر:</span>
+                        <span>{isAr ? "الاتصال المباشر:" : "Direct Phone:"}</span>
                         <span className="font-mono font-bold text-slate-800 dark:text-slate-200 direction-ltr">
                           {user.phone}
                         </span>
@@ -792,7 +818,7 @@ export function UsersDirectoryView({
                     )}
                     {user.whatsapp && (
                       <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                        <span>الواتساب:</span>
+                        <span>{isAr ? "الواتساب:" : "WhatsApp:"}</span>
                         <a
                           href={`https://wa.me/${user.whatsapp.replace(/[^0-9]/g, "")}`}
                           target="_blank"
@@ -805,21 +831,21 @@ export function UsersDirectoryView({
                     )}
                     {user.role === "employee" && user.showInSupport && (
                       <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                        <span>خدمة العملاء:</span>
+                        <span>{isAr ? "خدمة العملاء:" : "Customer Support:"}</span>
                         <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          معروض في الموقع العام
+                          {isAr ? "معروض في الموقع العام" : "Displayed on Website"}
                         </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                      <span>بيانات الدخول:</span>
+                      <span>{isAr ? "بيانات الدخول:" : "Credentials:"}</span>
                       <span className="font-bold text-slate-800 dark:text-slate-200">
                         {user.hasPasswordAccount ? (
                           <span className="text-emerald-600 font-mono text-[11px]">
-                            {user.savedPassword ? `●●●●●● (${user.savedPassword})` : "كلمة مرور مفعلة"}
+                            {user.savedPassword ? `●●●●●● (${user.savedPassword})` : (isAr ? "كلمة مرور مفعلة" : "Active Password")}
                           </span>
                         ) : (
-                          <span className="text-slate-400">غير مسجلة</span>
+                          <span className="text-slate-400">{isAr ? "غير مسجلة" : "Not Set"}</span>
                         )}
                       </span>
                     </div>
@@ -829,17 +855,17 @@ export function UsersDirectoryView({
                 {/* Card Footer Actions */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-[10px] text-slate-400">
-                    منذ {user.createdAt.split("T")[0]}
+                    {isAr ? `منذ ${user.createdAt.split("T")[0]}` : `Since ${user.createdAt.split("T")[0]}`}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setUserForPermissions(user)}
                       className="px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                      title="تخصيص صلاحيات هذا المستخدم الفردية"
+                      title={isAr ? "تخصيص صلاحيات هذا المستخدم الفردية" : "Customize user permissions"}
                     >
                       <Shield className="w-3.5 h-3.5 text-teal-600" />
-                      <span>الصلاحيات</span>
+                      <span>{isAr ? "الصلاحيات" : "Permissions"}</span>
                     </button>
                     <button
                       type="button"
@@ -847,14 +873,14 @@ export function UsersDirectoryView({
                       className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5 text-blue-600" />
-                      <span>تعديل</span>
+                      <span>{isAr ? "تعديل" : "Edit"}</span>
                     </button>
                     {!isSelf && (
                       <button
                         type="button"
                         onClick={() => setUserToDelete(user)}
                         className="p-1 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
-                        title="حذف"
+                        title={isAr ? "حذف" : "Delete"}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

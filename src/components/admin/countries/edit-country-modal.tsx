@@ -12,6 +12,7 @@ import {
 import { updateCountryAction, deleteCountryAction } from "@/lib/actions/countries";
 import type { RecruitmentCountryItem, UpdateCountryInput } from "@/types/country";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { useTranslation } from "@/i18n/context";
 
 interface EditCountryModalProps {
   country: RecruitmentCountryItem;
@@ -28,6 +29,9 @@ export function EditCountryModal({
   onSuccess,
   onDeleted,
 }: EditCountryModalProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [code, setCode] = useState(country.code);
   const [nameAr, setNameAr] = useState(country.nameAr);
   const [nameEn, setNameEn] = useState(country.nameEn);
@@ -40,7 +44,7 @@ export function EditCountryModal({
   const [defaultPrice, setDefaultPrice] = useState(country.defaultPrice);
   const [priceMuslim, setPriceMuslim] = useState<number>(country.priceMuslim ?? country.defaultPrice);
   const [priceNonMuslim, setPriceNonMuslim] = useState<number>(country.priceNonMuslim ?? country.defaultPrice);
-  const [visaProcessingDays, setVisaProcessingDays] = useState(country.visaProcessingDays || "30 - 45 يوم");
+  const [visaProcessingDays, setVisaProcessingDays] = useState(country.visaProcessingDays || (isAr ? "30 - 45 يوم" : "30 - 45 days"));
   const [isActive, setIsActive] = useState(country.isActive);
   const [displayOrder, setDisplayOrder] = useState(country.displayOrder);
   const [notes, setNotes] = useState(country.notes || "");
@@ -56,7 +60,11 @@ export function EditCountryModal({
     setErrorMsg(null);
 
     if (!nameAr.trim() || !nameEn.trim()) {
-      setErrorMsg("يرجى كتابة اسم الدولة بالعربية والإنجليزية");
+      setErrorMsg(
+        isAr
+          ? "يرجى كتابة اسم الدولة بالعربية والإنجليزية"
+          : "Please enter the country name in both Arabic and English"
+      );
       return;
     }
 
@@ -85,18 +93,28 @@ export function EditCountryModal({
         onSuccess();
         onClose();
       } else {
-        setErrorMsg(res.error || "فشل تعديل بيانات الدولة");
+        setErrorMsg(res.error || (isAr ? "فشل تعديل بيانات الدولة" : "Failed to update country details"));
       }
     });
   };
 
   const handleDelete = async () => {
     if (country.linkedAgenciesCount && country.linkedAgenciesCount > 0) {
-      alert(`لا يمكن حذف دولة (${country.nameAr}) لوجود ${country.linkedAgenciesCount} وكالات خارجية مرتبطة بها. يرجى إيقاف تفعيل الدولة بدلاً من ذلك.`);
+      alert(
+        isAr
+          ? `لا يمكن حذف دولة (${country.nameAr}) لوجود ${country.linkedAgenciesCount} وكالات خارجية مرتبطة بها. يرجى إيقاف تفعيل الدولة بدلاً من ذلك.`
+          : `Cannot delete country (${country.nameEn}) because ${country.linkedAgenciesCount} overseas agencies are linked to it. Please deactivate the country instead.`
+      );
       return;
     }
 
-    if (!window.confirm(`هل أنت متأكد من رغبتك في حذف دولة الاستقدام (${country.nameAr}) نهائياً؟`)) {
+    if (
+      !window.confirm(
+        isAr
+          ? `هل أنت متأكد من رغبتك في حذف دولة الاستقدام (${country.nameAr}) نهائياً؟`
+          : `Are you sure you want to permanently delete country (${country.nameEn})?`
+      )
+    ) {
       return;
     }
 
@@ -108,19 +126,18 @@ export function EditCountryModal({
         if (onDeleted) onDeleted(country.id);
         onClose();
       } else {
-        setErrorMsg(res.error || "فشل حذف الدولة");
+        setErrorMsg(res.error || (isAr ? "فشل حذف الدولة" : "Failed to delete country"));
       }
     } catch {
-      setErrorMsg("حدث خطأ أثناء محاولة الحذف");
+      setErrorMsg(isAr ? "حدث خطأ أثناء محاولة الحذف" : "Error occurred during deletion");
     } finally {
       setIsDeleting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-100" dir={direction}>
       <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-        
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-teal-50/70 via-slate-50 to-white">
           <div className="flex items-center gap-3">
@@ -130,14 +147,16 @@ export function EditCountryModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-black text-slate-900">
-                  تعديل بيانات دولة الاستقدام
+                  {isAr ? "تعديل بيانات دولة الاستقدام" : "Edit Recruitment Country"}
                 </h2>
                 <span className="px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 text-[10px] font-mono font-bold">
                   {country.code}
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                تحديث الأسعار المعتمدة، الرواتب، الشروط وحالة التفعيل
+                {isAr
+                  ? "تحديث الأسعار المعتمدة، الرواتب، الشروط وحالة التفعيل"
+                  : "Update approved prices, salaries, terms, and active status"}
               </p>
             </div>
           </div>
@@ -170,16 +189,20 @@ export function EditCountryModal({
                   className="w-4 h-4 rounded text-[#207281] focus:ring-[#207281] accent-[#207281] cursor-pointer"
                 />
                 <span className="text-xs font-black text-slate-900">
-                  تفعيل دولة الاستقدام في النظام
+                  {isAr ? "تفعيل دولة الاستقدام في النظام" : "Enable Country in System"}
                 </span>
               </label>
-              <p className="text-[11px] text-slate-500 mt-0.5 pr-6">
-                عند الإيقاف لن تظهر الدولة في خيارات إضافة المكاتب أو فلاتر العملاء.
+              <p className="text-[11px] text-slate-500 mt-0.5 rtl:pr-6 ltr:pl-6">
+                {isAr
+                  ? "عند الإيقاف لن تظهر الدولة في خيارات إضافة المكاتب أو فلاتر العملاء."
+                  : "When disabled, the country will not appear in agency forms or client filters."}
               </p>
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-center">
-              <span className="text-xs font-bold text-slate-600">الترتيب:</span>
+              <span className="text-xs font-bold text-slate-600">
+                {isAr ? "الترتيب:" : "Order:"}
+              </span>
               <input
                 type="number"
                 min={0}
@@ -194,7 +217,9 @@ export function EditCountryModal({
           {/* Code, Flag & Prefix */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">رمز الدولة (ISO Code)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "رمز الدولة (ISO Code)" : "ISO Country Code"}
+              </label>
               <input
                 type="text"
                 maxLength={4}
@@ -206,7 +231,9 @@ export function EditCountryModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">رمز العلم (Emoji)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "رمز العلم (Emoji)" : "Flag Emoji"}
+              </label>
               <input
                 type="text"
                 value={flagEmoji}
@@ -216,7 +243,9 @@ export function EditCountryModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">المفتاح الهاتفي الدولي</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "المفتاح الهاتفي الدولي" : "Phone Prefix"}
+              </label>
               <input
                 type="text"
                 dir="ltr"
@@ -231,7 +260,9 @@ export function EditCountryModal({
           {/* Names */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">اسم الدولة بالعربية</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "اسم الدولة بالعربية" : "Country Name (Arabic)"}
+              </label>
               <input
                 type="text"
                 value={nameAr}
@@ -242,7 +273,9 @@ export function EditCountryModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">اسم الدولة بالإنجليزية</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "اسم الدولة بالإنجليزية" : "Country Name (English)"}
+              </label>
               <input
                 type="text"
                 dir="ltr"
@@ -257,7 +290,9 @@ export function EditCountryModal({
           {/* Nationality */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">الجنسية بالعربية</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "الجنسية بالعربية" : "Nationality (Arabic)"}
+              </label>
               <input
                 type="text"
                 value={nationalityAr}
@@ -268,7 +303,9 @@ export function EditCountryModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">الجنسية بالإنجليزية</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "الجنسية بالإنجليزية" : "Nationality (English)"}
+              </label>
               <input
                 type="text"
                 dir="ltr"
@@ -283,7 +320,9 @@ export function EditCountryModal({
           {/* Financials & Duration (Muslim & Non-Muslim Prices) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">الراتب الشهري (ر.س)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "الراتب الشهري (ر.س)" : "Monthly Salary (SAR)"}
+              </label>
               <input
                 type="number"
                 min={500}
@@ -297,8 +336,10 @@ export function EditCountryModal({
 
             <div>
               <label className="block text-xs font-bold text-[#0a2c3d] mb-1 flex items-center justify-between">
-                <span>سعر استقدام (مسلمة)</span>
-                <span className="text-[10px] text-teal-700 font-normal">ر.س</span>
+                <span>{isAr ? "سعر استقدام (مسلمة)" : "Fee (Muslim)"}</span>
+                <span className="text-[10px] text-teal-700 font-normal">
+                  {isAr ? "ر.س" : "SAR"}
+                </span>
               </label>
               <input
                 type="number"
@@ -313,8 +354,10 @@ export function EditCountryModal({
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                <span>سعر استقدام (غير مسلمة)</span>
-                <span className="text-[10px] text-slate-500 font-normal">ر.س</span>
+                <span>{isAr ? "سعر استقدام (غير مسلمة)" : "Fee (Non-Muslim)"}</span>
+                <span className="text-[10px] text-slate-500 font-normal">
+                  {isAr ? "ر.س" : "SAR"}
+                </span>
               </label>
               <input
                 type="number"
@@ -328,7 +371,9 @@ export function EditCountryModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">مدة الإنجاز والوصول</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {isAr ? "مدة الإنجاز والوصول" : "Arrival Timeline"}
+              </label>
               <input
                 type="text"
                 value={visaProcessingDays}
@@ -343,14 +388,16 @@ export function EditCountryModal({
             <div className="flex items-center gap-3">
               <CountryFlag
                 code={code}
-                name={nameAr}
+                name={isAr ? nameAr : nameEn}
                 emoji={flagEmoji}
                 format="svg"
                 className="w-12 h-8 rounded-lg border border-slate-200 shadow-2xs shrink-0"
               />
               <div>
                 <div className="text-xs font-bold text-slate-800">
-                  علم الدولة الرسمي مسجل تلقائياً من Flagcdn (SVG)
+                  {isAr
+                    ? "علم الدولة الرسمي مسجل تلقائياً من Flagcdn (SVG)"
+                    : "Official flag auto-linked from Flagcdn (SVG)"}
                 </div>
                 <div className="text-[10px] text-slate-400 font-mono" dir="ltr">
                   https://flagcdn.com/{code.toLowerCase()}.svg
@@ -363,13 +410,15 @@ export function EditCountryModal({
               onClick={() => setFlagUrl(`https://flagcdn.com/${code.toLowerCase()}.svg`)}
               className="text-[11px] font-bold text-[#207281] hover:underline cursor-pointer"
             >
-              تحديث الرابط
+              {isAr ? "تحديث الرابط" : "Update URL"}
             </button>
           </div>
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">ملاحظات داخلية</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              {isAr ? "ملاحظات داخلية" : "Internal Notes"}
+            </label>
             <textarea
               rows={2}
               value={notes}
@@ -383,7 +432,15 @@ export function EditCountryModal({
             <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0" />
               <span>
-                مرتبط بهذه الدولة حالياً <strong>{country.linkedAgenciesCount} وكالات ومكاتب إرسال خارجية</strong> معتمدة.
+                {isAr ? (
+                  <>
+                    مرتبط بهذه الدولة حالياً <strong>{country.linkedAgenciesCount} وكالات ومكاتب إرسال خارجية</strong> معتمدة.
+                  </>
+                ) : (
+                  <>
+                    Currently linked to <strong>{country.linkedAgenciesCount} accredited overseas recruitment agencies</strong>.
+                  </>
+                )}
               </span>
             </div>
           )}
@@ -395,10 +452,26 @@ export function EditCountryModal({
               disabled={isDeleting || (country.linkedAgenciesCount !== undefined && country.linkedAgenciesCount > 0)}
               onClick={handleDelete}
               className="px-4 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              title={country.linkedAgenciesCount ? "لا يمكن الحذف لوجود مكاتب مرتبطة" : "حذف الدولة"}
+              title={
+                country.linkedAgenciesCount
+                  ? isAr
+                    ? "لا يمكن الحذف لوجود مكاتب مرتبطة"
+                    : "Cannot delete country with linked agencies"
+                  : isAr
+                  ? "حذف الدولة"
+                  : "Delete Country"
+              }
             >
               <Trash2 className="w-4 h-4" />
-              <span>{isDeleting ? "جاري الحذف..." : "حذف الدولة"}</span>
+              <span>
+                {isDeleting
+                  ? isAr
+                    ? "جاري الحذف..."
+                    : "Deleting..."
+                  : isAr
+                  ? "حذف الدولة"
+                  : "Delete Country"}
+              </span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -407,7 +480,7 @@ export function EditCountryModal({
                 onClick={onClose}
                 className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-bold transition cursor-pointer"
               >
-                إلغاء
+                {isAr ? "إلغاء" : "Cancel"}
               </button>
 
               <button
@@ -420,12 +493,11 @@ export function EditCountryModal({
                 ) : (
                   <Save className="w-4 h-4" />
                 )}
-                <span>حفظ التعديلات</span>
+                <span>{isAr ? "حفظ التعديلات" : "Save Changes"}</span>
               </button>
             </div>
           </div>
         </form>
-
       </div>
     </div>
   );

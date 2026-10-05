@@ -36,14 +36,15 @@ import {
   updateAgencyCandidateOperationAction 
 } from "@/lib/actions/agency";
 import { getAgencyDictionary } from "@/i18n/dictionaries/agency";
+import { useTranslation } from "@/i18n/context";
 import {
   StatusSelectDropdown,
   StatusItemConfig,
-  WAFID_STATUS_CONFIG,
-  TRAINING_STATUS_CONFIG,
-  WEKALA_STATUS_CONFIG,
-  VISA_STAMPING_CONFIG,
-  AIRPORT_OPTIONS,
+  getWafidStatusConfig,
+  getTrainingStatusConfig,
+  getWekalaStatusConfig,
+  getVisaStampingConfig,
+  getAirportOptions,
 } from "@/components/admin/operations/custom-dropdowns";
 import { getContractDuration } from "@/components/admin/operations/operations-utils";
 
@@ -74,25 +75,38 @@ export function AgencyPortalView({
   currentUserRole,
   airportOptions,
 }: AgencyPortalViewProps) {
-  // Language Switcher State (Default: "en" for international overseas partner convenience)
-  const [lang, setLang] = useState<"en" | "ar">("en");
+  const { locale: appLocale, setLocale: setAppLocale } = useTranslation();
+  // Language Switcher State (Default: "en" for international overseas partner convenience, or app locale)
+  const [lang, setLang] = useState<"en" | "ar">(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("kafaa_agency_lang");
+      if (saved === "en" || saved === "ar") return saved;
+    }
+    return (appLocale as "en" | "ar") || "en";
+  });
   const [viewMode, setViewMode] = useState<"cards" | "table">("table");
 
-  // Load language preference from localStorage if set
+  // Keep synced with appLocale if changed in parent
   useEffect(() => {
-    const saved = localStorage.getItem("kafaa_agency_lang");
-    if (saved === "en" || saved === "ar") {
-      setLang(saved);
+    if (appLocale === "ar" || appLocale === "en") {
+      setLang(appLocale);
     }
-  }, []);
+  }, [appLocale]);
 
   const handleToggleLang = (newLang: "en" | "ar") => {
     setLang(newLang);
+    setAppLocale(newLang);
     localStorage.setItem("kafaa_agency_lang", newLang);
   };
 
   const t = getAgencyDictionary(lang);
   const isRtl = lang === "ar";
+
+  const trainingStatusOptions = React.useMemo(() => getTrainingStatusConfig(isRtl), [isRtl]);
+  const wafidStatusOptions = React.useMemo(() => getWafidStatusConfig(isRtl), [isRtl]);
+  const wekalaStatusOptions = React.useMemo(() => getWekalaStatusConfig(isRtl), [isRtl]);
+  const visaStatusOptions = React.useMemo(() => getVisaStampingConfig(isRtl), [isRtl]);
+  const defaultAirportOptions = React.useMemo(() => getAirportOptions(isRtl), [isRtl]);
 
   const [candidates, setCandidates] = useState<AgencyCandidateItem[]>(initialCandidates);
   const [searchTerm, setSearchTerm] = useState("");
@@ -1003,7 +1017,7 @@ export function AgencyPortalView({
                                 </span>
                                 <StatusSelectDropdown
                                   value={c.medicalStatus}
-                                  options={WAFID_STATUS_CONFIG}
+                                  options={wafidStatusOptions}
                                   onChange={(val) =>
                                     handleInlineUpdate(c.contractId!, c.id, {
                                       medicalStatus: val as any,
@@ -1020,7 +1034,7 @@ export function AgencyPortalView({
                                 </span>
                                 <StatusSelectDropdown
                                   value={c.trainingStatusName || c.trainingStatus || ""}
-                                  options={TRAINING_STATUS_CONFIG}
+                                  options={trainingStatusOptions}
                                   onChange={(val) =>
                                     handleInlineUpdate(c.contractId!, c.id, {
                                       trainingStatusName: val,
@@ -1085,7 +1099,7 @@ export function AgencyPortalView({
                                 </span>
                                 <StatusSelectDropdown
                                   value={c.visaStatus}
-                                  options={VISA_STAMPING_CONFIG}
+                                  options={visaStatusOptions}
                                   onChange={(val) =>
                                     handleInlineUpdate(c.contractId!, c.id, {
                                       visaStampingStatus: val as any,
@@ -1163,7 +1177,7 @@ export function AgencyPortalView({
                                 <Plane className="w-3 h-3 text-[#207281] shrink-0" />
                                 <StatusSelectDropdown
                                   value={c.arrivalAirport || ""}
-                                  options={airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS}
+                                  options={airportOptions && airportOptions.length > 0 ? airportOptions : defaultAirportOptions}
                                   onChange={(val) =>
                                     handleInlineUpdate(c.contractId!, c.id, {
                                       arrivalAirport: val,
@@ -1212,7 +1226,7 @@ export function AgencyPortalView({
 
       {/* 6. Detailed Edit Modal (Pure English or Pure Arabic) */}
       {editingCandidate && editingCandidate.contractId && (
-        <div className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4" dir={isRtl ? "rtl" : "ltr"}>
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 animate-fadeIn relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
@@ -1276,7 +1290,7 @@ export function AgencyPortalView({
                     }
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs cursor-pointer focus:outline-hidden focus:border-emerald-600"
                   >
-                    {TRAINING_STATUS_CONFIG.map((opt) => (
+                    {trainingStatusOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
@@ -1434,7 +1448,7 @@ export function AgencyPortalView({
                     }
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
                   >
-                    {(airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS).map((a) => (
+                    {(airportOptions && airportOptions.length > 0 ? airportOptions : defaultAirportOptions).map((a: StatusItemConfig) => (
                       <option key={a.value} value={a.value}>
                         {a.label}
                       </option>

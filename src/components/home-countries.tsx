@@ -239,7 +239,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
               <button
                 type="button"
                 onClick={() => handleScroll(direction === "rtl" ? "right" : "left")}
-                aria-label="السابق"
+                aria-label={locale === "en" ? "Previous" : "السابق"}
                 className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] hover:bg-[#f0f8f9] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -247,7 +247,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
               <button
                 type="button"
                 onClick={() => handleScroll(direction === "rtl" ? "left" : "right")}
-                aria-label="التالي"
+                aria-label={locale === "en" ? "Next" : "التالي"}
                 className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] hover:bg-[#f0f8f9] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
@@ -392,7 +392,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
               <button
                 type="button"
                 onClick={() => handleScroll(direction === "rtl" ? "right" : "left")}
-                aria-label="السابق"
+                aria-label={locale === "en" ? "Previous" : "السابق"}
                 className="w-8 h-8 rounded-full bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -400,7 +400,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
               <button
                 type="button"
                 onClick={() => handleScroll(direction === "rtl" ? "left" : "right")}
-                aria-label="التالي"
+                aria-label={locale === "en" ? "Next" : "التالي"}
                 className="w-8 h-8 rounded-full bg-white border border-slate-200 text-[#0a2c3d] hover:border-[#288596] hover:text-[#288596] flex items-center justify-center shadow-2xs active:scale-95 transition-all cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />

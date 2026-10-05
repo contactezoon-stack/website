@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import {
   Calendar,
@@ -24,14 +24,16 @@ import { RecruitmentContractItem, updateContractStatusAction } from "@/lib/actio
 import {
   StatusSelectDropdown,
   StatusItemConfig,
-  WAFID_STATUS_CONFIG,
-  TRAINING_STATUS_CONFIG,
-  WEKALA_STATUS_CONFIG,
-  VISA_STAMPING_CONFIG,
+  getWafidStatusConfig,
+  getTrainingStatusConfig,
+  getWekalaStatusConfig,
+  getVisaStampingConfig,
+  getAirportOptions,
   AIRPORT_OPTIONS,
 } from "./custom-dropdowns";
 import { getContractDuration, generateContractWhatsAppUrl } from "./operations-utils";
 import { InlineClientEditor } from "./inline-client-editor";
+import { useTranslation } from "@/lib/i18n";
 
 interface OperationsTableViewProps {
   contracts: RecruitmentContractItem[];
@@ -85,25 +87,33 @@ export function OperationsTableView({
   onMarkAsRead,
   onConfirmArrival,
 }: OperationsTableViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
   const [editingClientContractId, setEditingClientContractId] = useState<string | null>(null);
 
+  const wafidOptions = useMemo(() => getWafidStatusConfig(isAr), [isAr]);
+  const trainingOptions = useMemo(() => getTrainingStatusConfig(isAr), [isAr]);
+  const wekalaOptions = useMemo(() => getWekalaStatusConfig(isAr), [isAr]);
+  const visaStampingOptions = useMemo(() => getVisaStampingConfig(isAr), [isAr]);
+  const defaultAirportOptions = useMemo(() => getAirportOptions(isAr), [isAr]);
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-right text-xs border-collapse">
+    <div dir={direction} className="overflow-x-auto">
+      <table className={`w-full ${isAr ? "text-right" : "text-left"} text-xs border-collapse`}>
         <thead>
           <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-700 font-bold whitespace-nowrap select-none">
-            <th className="py-3.5 px-4 text-center">المعاملة والمهلة</th>
-            <th className="py-3.5 px-4">بيانات العميل والتأشيرة</th>
-            <th className="py-3.5 px-4">العاملة والمكتب الخارجي</th>
-            <th className="py-3.5 px-3 text-center">عقود مساند والتوسط</th>
-            <th className="py-3.5 px-3 text-center">مراحل الاستقدام</th>
-            <th className="py-3.5 px-3 text-center">بيانات الرحلة والتذاكر</th>
-            <th className="py-3.5 px-3 text-center">الإجراءات</th>
+            <th className="py-3.5 px-4 text-center">{isAr ? "المعاملة والمهلة" : "Transaction & SLA"}</th>
+            <th className="py-3.5 px-4">{isAr ? "بيانات العميل والتأشيرة" : "Client & Visa"}</th>
+            <th className="py-3.5 px-4">{isAr ? "العاملة والمكتب الخارجي" : "Worker & Agency"}</th>
+            <th className="py-3.5 px-3 text-center">{isAr ? "عقود مساند والتوسط" : "Contracts"}</th>
+            <th className="py-3.5 px-3 text-center">{isAr ? "مراحل الاستقدام" : "Pipeline Stages"}</th>
+            <th className="py-3.5 px-3 text-center">{isAr ? "بيانات الرحلة والتذاكر" : "Flight Logistics"}</th>
+            <th className="py-3.5 px-3 text-center">{isAr ? "الإجراءات" : "Actions"}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 font-medium">
           {contracts.map((c) => {
-            const dur = getContractDuration(c.contractDate);
+            const dur = getContractDuration(c.contractDate, isAr);
             const whatsappUrl = generateContractWhatsAppUrl(c);
             const isUnread = Boolean(unreadContractIds?.has(c.id));
 
@@ -205,10 +215,12 @@ export function OperationsTableView({
                     <div className="p-3 rounded-2xl bg-amber-50/90 border-2 border-amber-300 text-amber-950 space-y-2 shadow-xs min-w-[240px]">
                       <div className="flex items-center gap-1.5 font-black text-xs text-amber-900">
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0 inline-block" />
-                        <span>بانتظار تسجيل بيانات العميل والتأشيرة</span>
+                        <span>{isAr ? "بانتظار تسجيل بيانات العميل والتأشيرة" : "Awaiting Client & Visa Details"}</span>
                       </div>
                       <p className="text-[11px] text-amber-800 leading-relaxed font-medium">
-                        تم استقدام العاملة بالاسم من الأرشيف. البيانات مفرغة حالياً لتعبئتها من قبل الموظف أو الإدارة.
+                        {isAr 
+                          ? "تم استقدام العاملة بالاسم من الأرشيف. البيانات مفرغة حالياً لتعبئتها من قبل الموظف أو الإدارة."
+                          : "Worker assigned from archive. Blank details ready for staff or admin input."}
                       </p>
                       <button
                         type="button"
@@ -216,7 +228,7 @@ export function OperationsTableView({
                         className="w-full px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5 active:scale-95"
                       >
                         <UserCog className="w-3.5 h-3.5" />
-                        <span>تعبئة بيانات العميل والتأشيرة الآن</span>
+                        <span>{isAr ? "تعبئة بيانات العميل والتأشيرة الآن" : "Fill Client & Visa Details Now"}</span>
                       </button>
                     </div>
                   ) : (
@@ -226,20 +238,20 @@ export function OperationsTableView({
                       </div>
                       <div className="text-xs text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-1">
                         <span className="font-bold text-slate-700">
-                          هوية: {c.client.nationalId}
+                          {isAr ? "هوية: " : "ID: "}{c.client.nationalId}
                         </span>
                         {c.client.hijriBirthDate && (
                           <>
                             <span className="text-slate-300">•</span>
                             <span className="font-sans text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
-                              هـ: {c.client.hijriBirthDate}
+                              {isAr ? "هـ: " : "H: "}{c.client.hijriBirthDate}
                             </span>
                           </>
                         )}
                       </div>
                       <div className="text-xs text-slate-700 flex flex-wrap items-center gap-2 mt-1.5">
                         <span className="font-mono font-bold text-[#207281] bg-[#207281]/10 px-2 py-0.5 rounded-md">
-                          تأشيرة: #{c.visaNumber}
+                          {isAr ? "تأشيرة: #" : "Visa: #"}{c.visaNumber}
                         </span>
                         {c.arrivalCity && (
                           <span className="text-[11px] text-slate-500 font-medium">
@@ -261,7 +273,7 @@ export function OperationsTableView({
                       <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
                         <User className="w-3 h-3 text-slate-400" />
                         <span>
-                          المسؤول: {c.assignedEmployee?.name || "—"}
+                          {isAr ? "المسؤول: " : "Staff: "}{c.assignedEmployee?.name || "—"}
                         </span>
                       </div>
 
@@ -271,10 +283,10 @@ export function OperationsTableView({
                           type="button"
                           onClick={() => setEditingClientContractId(c.id)}
                           className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
-                          title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
+                          title={isAr ? "تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل" : "Edit client & visa details directly"}
                         >
                           <UserCog className="w-3 h-3 text-teal-700" />
-                          <span>تغيير بيانات العميل</span>
+                          <span>{isAr ? "تغيير بيانات العميل" : "Edit Client"}</span>
                         </button>
                       </div>
                     </>
@@ -292,7 +304,7 @@ export function OperationsTableView({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="relative w-11 h-13 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs group cursor-pointer block"
-                      title="معاينة السيرة الذاتية (CV)"
+                      title={isAr ? "معاينة السيرة الذاتية (CV)" : "Preview CV"}
                     >
                       <Image
                         src={c.worker.personalPhotoUrl}
@@ -305,9 +317,9 @@ export function OperationsTableView({
                     <div className="min-w-0">
                       <div
                         className="font-black text-slate-900 text-xs truncate max-w-[200px]"
-                        title={c.worker.fullNameEn}
+                        title={isAr ? (c.worker.fullNameAr || c.worker.fullNameEn) : c.worker.fullNameEn}
                       >
-                        {c.worker.fullNameEn}
+                        {isAr ? (c.worker.fullNameAr || c.worker.fullNameEn) : c.worker.fullNameEn}
                       </div>
                       <div className="text-[11px] text-slate-600 font-mono font-bold mt-1">
                         {c.worker.passportNumber}
@@ -317,10 +329,10 @@ export function OperationsTableView({
                           type="button"
                           onClick={() => onReassignWorker?.(c)}
                           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold transition-colors cursor-pointer"
-                          title="تغيير العاملة واختيار بديلة للعقد"
+                          title={isAr ? "تغيير العاملة واختيار بديلة للعقد" : "Reassign worker"}
                         >
                           <UserCheck className="w-2.5 h-2.5 text-amber-700" />
-                          <span>تغيير</span>
+                          <span>{isAr ? "تغيير" : "Change"}</span>
                         </button>
                         <button
                           type="button"
@@ -334,10 +346,10 @@ export function OperationsTableView({
                             })
                           }
                           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold transition-colors cursor-pointer"
-                          title="تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)"
+                          title={isAr ? "تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)" : "Edit worker details"}
                         >
                           <Edit3 className="w-2.5 h-2.5 text-slate-600" />
-                          <span>تعديل</span>
+                          <span>{isAr ? "تعديل" : "Edit"}</span>
                         </button>
                       </div>
                     </div>
@@ -349,13 +361,13 @@ export function OperationsTableView({
                   <div className="space-y-2">
                     <div>
                       <span className="text-[10px] text-slate-400 font-bold block mb-1">
-                        عقد مساند:
+                        {isAr ? "عقد مساند:" : "Musaned Contract:"}
                       </span>
                       <input
                         key={`musaned-${c.id}-${c.musanedContractNumber || ""}`}
                         type="text"
                         defaultValue={c.musanedContractNumber || ""}
-                        placeholder="رقم مساند..."
+                        placeholder={isAr ? "رقم مساند..." : "Musaned no..."}
                         onBlur={(e) => {
                           const val = e.target.value.trim();
                           if (val !== (c.musanedContractNumber || "")) {
@@ -369,18 +381,18 @@ export function OperationsTableView({
                             (e.target as HTMLInputElement).blur();
                         }}
                         className="w-28 px-2 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-mono font-bold text-emerald-800 text-center focus:outline-hidden focus:ring-2 focus:ring-emerald-500 shadow-2xs placeholder:text-emerald-400/70"
-                        title="عقد مساند - يُحفظ تلقائياً عند التغيير"
+                        title={isAr ? "عقد مساند - يُحفظ تلقائياً عند التغيير" : "Musaned Contract - auto-saves"}
                       />
                     </div>
                     <div>
                       <span className="text-[10px] text-slate-400 font-bold block mb-1">
-                        عقد التوسط:
+                        {isAr ? "عقد التوسط:" : "Mediation Contract:"}
                       </span>
                       <input
                         key={`interm-${c.id}-${c.intermediaryNumber || ""}`}
                         type="text"
                         defaultValue={c.intermediaryNumber || ""}
-                        placeholder="عقد التوسط..."
+                        placeholder={isAr ? "عقد التوسط..." : "Mediation no..."}
                         onBlur={(e) => {
                           const val = e.target.value.trim();
                           if (val !== (c.intermediaryNumber || "")) {
@@ -394,7 +406,7 @@ export function OperationsTableView({
                             (e.target as HTMLInputElement).blur();
                         }}
                         className="w-28 px-2 py-1 bg-white border border-blue-300 rounded-lg text-xs font-mono font-bold text-blue-800 text-center focus:outline-hidden focus:ring-2 focus:ring-blue-500 shadow-2xs placeholder:text-blue-400/70"
-                        title="عقد التوسط - يُحفظ تلقائياً عند التغيير"
+                        title={isAr ? "عقد التوسط - يُحفظ تلقائياً عند التغيير" : "Mediation Contract - auto-saves"}
                       />
                     </div>
                   </div>
@@ -405,12 +417,12 @@ export function OperationsTableView({
                   <div className="space-y-1.5">
                     {/* Wafid Medical */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        فحص:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "فحص:" : "Medical:"}
                       </span>
                       <StatusSelectDropdown
                         value={c.medicalStatus}
-                        options={WAFID_STATUS_CONFIG}
+                        options={wafidOptions}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
                             medicalStatus: val as any,
@@ -422,12 +434,12 @@ export function OperationsTableView({
 
                     {/* Training */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        تدريب:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "تدريب:" : "Training:"}
                       </span>
                       <StatusSelectDropdown
                         value={c.trainingStatusName || ""}
-                        options={TRAINING_STATUS_CONFIG}
+                        options={trainingOptions}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
                             trainingStatusName: val,
@@ -439,8 +451,8 @@ export function OperationsTableView({
 
                     {/* Wekala (Admin Side: Wekala Done button when agency requests) */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        وكالة:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "وكالة:" : "Wekala:"}
                       </span>
                       {c.wekalaStatus === "need_wekala" ? (
                         <button
@@ -451,7 +463,7 @@ export function OperationsTableView({
                             })
                           }
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-emerald-600 text-white font-bold text-[10px] shadow-sm transition-all active:scale-95 animate-pulse hover:animate-none cursor-pointer"
-                          title="المكتب الخارجي يطلب وكالة - انقر هنا للاعتماد (Wekala Done)"
+                          title={isAr ? "المكتب الخارجي يطلب وكالة - انقر هنا للاعتماد (Wekala Done)" : "Agency requests Wekala - click to approve"}
                         >
                           <Check className="w-3 h-3" />
                           <span>Wekala Done ✓</span>
@@ -459,7 +471,7 @@ export function OperationsTableView({
                       ) : c.wekalaStatus === "wekala_done" ? (
                         <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shadow-2xs">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                          <span>تمت الوكالة ✓</span>
+                          <span>{isAr ? "تمت الوكالة ✓" : "Wekala Done ✓"}</span>
                           <button
                             type="button"
                             onClick={() =>
@@ -468,7 +480,7 @@ export function OperationsTableView({
                               })
                             }
                             className="text-slate-400 hover:text-rose-500 mr-0.5 text-[9px] cursor-pointer"
-                            title="إلغاء التحديد / تراجع"
+                            title={isAr ? "إلغاء التحديد / تراجع" : "Undo"}
                           >
                             ✕
                           </button>
@@ -476,7 +488,7 @@ export function OperationsTableView({
                       ) : (
                         <div className="flex items-center gap-1">
                           <span className="text-[10px] text-slate-400 font-medium px-1.5 py-0.5 bg-slate-50 border border-slate-200 rounded-lg">
-                            لم تُطلب
+                            {isAr ? "لم تُطلب" : "Not req."}
                           </span>
                           <button
                             type="button"
@@ -486,7 +498,7 @@ export function OperationsTableView({
                               })
                             }
                             className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-[10px] font-bold border border-slate-200 transition-colors cursor-pointer"
-                            title="إصدار الوكالة وتحديدها كـ Done مباشرة"
+                            title={isAr ? "إصدار الوكالة وتحديدها كـ Done مباشرة" : "Issue Wekala directly"}
                           >
                             + Wekala Done
                           </button>
@@ -496,7 +508,7 @@ export function OperationsTableView({
                         key={`wekala-table-${c.id}-${c.wekalaNumber || ""}`}
                         type="text"
                         defaultValue={c.wekalaNumber || ""}
-                        placeholder="رقم الوكالة..."
+                        placeholder={isAr ? "رقم الوكالة..." : "Wekala No..."}
                         onBlur={(e) => {
                           const val = e.target.value.trim();
                           if (val !== (c.wekalaNumber || "")) {
@@ -506,18 +518,18 @@ export function OperationsTableView({
                           }
                         }}
                         className="w-20 px-1 py-0.5 text-[10px] font-mono font-bold bg-white border border-slate-200 rounded text-center focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                        title="رقم التفويض - عدل مباشرة"
+                        title={isAr ? "رقم التفويض - عدل مباشرة" : "Wekala / Authorization No."}
                       />
                     </div>
 
                     {/* Visa Stamping */}
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        تأشيرة:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "تأشيرة:" : "Visa:"}
                       </span>
                       <StatusSelectDropdown
                         value={c.visaStampingStatus}
-                        options={VISA_STAMPING_CONFIG}
+                        options={visaStampingOptions}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
                             visaStampingStatus: val as any,
@@ -533,8 +545,8 @@ export function OperationsTableView({
                 <td className="py-4 px-3 align-top whitespace-nowrap">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        سفر:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "سفر:" : "Dept:"}
                       </span>
                       <input
                         key={`travel-t-${c.id}-${c.travelDate || ""}`}
@@ -549,8 +561,8 @@ export function OperationsTableView({
                       />
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        وصول:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "وصول:" : "Arrv:"}
                       </span>
                       <input
                         key={`arrd-t-${c.id}-${c.arrivalDate || ""}`}
@@ -565,8 +577,8 @@ export function OperationsTableView({
                       />
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-slate-400 font-bold w-12 text-left">
-                        وقت:
+                      <span className={`text-[10px] text-slate-400 font-bold w-12 ${isAr ? "text-left" : "text-right"}`}>
+                        {isAr ? "وقت:" : "Time:"}
                       </span>
                       <input
                         key={`arrt-t-${c.id}-${c.arrivalTime || ""}`}
@@ -584,7 +596,7 @@ export function OperationsTableView({
                       <Plane className="w-3 h-3 text-[#207281] shrink-0" />
                       <StatusSelectDropdown
                         value={c.arrivalAirport || ""}
-                        options={airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS}
+                        options={airportOptions && airportOptions.length > 0 ? airportOptions : defaultAirportOptions}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
                             arrivalAirport: val,
@@ -602,7 +614,7 @@ export function OperationsTableView({
                     {inlineSavingId === c.id ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-300 text-[10px] font-bold animate-pulse">
                         <Check className="w-3 h-3 text-emerald-600" />
-                        <span>تم الحفظ</span>
+                        <span>{isAr ? "تم الحفظ" : "Saved"}</span>
                       </span>
                     ) : (
                       <>
@@ -613,10 +625,10 @@ export function OperationsTableView({
                             onConfirmArrival?.(c);
                           }}
                           className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs hover:shadow-md cursor-pointer"
-                          title="تم وصول العاملة وأرشفة المعاملة"
+                          title={isAr ? "تم وصول العاملة وأرشفة المعاملة" : "Confirm arrival & archive contract"}
                         >
                           <PlaneLanding className="w-3 h-3" />
-                          <span>وصلت</span>
+                          <span>{isAr ? "وصلت" : "Arrived"}</span>
                         </button>
 
                         <a
@@ -624,7 +636,7 @@ export function OperationsTableView({
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-2 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors shadow-2xs"
-                          title="إرسال تقرير بالواتساب للعميل"
+                          title={isAr ? "إرسال تقرير بالواتساب للعميل" : "Send WhatsApp update to client"}
                         >
                           <MessageSquare className="w-4 h-4" />
                         </a>
@@ -633,7 +645,7 @@ export function OperationsTableView({
                           type="button"
                           onClick={() => onOpenEdit(c)}
                           className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-[#207281]/10 hover:text-[#207281] transition-colors cursor-pointer shadow-2xs"
-                          title="تعديل في نافذة شاملة"
+                          title={isAr ? "تعديل في نافذة شاملة" : "Comprehensive Edit Modal"}
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -643,7 +655,7 @@ export function OperationsTableView({
                             type="button"
                             onClick={() => onDeleteContract(c)}
                             className="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer shadow-2xs"
-                            title="حذف العقد"
+                            title={isAr ? "حذف العقد" : "Delete Contract"}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

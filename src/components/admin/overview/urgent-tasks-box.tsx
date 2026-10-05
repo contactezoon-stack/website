@@ -3,11 +3,16 @@ import Link from "next/link";
 import { AlertCircle, Clock, CheckCircle2, ArrowLeft, ArrowRight, ShieldAlert, Sparkles } from "lucide-react";
 import { UrgentTaskItem } from "@/lib/actions/overview";
 
+import { useTranslation } from "@/i18n/context";
+
 interface UrgentTasksBoxProps {
   tasks: UrgentTaskItem[];
 }
 
 export function UrgentTasksBox({ tasks }: UrgentTasksBoxProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const activeCount = tasks.length;
 
   return (
@@ -19,22 +24,22 @@ export function UrgentTasksBox({ tasks }: UrgentTasksBoxProps) {
           </div>
           <div>
             <h3 className="text-sm font-black text-slate-900">
-              صندوق المهام والإجراءات العاجلة
+              {isAr ? "صندوق المهام والإجراءات العاجلة" : "Urgent Tasks & Actions"}
             </h3>
             <p className="text-[11px] text-slate-400">
-              معاملات تتطلب تدخل فوري من فريق العمل
+              {isAr ? "معاملات تتطلب تدخل فوري من فريق العمل" : "Operations requiring immediate staff action"}
             </p>
           </div>
         </div>
 
         {activeCount > 0 ? (
           <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 font-mono">
-            {activeCount} مهام نشطة
+            {activeCount} {isAr ? "مهام نشطة" : "active"}
           </span>
         ) : (
           <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 font-mono flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" />
-            <span>مكتمل بالكامل</span>
+            <span>{isAr ? "مكتمل بالكامل" : "All Clear"}</span>
           </span>
         )}
       </div>
@@ -44,9 +49,11 @@ export function UrgentTasksBox({ tasks }: UrgentTasksBoxProps) {
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
             <Sparkles className="w-6 h-6" />
           </div>
-          <div className="text-xs font-bold text-slate-700">لا توجد مهام عاجلة معلقة حالياً</div>
+          <div className="text-xs font-bold text-slate-700">{isAr ? "لا توجد مهام عاجلة معلقة حالياً" : "No pending urgent tasks right now"}</div>
           <p className="text-[11px] text-slate-400 mt-1 max-w-sm">
-            كافة طلبات الحجز مستلمة من الموظفين، ولا توجد سير جديدة معلقة بانتظار المراجعة.
+            {isAr 
+              ? "كافة طلبات الحجز مستلمة من الموظفين، ولا توجد سير جديدة معلقة بانتظار المراجعة."
+              : "All bookings are assigned, and there are no unreviewed candidate profiles waiting."}
           </p>
         </div>
       ) : (
@@ -76,8 +83,8 @@ export function UrgentTasksBox({ tasks }: UrgentTasksBoxProps) {
                 href={task.href}
                 className="text-xs font-bold text-[#207281] hover:text-[#0a2c3d] flex-shrink-0 px-3 py-1.5 rounded-lg bg-[#207281]/5 hover:bg-[#207281]/15 transition-all flex items-center gap-1"
               >
-                <span>معالجة</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{isAr ? "معالجة" : "Resolve"}</span>
+                <ArrowIcon className="w-3.5 h-3.5" />
               </Link>
             </div>
           ))}

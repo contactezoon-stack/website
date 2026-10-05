@@ -155,9 +155,38 @@ export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}
           className="flex lg:grid lg:grid-cols-4 gap-6 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4 pt-1 px-1 -mx-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-stretch"
         >
           {reps.map((rep) => {
-            const displayName = locale === "en" ? (rep.nameEn || rep.name) : rep.name;
+            const getLocalizedRepName = () => {
+              if (locale === "ar") return rep.name;
+              if (rep.nameEn && !/[\u0600-\u06FF]/.test(rep.nameEn)) {
+                return rep.nameEn;
+              }
+              const knownNames: Record<string, string> = {
+                "أحمد علي": "Ahmed Ali",
+                "أ. محمد": "Mr. Mohammed",
+                "أ. علا": "Ms. Ola",
+                "أ. خديجة": "Ms. Khadijah",
+                "أ. خالد": "Mr. Khaled",
+                "أ. عويض": "Mr. Owaid",
+                "أ. عبدالله": "Mr. Abdullah",
+                "محمد": "Mohammed",
+                "علي": "Ali",
+                "خالد": "Khaled",
+                "سارة": "Sarah",
+              };
+              return knownNames[rep.name.trim()] || (rep.nameEn || rep.name);
+            };
+
+            const displayName = getLocalizedRepName();
             const greetingMsg = (t.home.customerService.greeting || "").replace("{name}", displayName);
-            const roleTitle = rep.role || t.home.customerService.role;
+            const roleTitle =
+              locale === "en"
+                ? !rep.role ||
+                  rep.role === "خدمة العملاء والمبيعات" ||
+                  rep.role === "خدمة العملاء" ||
+                  /[\u0600-\u06FF]/.test(rep.role)
+                  ? t.home.customerService.role
+                  : rep.role
+                : rep.role || t.home.customerService.role;
             const displayPhone = rep.displayPhone || rep.phone;
 
             return (

@@ -17,8 +17,8 @@ import { createCountryAction } from "@/lib/actions/countries";
 import type { CreateCountryInput } from "@/types/country";
 import { ALL_WORLD_COUNTRIES, GlobalCountryData } from "@/data/all-world-countries";
 import { CountryFlag } from "@/components/ui/country-flag";
-
 import { CountrySelectCombobox } from "./country-select-combobox";
+import { useTranslation } from "@/i18n/context";
 
 interface AddCountryModalProps {
   isOpen: boolean;
@@ -27,6 +27,9 @@ interface AddCountryModalProps {
 }
 
 export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const [selectedCode, setSelectedCode] = useState<string>("");
   const [code, setCode] = useState("");
   const [nameAr, setNameAr] = useState("");
@@ -40,7 +43,7 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
   const [defaultPrice, setDefaultPrice] = useState(11500);
   const [priceMuslim, setPriceMuslim] = useState(11500);
   const [priceNonMuslim, setPriceNonMuslim] = useState(11500);
-  const [visaProcessingDays, setVisaProcessingDays] = useState("30 - 45 يوم");
+  const [visaProcessingDays, setVisaProcessingDays] = useState(isAr ? "30 - 45 يوم" : "30 - 45 days");
   const [notes, setNotes] = useState("");
 
   const [isPending, startTransition] = useTransition();
@@ -72,20 +75,31 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode || cleanCode.length < 2) {
-      setErrorMsg("يرجى اختيار دولة من القائمة أو إدخال رمز الدولة (ISO Code)");
+      setErrorMsg(
+        isAr
+          ? "يرجى اختيار دولة من القائمة أو إدخال رمز الدولة (ISO Code)"
+          : "Please select a country or enter a valid ISO code"
+      );
       return;
     }
     if (!nameAr.trim() || !nameEn.trim()) {
-      setErrorMsg("يرجى التأكد من اسم الدولة بالعربية والإنجليزية");
+      setErrorMsg(
+        isAr
+          ? "يرجى التأكد من اسم الدولة بالعربية والإنجليزية"
+          : "Please ensure country names in Arabic and English are filled"
+      );
       return;
     }
     if (!nationalityAr.trim() || !nationalityEn.trim()) {
-      setErrorMsg("يرجى التأكد من مسمى الجنسية بالعربية والإنجليزية");
+      setErrorMsg(
+        isAr
+          ? "يرجى التأكد من مسمى الجنسية بالعربية والإنجليزية"
+          : "Please ensure nationality names in Arabic and English are filled"
+      );
       return;
     }
 
     startTransition(async () => {
-      // Auto-construct Flagcdn SVG URL if not already set
       const finalFlagUrl =
         flagUrl.trim() || `https://flagcdn.com/${cleanCode.toLowerCase()}.svg`;
 
@@ -103,7 +117,7 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
         priceMuslim: Number(priceMuslim) || Number(defaultPrice) || 11500,
         priceNonMuslim: Number(priceNonMuslim) || Number(defaultPrice) || 11500,
         currency: "SAR",
-        visaProcessingDays: visaProcessingDays.trim() || "30 - 45 يوم",
+        visaProcessingDays: visaProcessingDays.trim() || (isAr ? "30 - 45 يوم" : "30 - 45 days"),
         isActive: true,
         displayOrder: 99,
         notes: notes.trim() || undefined,
@@ -114,15 +128,14 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
         onSuccess(res.countryId);
         onClose();
       } else {
-        setErrorMsg(res.error || "فشل حفظ دولة الاستقدام");
+        setErrorMsg(res.error || (isAr ? "فشل حفظ دولة الاستقدام" : "Failed to save recruitment country"));
       }
     });
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-100" dir={direction}>
       <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-        
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-teal-50/70 via-slate-50 to-white">
           <div className="flex items-center gap-3">
@@ -131,10 +144,12 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
             </div>
             <div>
               <h2 className="text-base font-black text-slate-900">
-                إضافة دولة استقدام جديدة
+                {isAr ? "إضافة دولة استقدام جديدة" : "Add New Recruitment Country"}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                اختر الدولة من القائمة ليتم ربط العلم والبيانات تلقائياً
+                {isAr
+                  ? "اختر الدولة من القائمة ليتم ربط العلم والبيانات تلقائياً"
+                  : "Select a country from the catalog to auto-populate flag and official details"}
               </p>
             </div>
           </div>
@@ -156,60 +171,78 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
             </div>
           )}
 
-          {/* 1. Country Selector (The Main Select requested by user) */}
+          {/* 1. Country Selector */}
           <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-50/90 via-emerald-50/40 to-slate-50 border-2 border-teal-500/30 shadow-2xs space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-black text-slate-900 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#207281]" />
-                <span>اختر الدولة من قائمة دول العالم (Select Country)</span>
+                <span>
+                  {isAr
+                    ? "اختر الدولة من قائمة دول العالم (Select Country)"
+                    : "Select Country from Global Catalog"}
+                </span>
                 <span className="text-rose-500">*</span>
               </label>
               <span className="text-[10px] font-bold text-teal-800 bg-teal-100/90 px-2.5 py-0.5 rounded-full border border-teal-200">
-                تسجيل العلم تلقائياً ⚡
+                {isAr ? "تسجيل العلم تلقائياً ⚡" : "Auto Flag ⚡"}
               </span>
             </div>
-            
+
             <p className="text-[11px] text-slate-600">
-              اختر الدولة أو ابحث عنها وسيتم تلقائياً استدعاء علمها الرسمي وتسجيل رابطه ومفتاحها الدولي ومسمياتها باللغتين:
+              {isAr
+                ? "اختر الدولة أو ابحث عنها وسيتم تلقائياً استدعاء علمها الرسمي وتسجيل رابطه ومفتاحها الدولي ومسمياتها باللغتين:"
+                : "Search or pick a country to auto-populate its official flag, dialing prefix, and localized names:"}
             </p>
 
-            {/* Custom Searchable Combobox with all 252 world countries */}
             <CountrySelectCombobox
               value={selectedCode}
               onChange={handleSelectCountry}
-              placeholder="اضغط هنا للبحث واختيار الدولة من بين 252 دولة..."
+              placeholder={
+                isAr
+                  ? "اضغط هنا للبحث واختيار الدولة من بين 252 دولة..."
+                  : "Click here to search and select from 252 countries..."
+              }
             />
           </div>
 
-          {/* 2. Live Flag & Info Preview Card (Shows when a country is selected) */}
+          {/* 2. Live Flag & Info Preview Card */}
           {code && (
             <div className="p-4 rounded-2xl bg-white border-2 border-teal-500/30 shadow-xs flex items-center justify-between gap-4 animate-in fade-in duration-200">
               <div className="flex items-center gap-3.5">
                 <div className="relative shrink-0">
                   <CountryFlag
                     code={code}
-                    name={nameAr}
+                    name={isAr ? nameAr : nameEn}
                     emoji={flagEmoji}
                     format="svg"
                     className="w-14 h-10 rounded-xl border border-slate-200 shadow-2xs"
                   />
-                  <span className="text-base absolute -bottom-1 -left-1 select-none">
+                  <span className="text-base absolute -bottom-1 rtl:-left-1 ltr:-right-1 select-none">
                     {flagEmoji}
                   </span>
                 </div>
 
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h4 className="text-sm font-black text-slate-900">{nameAr}</h4>
-                    <span className="text-xs font-sans text-slate-500">({nameEn})</span>
+                    <h4 className="text-sm font-black text-slate-900">{isAr ? nameAr : nameEn}</h4>
+                    <span className="text-xs font-sans text-slate-500">({isAr ? nameEn : nameAr})</span>
                     <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-200">
                       {code}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-600 mt-1 flex-wrap">
-                    <span>الجنسية: <strong className="text-slate-800">{nationalityAr}</strong> ({nationalityEn})</span>
+                    <span>
+                      {isAr ? "الجنسية" : "Nationality"}:{" "}
+                      <strong className="text-slate-800">
+                        {isAr ? nationalityAr : nationalityEn}
+                      </strong>{" "}
+                      ({isAr ? nationalityEn : nationalityAr})
+                    </span>
                     <span>•</span>
-                    <span>المفتاح: <strong className="font-mono text-[#207281]">{phonePrefix}</strong></span>
+                    <span>
+                      {isAr ? "المفتاح" : "Prefix"}:{" "}
+                      <strong className="font-mono text-[#207281]">{phonePrefix}</strong>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -217,24 +250,25 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
               <div className="text-start sm:text-end shrink-0">
                 <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>علم SVG مسجل</span>
+                  <span>{isAr ? "علم SVG مسجل" : "SVG Flag Linked"}</span>
                 </span>
               </div>
             </div>
           )}
 
-          {/* 3. Editable Country Details (Pre-filled from select) */}
+          {/* 3. Editable Country Details */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                رمز الدولة (ISO Code) <span className="text-rose-500">*</span>
+                {isAr ? "رمز الدولة (ISO Code)" : "ISO Country Code"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 maxLength={4}
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="مثال: PH أو VN"
+                placeholder={isAr ? "مثال: PH أو VN" : "e.g. PH or VN"}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-mono font-bold uppercase focus:outline-none focus:border-[#207281] focus:bg-white"
                 required
               />
@@ -242,20 +276,21 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                رمز الإيموجي أو العلم
+                {isAr ? "رمز الإيموجي أو العلم" : "Flag Emoji"}
               </label>
               <input
                 type="text"
                 value={flagEmoji}
                 onChange={(e) => setFlagEmoji(e.target.value)}
-                placeholder="مثال: 🇵🇭"
+                placeholder="🇵🇭"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#207281] focus:bg-white text-center"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                المفتاح الهاتفي الدولي <span className="text-rose-500">*</span>
+                {isAr ? "المفتاح الهاتفي الدولي" : "Phone Prefix"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -273,13 +308,14 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                اسم الدولة بالعربية <span className="text-rose-500">*</span>
+                {isAr ? "اسم الدولة بالعربية" : "Country Name (Arabic)"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={nameAr}
                 onChange={(e) => setNameAr(e.target.value)}
-                placeholder="مثال: فيتنام"
+                placeholder={isAr ? "مثال: فيتنام" : "e.g. فيتنام"}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#207281] focus:bg-white"
                 required
               />
@@ -287,7 +323,8 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                اسم الدولة بالإنجليزية (English Name) <span className="text-rose-500">*</span>
+                {isAr ? "اسم الدولة بالإنجليزية" : "Country Name (English)"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -305,13 +342,14 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                مسمى الجنسية بالعربية <span className="text-rose-500">*</span>
+                {isAr ? "مسمى الجنسية بالعربية" : "Nationality (Arabic)"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 value={nationalityAr}
                 onChange={(e) => setNationalityAr(e.target.value)}
-                placeholder="مثال: فيتنامية"
+                placeholder={isAr ? "مثال: فيتنامية" : "e.g. فيتنامية"}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#207281] focus:bg-white"
                 required
               />
@@ -319,7 +357,8 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                مسمى الجنسية بالإنجليزية <span className="text-rose-500">*</span>
+                {isAr ? "مسمى الجنسية بالإنجليزية" : "Nationality (English)"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -337,7 +376,7 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                الراتب الشهري المقترح (ر.س)
+                {isAr ? "الراتب الشهري المقترح (ر.س)" : "Monthly Salary (SAR)"}
               </label>
               <input
                 type="number"
@@ -352,8 +391,10 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
             <div>
               <label className="block text-xs font-bold text-[#0a2c3d] mb-1 flex items-center justify-between">
-                <span>سعر استقدام (مسلمة)</span>
-                <span className="text-[10px] text-teal-700 font-normal">ر.س</span>
+                <span>{isAr ? "سعر استقدام (مسلمة)" : "Fee (Muslim)"}</span>
+                <span className="text-[10px] text-teal-700 font-normal">
+                  {isAr ? "ر.س" : "SAR"}
+                </span>
               </label>
               <input
                 type="number"
@@ -368,8 +409,10 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                <span>سعر استقدام (غير مسلمة)</span>
-                <span className="text-[10px] text-slate-500 font-normal">ر.س</span>
+                <span>{isAr ? "سعر استقدام (غير مسلمة)" : "Fee (Non-Muslim)"}</span>
+                <span className="text-[10px] text-slate-500 font-normal">
+                  {isAr ? "ر.س" : "SAR"}
+                </span>
               </label>
               <input
                 type="number"
@@ -384,13 +427,13 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                مدة الإنجاز والوصول المقدرة
+                {isAr ? "مدة الإنجاز والوصول المقدرة" : "Est. Arrival Timeline"}
               </label>
               <input
                 type="text"
                 value={visaProcessingDays}
                 onChange={(e) => setVisaProcessingDays(e.target.value)}
-                placeholder="30 - 45 يوم"
+                placeholder={isAr ? "30 - 45 يوم" : "30 - 45 days"}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#207281] focus:bg-white"
               />
             </div>
@@ -399,13 +442,19 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
           {/* Notes */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              ملاحظات وتعليمات الاستقدام من هذه الدولة (اختياري)
+              {isAr
+                ? "ملاحظات وتعليمات الاستقدام من هذه الدولة (اختياري)"
+                : "Recruitment Notes & Embassy Instructions (Optional)"}
             </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="شروط السفارة، التخصصات المتوفرة، كفاءة اللغة، متطلبات الفحص الطبي..."
+              placeholder={
+                isAr
+                  ? "شروط السفارة، التخصصات المتوفرة، كفاءة اللغة، متطلبات الفحص الطبي..."
+                  : "Embassy terms, vocations, language proficiency, medical check rules..."
+              }
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white resize-none"
             />
           </div>
@@ -417,7 +466,7 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
               onClick={onClose}
               className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-bold transition cursor-pointer"
             >
-              إلغاء
+              {isAr ? "إلغاء" : "Cancel"}
             </button>
 
             <button
@@ -430,11 +479,10 @@ export function AddCountryModal({ isOpen, onClose, onSuccess }: AddCountryModalP
               ) : (
                 <Save className="w-4 h-4" />
               )}
-              <span>حفظ واعتماد الدولة</span>
+              <span>{isAr ? "حفظ واعتماد الدولة" : "Save & Approve Country"}</span>
             </button>
           </div>
         </form>
-
       </div>
     </div>
   );

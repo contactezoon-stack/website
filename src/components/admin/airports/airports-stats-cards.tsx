@@ -3,40 +3,44 @@
 import React from "react";
 import { Plane, CheckCircle2, Globe2, CalendarClock } from "lucide-react";
 import type { AirportsStats } from "@/types/airport";
+import { useTranslation } from "@/i18n/context";
 
 interface AirportsStatsCardsProps {
   stats: AirportsStats;
 }
 
 export function AirportsStatsCards({ stats }: AirportsStatsCardsProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
+
   const cards = [
     {
-      label: "إجمالي المطارات المسجلة",
-      subLabel: "مطارات الوصول المتاحة بالنظام",
+      label: isAr ? "إجمالي المطارات المسجلة" : "Total Registered Airports",
+      subLabel: isAr ? "مطارات الوصول المتاحة بالنظام" : "Arrival airports configured in system",
       value: stats.total,
       icon: Plane,
       color: "text-[#248895]",
       bgColor: "bg-[#eaf5f7]",
     },
     {
-      label: "مطارات نشطة في الخدمة",
-      subLabel: "متاحة للاختيار في مسار العمليات",
+      label: isAr ? "مطارات نشطة في الخدمة" : "Active Operational Airports",
+      subLabel: isAr ? "متاحة للاختيار في مسار العمليات" : "Available in operations workflow",
       value: stats.active,
       icon: CheckCircle2,
       color: "text-emerald-700",
       bgColor: "bg-emerald-50",
     },
     {
-      label: "مطارات دولية معتمدة",
-      subLabel: "مهيأة لاستقبال رحلات الاستقدام المباشرة",
+      label: isAr ? "مطارات دولية معتمدة" : "Accredited International",
+      subLabel: isAr ? "مهيأة لاستقبال رحلات الاستقدام المباشرة" : "Ready for direct overseas flights",
       value: stats.international,
       icon: Globe2,
       color: "text-[#6c5633]",
       bgColor: "bg-[#f9f7f3]",
     },
     {
-      label: "عقود مساند المرتبطة",
-      subLabel: "إجمالي العقود والرحلات المجدولة بالمطارات",
+      label: isAr ? "عقود مساند المرتبطة" : "Linked Musaned Contracts",
+      subLabel: isAr ? "إجمالي العقود والرحلات المجدولة بالمطارات" : "Total scheduled flights across airports",
       value: stats.totalArrivalsLinked,
       icon: CalendarClock,
       color: "text-sky-700",
@@ -45,7 +49,7 @@ export function AirportsStatsCards({ stats }: AirportsStatsCardsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" dir={direction}>
       {cards.map((card, idx) => {
         const Icon = card.icon;
         return (

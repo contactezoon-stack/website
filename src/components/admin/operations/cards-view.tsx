@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import {
   User,
@@ -21,14 +21,16 @@ import { RecruitmentContractItem, updateContractStatusAction } from "@/lib/actio
 import {
   StatusSelectDropdown,
   StatusItemConfig,
-  WAFID_STATUS_CONFIG,
-  TRAINING_STATUS_CONFIG,
-  WEKALA_STATUS_CONFIG,
-  VISA_STAMPING_CONFIG,
+  getWafidStatusConfig,
+  getTrainingStatusConfig,
+  getWekalaStatusConfig,
+  getVisaStampingConfig,
+  getAirportOptions,
   AIRPORT_OPTIONS,
 } from "./custom-dropdowns";
 import { getContractDuration, generateContractWhatsAppUrl } from "./operations-utils";
 import { InlineClientEditor } from "./inline-client-editor";
+import { useTranslation } from "@/lib/i18n";
 
 interface OperationsCardsViewProps {
   contracts: RecruitmentContractItem[];
@@ -82,11 +84,20 @@ export function OperationsCardsView({
   onMarkAsRead,
   onConfirmArrival,
 }: OperationsCardsViewProps) {
+  const { locale, direction } = useTranslation();
+  const isAr = locale === "ar";
   const [editingClientContractId, setEditingClientContractId] = useState<string | null>(null);
+
+  const wafidOptions = useMemo(() => getWafidStatusConfig(isAr), [isAr]);
+  const trainingOptions = useMemo(() => getTrainingStatusConfig(isAr), [isAr]);
+  const wekalaOptions = useMemo(() => getWekalaStatusConfig(isAr), [isAr]);
+  const visaStampingOptions = useMemo(() => getVisaStampingConfig(isAr), [isAr]);
+  const defaultAirportOptions = useMemo(() => getAirportOptions(isAr), [isAr]);
+
   return (
-    <div className="p-5 bg-slate-50/60 grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div dir={direction} className="p-5 bg-slate-50/60 grid grid-cols-1 xl:grid-cols-2 gap-5">
       {contracts.map((c) => {
-        const dur = getContractDuration(c.contractDate);
+        const dur = getContractDuration(c.contractDate, isAr);
         const whatsappUrl = generateContractWhatsAppUrl(c);
         const isUnread = Boolean(unreadContractIds?.has(c.id));
 
@@ -142,17 +153,17 @@ export function OperationsCardsView({
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
-                    <span>تاريخ العقد: {c.contractDate}</span>
+                    <span>{isAr ? "تاريخ العقد: " : "Contract Date: "}{c.contractDate}</span>
                     <span>•</span>
                     <span className="text-slate-700 font-bold flex items-center gap-1">
                       <Building2 className="w-3 h-3 text-[#207281]" />
-                      <span>{c.agency?.nameAr || c.agency?.nameEn || "مكتب خارجي"}</span>
+                      <span>{c.agency?.nameAr || c.agency?.nameEn || (isAr ? "مكتب خارجي" : "Foreign Agency")}</span>
                       <span className="text-[10px] text-slate-500 font-normal">
                         ({c.agency?.country || c.worker.nationalityAr || c.worker.nationality})
                       </span>
                     </span>
                     <span>•</span>
-                    <span>المسؤول: {c.assignedEmployee?.name || "—"}</span>
+                    <span>{isAr ? "المسؤول: " : "Staff: "}{c.assignedEmployee?.name || "—"}</span>
                   </div>
                 </div>
               </div>
@@ -205,17 +216,17 @@ export function OperationsCardsView({
                   <div className="text-[11px] font-black text-slate-500 uppercase tracking-wider flex items-center justify-between">
                     <div className="flex items-center gap-1">
                       <User className="w-3.5 h-3.5 text-[#207281]" />
-                      <span>بيانات العميل والكفيل:</span>
+                      <span>{isAr ? "بيانات العميل والكفيل:" : "Client & Sponsor Info:"}</span>
                     </div>
                     {c.client.fullName !== "بانتظار تسجيل بيانات العميل" && (
                       <button
                         type="button"
                         onClick={() => setEditingClientContractId(c.id)}
                         className="px-2 py-0.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-colors cursor-pointer flex items-center gap-1 shadow-2xs"
-                        title="تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل"
+                        title={isAr ? "تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل" : "Edit client & visa details directly"}
                       >
                         <UserCog className="w-2.5 h-2.5" />
-                        <span>تغيير بيانات العميل</span>
+                        <span>{isAr ? "تغيير بيانات العميل" : "Edit Client"}</span>
                       </button>
                     )}
                   </div>
@@ -223,10 +234,12 @@ export function OperationsCardsView({
                     <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1.5">
                       <div className="font-bold text-xs text-amber-900 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                        <span>بانتظار تسجيل بيانات العميل والتأشيرة</span>
+                        <span>{isAr ? "بانتظار تسجيل بيانات العميل والتأشيرة" : "Awaiting Client & Visa Details"}</span>
                       </div>
                       <p className="text-[11px] text-amber-800 leading-tight">
-                        استقدام بالاسم: يرجى تسجيل بيانات الكفيل والتأشيرة لمتابعة المعاملة.
+                        {isAr 
+                          ? "استقدام بالاسم: يرجى تسجيل بيانات الكفيل والتأشيرة لمتابعة المعاملة."
+                          : "Named recruitment: please register sponsor and visa details to proceed."}
                       </p>
                       <button
                         type="button"
@@ -234,20 +247,20 @@ export function OperationsCardsView({
                         className="w-full mt-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                       >
                         <UserCog className="w-3.5 h-3.5" />
-                        <span>تعبئة بيانات العميل والتأشيرة</span>
+                        <span>{isAr ? "تعبئة بيانات العميل والتأشيرة" : "Fill Client Details"}</span>
                       </button>
                     </div>
                   ) : (
                     <>
                       <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
                         <span className="text-slate-500 font-sans">
-                          الهوية الوطنية:
+                          {isAr ? "الهوية الوطنية:" : "National ID:"}
                         </span>
                         <span className="font-bold">{c.client.nationalId}</span>
                       </div>
                       {c.client.hijriBirthDate && (
                         <div className="text-xs text-slate-700 flex items-center justify-between">
-                          <span className="text-slate-500">الميلاد الهجري:</span>
+                          <span className="text-slate-500">{isAr ? "الميلاد الهجري:" : "Hijri Birth Date:"}</span>
                           <span className="font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200">
                             {c.client.hijriBirthDate}
                           </span>
@@ -255,7 +268,7 @@ export function OperationsCardsView({
                       )}
                       <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
                         <span className="text-slate-500 font-sans">
-                          الجوال الأساسي:
+                          {isAr ? "الجوال الأساسي:" : "Primary Phone:"}
                         </span>
                         <span className="font-bold text-slate-900">
                           {c.client.primaryPhone}
@@ -264,13 +277,13 @@ export function OperationsCardsView({
                       {c.client.secondaryPhone && (
                         <div className="text-xs text-slate-700 font-mono flex items-center justify-between">
                           <span className="text-slate-500 font-sans">
-                            جوال إضافي:
+                            {isAr ? "جوال إضافي:" : "Secondary Phone:"}
                           </span>
                           <span>{c.client.secondaryPhone}</span>
                         </div>
                       )}
                       <div className="text-xs text-slate-700 flex items-center justify-between pt-1 border-t border-slate-200/60">
-                        <span className="text-slate-500">وجهة الوصول:</span>
+                        <span className="text-slate-500">{isAr ? "وجهة الوصول:" : "Destination:"}</span>
                         <span className="font-bold text-[#207281]">
                           {c.arrivalCity || "—"}
                         </span>
@@ -284,7 +297,7 @@ export function OperationsCardsView({
               <div className="p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/70 space-y-2">
                 <div className="text-[11px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1">
                   <Building2 className="w-3.5 h-3.5 text-[#207281]" />
-                  <span>بيانات العاملة والمكتب:</span>
+                  <span>{isAr ? "بيانات العاملة والمكتب:" : "Worker & Agency Details:"}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <a
@@ -295,7 +308,7 @@ export function OperationsCardsView({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="relative w-12 h-14 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200 shadow-2xs group cursor-pointer block"
-                    title="معاينة السيرة الذاتية (CV)"
+                    title={isAr ? "معاينة السيرة الذاتية (CV)" : "Preview CV"}
                   >
                     <Image
                       src={c.worker.personalPhotoUrl}
@@ -306,21 +319,21 @@ export function OperationsCardsView({
                     />
                   </a>
                   <div className="min-w-0 flex-1">
-                    <div className="font-black text-slate-900 text-xs truncate" title={c.worker.fullNameEn}>
-                      {c.worker.fullNameEn}
+                    <div className="font-black text-slate-900 text-xs truncate" title={isAr ? (c.worker.fullNameAr || c.worker.fullNameEn) : c.worker.fullNameEn}>
+                      {isAr ? (c.worker.fullNameAr || c.worker.fullNameEn) : c.worker.fullNameEn}
                     </div>
                     <div className="text-[11px] text-slate-600 font-mono font-bold mt-1">
-                      جواز: {c.worker.passportNumber}
+                      {isAr ? "جواز: " : "Passport: "}{c.worker.passportNumber}
                     </div>
                     <div className="mt-2 flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onReassignWorker?.(c)}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold transition-colors cursor-pointer"
-                        title="تغيير العاملة واختيار بديلة للعقد"
+                        title={isAr ? "تغيير العاملة واختيار بديلة للعقد" : "Reassign worker"}
                       >
                         <UserCheck className="w-3 h-3 text-amber-700" />
-                        <span>تغيير العاملة</span>
+                        <span>{isAr ? "تغيير العاملة" : "Change Worker"}</span>
                       </button>
                       <button
                         type="button"
@@ -334,22 +347,22 @@ export function OperationsCardsView({
                           })
                         }
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold transition-colors cursor-pointer"
-                        title="تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)"
+                        title={isAr ? "تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)" : "Edit worker details"}
                       >
                         <Edit3 className="w-3 h-3 text-slate-600" />
-                        <span>تعديل</span>
+                        <span>{isAr ? "تعديل" : "Edit"}</span>
                       </button>
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 text-xs">
-                  <span className="text-slate-500">المكتب الخارجي:</span>
+                  <span className="text-slate-500">{isAr ? "المكتب الخارجي:" : "Foreign Agency:"}</span>
                   <span className="font-bold text-slate-800 text-[11px] truncate max-w-[130px]">
                     {c.agency ? `${c.agency.nameAr} (${c.agency.country})` : (c.worker.nationalityAr || "غير محدد")}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">السيرة الذاتية:</span>
+                  <span className="text-slate-500">{isAr ? "السيرة الذاتية:" : "CV / Profile:"}</span>
                   <a
                     href={
                       c.worker.generatedCvPdfUrl ||
@@ -360,7 +373,7 @@ export function OperationsCardsView({
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#207281]/10 text-[#207281] hover:bg-[#207281]/20 font-bold text-[10px] transition-colors"
                   >
                     <FileText className="w-3 h-3" />
-                    <span>تحميل الـ CV</span>
+                    <span>{isAr ? "تحميل الـ CV" : "Download CV"}</span>
                     <ExternalLink className="w-2.5 h-2.5 opacity-60" />
                   </a>
                 </div>
@@ -373,13 +386,13 @@ export function OperationsCardsView({
               <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-[#f0f8f9]/50 border border-[#207281]/20">
                 <div>
                   <label className="text-[11px] font-bold text-emerald-800 block mb-1">
-                    عقد مساند:
+                    {isAr ? "عقد مساند:" : "Musaned Contract:"}
                   </label>
                   <input
                     key={`card-musaned-${c.id}-${c.musanedContractNumber || ""}`}
                     type="text"
                     defaultValue={c.musanedContractNumber || ""}
-                    placeholder="رقم مساند..."
+                    placeholder={isAr ? "رقم مساند..." : "Musaned no..."}
                     onBlur={(e) => {
                       const val = e.target.value.trim();
                       if (val !== (c.musanedContractNumber || "")) {
@@ -393,13 +406,13 @@ export function OperationsCardsView({
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-blue-800 block mb-1">
-                    عقد التوسط:
+                    {isAr ? "عقد التوسط:" : "Mediation Contract:"}
                   </label>
                   <input
                     key={`card-interm-${c.id}-${c.intermediaryNumber || ""}`}
                     type="text"
                     defaultValue={c.intermediaryNumber || ""}
-                    placeholder="عقد التوسط..."
+                    placeholder={isAr ? "عقد التوسط..." : "Mediation no..."}
                     onBlur={(e) => {
                       const val = e.target.value.trim();
                       if (val !== (c.intermediaryNumber || "")) {
@@ -418,11 +431,11 @@ export function OperationsCardsView({
                 {/* Wafid */}
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                    فحص وافد:
+                    {isAr ? "فحص وافد:" : "Wafid Exam:"}
                   </label>
                   <StatusSelectDropdown
                     value={c.medicalStatus}
-                    options={WAFID_STATUS_CONFIG}
+                    options={wafidOptions}
                     onChange={(val) =>
                       onInlineUpdate(c.id, {
                         medicalStatus: val as any,
@@ -437,11 +450,11 @@ export function OperationsCardsView({
                 {/* Training */}
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                    التدريب والتأهيل:
+                    {isAr ? "التدريب والتأهيل:" : "Training:"}
                   </label>
                   <StatusSelectDropdown
                     value={c.trainingStatusName || ""}
-                    options={TRAINING_STATUS_CONFIG}
+                    options={trainingOptions}
                     onChange={(val) =>
                       onInlineUpdate(c.id, {
                         trainingStatusName: val,
@@ -456,7 +469,7 @@ export function OperationsCardsView({
                 {/* Wekala */}
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                    الوكالة والتفويض:
+                    {isAr ? "الوكالة والتفويض:" : "Wekala & Auth:"}
                   </label>
                   <div className="flex gap-1 items-center">
                     {c.wekalaStatus === "need_wekala" ? (
@@ -468,7 +481,7 @@ export function OperationsCardsView({
                           })
                         }
                         className="w-1/2 py-1 px-1.5 rounded-xl bg-amber-500 hover:bg-emerald-600 text-white font-bold text-[10px] shadow-sm transition-all active:scale-95 animate-pulse hover:animate-none cursor-pointer flex items-center justify-center gap-1"
-                        title="المكتب يطلب وكالة - انقر للاعتماد (Wekala Done)"
+                        title={isAr ? "المكتب يطلب وكالة - انقر للاعتماد (Wekala Done)" : "Agency requests Wekala - click to approve"}
                       >
                         <Check className="w-3 h-3" />
                         <span>Wekala Done ✓</span>
@@ -477,7 +490,7 @@ export function OperationsCardsView({
                       <div className="w-1/2 inline-flex items-center justify-between px-2 py-1 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold">
                         <span className="flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                          <span>تمت الوكالة ✓</span>
+                          <span>{isAr ? "تمت الوكالة ✓" : "Wekala Done ✓"}</span>
                         </span>
                         <button
                           type="button"
@@ -487,14 +500,14 @@ export function OperationsCardsView({
                             })
                           }
                           className="text-slate-400 hover:text-rose-500 text-[9px] cursor-pointer"
-                          title="تراجع"
+                          title={isAr ? "تراجع" : "Undo"}
                         >
                           ✕
                         </button>
                       </div>
                     ) : (
                       <div className="w-1/2 flex items-center justify-between px-1.5 py-1 bg-slate-50 border border-slate-200 rounded-xl">
-                        <span className="text-[10px] text-slate-400 font-medium">لم تُطلب</span>
+                        <span className="text-[10px] text-slate-400 font-medium">{isAr ? "لم تُطلب" : "Not req."}</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -512,7 +525,7 @@ export function OperationsCardsView({
                       key={`card-wekala-${c.id}-${c.wekalaNumber || ""}`}
                       type="text"
                       defaultValue={c.wekalaNumber || ""}
-                      placeholder="رقم الوكالة..."
+                      placeholder={isAr ? "رقم الوكالة..." : "Wekala No..."}
                       onBlur={(e) => {
                         const val = e.target.value.trim();
                         if (val !== (c.wekalaNumber || "")) {
@@ -527,11 +540,11 @@ export function OperationsCardsView({
                 {/* Visa Stamping */}
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 block mb-1">
-                    ختم التأشيرة بالسفارة:
+                    {isAr ? "ختم التأشيرة بالسفارة:" : "Visa Stamping:"}
                   </label>
                   <StatusSelectDropdown
                     value={c.visaStampingStatus}
-                    options={VISA_STAMPING_CONFIG}
+                    options={visaStampingOptions}
                     onChange={(val) =>
                       onInlineUpdate(c.id, {
                         visaStampingStatus: val as any,
@@ -549,7 +562,7 @@ export function OperationsCardsView({
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] text-slate-400 font-bold">
-                      سفر:
+                      {isAr ? "سفر:" : "Dept:"}
                     </span>
                     <input
                       key={`c-trav-${c.id}-${c.travelDate || ""}`}
@@ -565,7 +578,7 @@ export function OperationsCardsView({
                   </div>
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] text-slate-400 font-bold">
-                      وصول:
+                      {isAr ? "وصول:" : "Arrv:"}
                     </span>
                     <input
                       key={`c-arrd-${c.id}-${c.arrivalDate || ""}`}
@@ -581,7 +594,7 @@ export function OperationsCardsView({
                   </div>
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] text-slate-400 font-bold">
-                      وقت:
+                      {isAr ? "وقت:" : "Time:"}
                     </span>
                     <input
                       key={`c-arrt-${c.id}-${c.arrivalTime || ""}`}
@@ -601,7 +614,7 @@ export function OperationsCardsView({
                   <Plane className="w-3.5 h-3.5 text-[#207281] shrink-0" />
                   <StatusSelectDropdown
                     value={c.arrivalAirport || ""}
-                    options={airportOptions && airportOptions.length > 0 ? airportOptions : AIRPORT_OPTIONS}
+                    options={airportOptions && airportOptions.length > 0 ? airportOptions : defaultAirportOptions}
                     onChange={(val) =>
                       onInlineUpdate(c.id, {
                         arrivalAirport: val,
@@ -619,10 +632,10 @@ export function OperationsCardsView({
                 {inlineSavingId === c.id ? (
                   <span className="inline-flex items-center gap-1 text-emerald-600 font-bold animate-pulse">
                     <Check className="w-3.5 h-3.5" />
-                    <span>تم حفظ التعديل بنجاح ✓</span>
+                    <span>{isAr ? "تم حفظ التعديل بنجاح ✓" : "Saved successfully ✓"}</span>
                   </span>
                 ) : (
-                  <span>التعديلات تُحفظ تلقائياً فور التغيير</span>
+                  <span>{isAr ? "التعديلات تُحفظ تلقائياً فور التغيير" : "Changes auto-save immediately"}</span>
                 )}
               </div>
 
@@ -635,10 +648,10 @@ export function OperationsCardsView({
                     onConfirmArrival?.(c);
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black flex items-center gap-1.5 transition-all shadow-xs hover:shadow-md cursor-pointer"
-                  title="تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين"
+                  title={isAr ? "تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين" : "Confirm arrival & archive contract"}
                 >
                   <PlaneLanding className="w-3.5 h-3.5" />
-                  <span>تم وصول العاملة</span>
+                  <span>{isAr ? "تم وصول العاملة" : "Worker Arrived"}</span>
                 </button>
 
                 <a
@@ -646,20 +659,20 @@ export function OperationsCardsView({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
-                  title="إرسال تقرير بالواتساب"
+                  title={isAr ? "إرسال تقرير بالواتساب" : "WhatsApp update"}
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>واتساب للعميل</span>
+                  <span>{isAr ? "واتساب للعميل" : "WhatsApp"}</span>
                 </a>
 
                 <button
                   type="button"
                   onClick={() => onOpenEdit(c)}
                   className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="تعديل تفصيلي"
+                  title={isAr ? "تعديل تفصيلي" : "Edit details"}
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>تعديل</span>
+                  <span>{isAr ? "تعديل" : "Edit"}</span>
                 </button>
 
                 {currentUserRole === "admin" && (
@@ -667,7 +680,7 @@ export function OperationsCardsView({
                     type="button"
                     onClick={() => onDeleteContract(c)}
                     className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
-                    title="حذف العقد"
+                    title={isAr ? "حذف العقد" : "Delete Contract"}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
