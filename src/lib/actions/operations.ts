@@ -971,6 +971,7 @@ export async function archiveContractAction(
     revalidatePath("/admin/operations");
     revalidatePath("/admin/operations/archive");
     revalidatePath("/admin/workers");
+    revalidatePath("/track");
 
     return { success: true };
   } catch (err: any) {

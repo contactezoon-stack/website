@@ -9,7 +9,7 @@ import {
   orderTrackingEvents,
   agencies,
 } from "@/db/schema";
-import { eq, or, ilike, desc } from "drizzle-orm";
+import { eq, or, and, ilike, desc } from "drizzle-orm";
 import { TrackOrder, TrackingStageId, TrackingStep } from "@/types/track";
 import { MOCK_TRACK_ORDERS } from "@/data/track-data";
 
@@ -392,18 +392,21 @@ export async function getTrackOrderByQueryAction(
       .leftJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
       .leftJoin(users, eq(recruitmentContracts.assignedEmployeeId, users.id))
       .where(
-        or(
-          // 1. Visa Number match (exact digits or raw string)
-          cleanDigits ? eq(recruitmentContracts.visaNumber, cleanDigits) : undefined,
-          ilike(recruitmentContracts.visaNumber, `%${raw}%`),
-          // 2. Musaned Contract Number match (e.g. MSN-894211 or 894211)
-          ilike(recruitmentContracts.musanedContractNumber, `%${raw}%`),
-          cleanDigits ? ilike(recruitmentContracts.musanedContractNumber, `%${cleanDigits}%`) : undefined,
-          // 3. Fallback: National ID, Intermediary, Worker Reference, Phone
-          isTenDigits ? eq(clients.nationalId, cleanDigits) : undefined,
-          ilike(recruitmentContracts.intermediaryNumber, `%${raw}%`),
-          ilike(workerCvs.referenceCode, `%${raw}%`),
-          cleanDigits.length >= 9 ? eq(clients.primaryPhone, raw) : undefined
+        and(
+          eq(recruitmentContracts.isArchived, false),
+          or(
+            // 1. Visa Number match (exact digits or raw string)
+            cleanDigits ? eq(recruitmentContracts.visaNumber, cleanDigits) : undefined,
+            ilike(recruitmentContracts.visaNumber, `%${raw}%`),
+            // 2. Musaned Contract Number match (e.g. MSN-894211 or 894211)
+            ilike(recruitmentContracts.musanedContractNumber, `%${raw}%`),
+            cleanDigits ? ilike(recruitmentContracts.musanedContractNumber, `%${cleanDigits}%`) : undefined,
+            // 3. Fallback: National ID, Intermediary, Worker Reference, Phone
+            isTenDigits ? eq(clients.nationalId, cleanDigits) : undefined,
+            ilike(recruitmentContracts.intermediaryNumber, `%${raw}%`),
+            ilike(workerCvs.referenceCode, `%${raw}%`),
+            cleanDigits.length >= 9 ? eq(clients.primaryPhone, raw) : undefined
+          )
         )
       )
       .limit(1);
@@ -481,6 +484,7 @@ export async function getInitialTrackOrderAction(): Promise<{
       .leftJoin(clients, eq(recruitmentContracts.clientId, clients.id))
       .leftJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
       .leftJoin(users, eq(recruitmentContracts.assignedEmployeeId, users.id))
+      .where(eq(recruitmentContracts.isArchived, false))
       .orderBy(desc(recruitmentContracts.createdAt))
       .limit(1);
 

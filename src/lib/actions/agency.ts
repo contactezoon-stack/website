@@ -369,6 +369,7 @@ export async function updateAgencyCandidateOperationAction(
     revalidatePath("/admin/agency");
     revalidatePath("/admin/operations");
     revalidatePath("/admin");
+    revalidatePath("/track");
 
     return { success: true };
   } catch (error: any) {
