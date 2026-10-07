@@ -639,53 +639,59 @@ export function OperationsCardsView({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                {/* تم وصول العاملة (أرشفة) */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onConfirmArrival?.(c);
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black flex items-center gap-1.5 transition-all shadow-xs hover:shadow-md cursor-pointer"
-                  title={isAr ? "تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين" : "Confirm arrival & archive contract"}
-                >
-                  <PlaneLanding className="w-3.5 h-3.5" />
-                  <span>{isAr ? "تم وصول العاملة" : "Worker Arrived"}</span>
-                </button>
-
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
-                  title={isAr ? "إرسال تقرير بالواتساب" : "WhatsApp update"}
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{isAr ? "واتساب للعميل" : "WhatsApp"}</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => onOpenEdit(c)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title={isAr ? "تعديل تفصيلي" : "Edit details"}
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>{isAr ? "تعديل" : "Edit"}</span>
-                </button>
-
-                {currentUserRole === "admin" && (
+              {currentUserRole !== "external_agency" ? (
+                <div className="flex items-center gap-2">
+                  {/* تم وصول العاملة (أرشفة) */}
                   <button
                     type="button"
-                    onClick={() => onDeleteContract(c)}
-                    className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
-                    title={isAr ? "حذف العقد" : "Delete Contract"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onConfirmArrival?.(c);
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black flex items-center gap-1.5 transition-all shadow-xs hover:shadow-md cursor-pointer"
+                    title={isAr ? "تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين" : "Confirm arrival & archive contract"}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <PlaneLanding className="w-3.5 h-3.5" />
+                    <span>{isAr ? "تم وصول العاملة" : "Worker Arrived"}</span>
                   </button>
-                )}
-              </div>
+
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+                    title={isAr ? "إرسال تقرير بالواتساب" : "WhatsApp update"}
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>{isAr ? "واتساب للعميل" : "WhatsApp"}</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenEdit(c)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title={isAr ? "تعديل تفصيلي" : "Edit details"}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{isAr ? "تعديل" : "Edit"}</span>
+                  </button>
+
+                  {currentUserRole === "admin" && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteContract(c)}
+                      className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
+                      title={isAr ? "حذف العقد" : "Delete Contract"}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <span className="text-xs font-bold text-[#207281] bg-[#207281]/10 px-3 py-1.5 rounded-xl border border-[#207281]/20">
+                  {isAr ? "متابعة مسار العقد (عرض فقط)" : "Tracking (View Only)"}
+                </span>
+              )}
             </div>
           </div>
         );

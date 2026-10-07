@@ -24,13 +24,21 @@ export default async function NewWorkerPage() {
   // Fetch agencies list for dropdown assignment
   const agencies = await ensureDefaultAgencies();
 
+  let agencyName = user.agencyName;
+  if (user.role === "external_agency" && user.agencyId && !agencyName) {
+    const matchedAg = agencies.find((a) => a.id === user.agencyId);
+    if (matchedAg) {
+      agencyName = matchedAg.nameAr || matchedAg.nameEn;
+    }
+  }
+
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-5xl mx-auto">
       <AddWorkerWizard
         agencies={agencies}
         userRole={user.role}
         currentUserAgencyId={user.agencyId}
-        currentUserAgencyName={user.agencyName}
+        currentUserAgencyName={agencyName}
       />
     </div>
   );

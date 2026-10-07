@@ -616,6 +616,10 @@ export function OperationsTableView({
                         <Check className="w-3 h-3 text-emerald-600" />
                         <span>{isAr ? "تم الحفظ" : "Saved"}</span>
                       </span>
+                    ) : currentUserRole === "external_agency" ? (
+                      <span className="text-[10px] font-bold text-[#207281] bg-[#207281]/10 px-2 py-1 rounded-lg border border-[#207281]/20">
+                        {isAr ? "متابعة فقط" : "View Only"}
+                      </span>
                     ) : (
                       <>
                         <button

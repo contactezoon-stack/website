@@ -19,8 +19,8 @@ export default async function OperationsPage() {
     redirect("/admin/login");
   }
 
-  // Only Admin & Staff can access unified internal operations
-  if (session.role !== "admin" && session.role !== "employee") {
+  // Admin, Staff, and External Agency can access operations
+  if (session.role !== "admin" && session.role !== "employee" && session.role !== "external_agency") {
     redirect("/admin/unauthorized");
   }
 

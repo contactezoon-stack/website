@@ -40,6 +40,7 @@ interface OperationsFiltersBarProps {
   onResetFilters: () => void;
   displayedCount: number;
   totalCount: number;
+  currentUserRole?: string;
 }
 
 export function OperationsFiltersBar({
@@ -68,6 +69,7 @@ export function OperationsFiltersBar({
   onResetFilters,
   displayedCount,
   totalCount,
+  currentUserRole = "admin",
 }: OperationsFiltersBarProps) {
   const { locale, direction } = useTranslation();
   const isAr = locale === "ar";
@@ -114,44 +116,46 @@ export function OperationsFiltersBar({
 
         {/* Employee Switcher (Everyone vs My Requests) & Search */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Quick Toggle: طلبات الجميع vs طلباتي فقط */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
-            <button
-              type="button"
-              onClick={() => onEmployeeChange("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                selectedEmployee === "all"
-                  ? "bg-white text-slate-900 shadow-2xs"
-                  : "text-slate-500 hover:text-slate-900"
-              }`}
-              title={isAr ? "عرض طلبات ومعاملات الجميع" : "Show all staff contracts"}
-            >
-              <Users className="w-3.5 h-3.5 text-[#207281]" />
-              <span>{isAr ? "طلبات الجميع" : "All Requests"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onEmployeeChange(selectedEmployee === "mine" ? "all" : "mine")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                selectedEmployee === "mine"
-                  ? "bg-[#207281] text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-              title={isAr ? "تصفية وعرض طلباتي ومعاملاتي فقط" : "Filter my contracts only"}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>{isAr ? "طلباتي فقط" : "My Requests"}</span>
-              <span
-                className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
-                  selectedEmployee === "mine"
-                    ? "bg-white/20 text-white font-bold"
-                    : "bg-slate-200 text-slate-700 font-bold"
+          {/* Quick Toggle: طلبات الجميع vs طلباتي فقط (خاص بالموظفين والأدمن فقط) */}
+          {currentUserRole !== "external_agency" && (
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
+              <button
+                type="button"
+                onClick={() => onEmployeeChange("all")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedEmployee === "all"
+                    ? "bg-white text-slate-900 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-900"
                 }`}
+                title={isAr ? "عرض طلبات ومعاملات الجميع" : "Show all staff contracts"}
               >
-                {myRequestsCount}
-              </span>
-            </button>
-          </div>
+                <Users className="w-3.5 h-3.5 text-[#207281]" />
+                <span>{isAr ? "طلبات الجميع" : "All Requests"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onEmployeeChange(selectedEmployee === "mine" ? "all" : "mine")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedEmployee === "mine"
+                    ? "bg-[#207281] text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+                title={isAr ? "تصفية وعرض طلباتي ومعاملاتي فقط" : "Filter my contracts only"}
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>{isAr ? "طلباتي فقط" : "My Requests"}</span>
+                <span
+                  className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
+                    selectedEmployee === "mine"
+                      ? "bg-white/20 text-white font-bold"
+                      : "bg-slate-200 text-slate-700 font-bold"
+                  }`}
+                >
+                  {myRequestsCount}
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* Search Input */}
           <form onSubmit={onSearchSubmit} className="relative w-full sm:w-72">
@@ -176,13 +180,15 @@ export function OperationsFiltersBar({
           </span>
 
           {/* Filter by Employee Dropdown */}
-          <FilterDropdown
-            label={isAr ? "الموظف المسؤول" : "Assigned Staff"}
-            icon={<UserCheck className="w-3.5 h-3.5" />}
-            value={selectedEmployee}
-            options={employeeOptions}
-            onChange={onEmployeeChange}
-          />
+          {currentUserRole !== "external_agency" && (
+            <FilterDropdown
+              label={isAr ? "الموظف المسؤول" : "Assigned Staff"}
+              icon={<UserCheck className="w-3.5 h-3.5" />}
+              value={selectedEmployee}
+              options={employeeOptions}
+              onChange={onEmployeeChange}
+            />
+          )}
 
           {/* Filter by Action Stage */}
           {actionStageOptions && onActionStageChange && (
@@ -195,14 +201,16 @@ export function OperationsFiltersBar({
             />
           )}
 
-          {/* Filter by Agency */}
-          <FilterDropdown
-            label={isAr ? "كافة المكاتب والوكالات" : "Agencies & Partners"}
-            icon={<Building2 className="w-3.5 h-3.5" />}
-            value={selectedAgency}
-            options={agencyOptions}
-            onChange={onAgencyChange}
-          />
+          {/* Filter by Agency (Admin/Employee only) */}
+          {currentUserRole !== "external_agency" && (
+            <FilterDropdown
+              label={isAr ? "كافة المكاتب والوكالات" : "Agencies & Partners"}
+              icon={<Building2 className="w-3.5 h-3.5" />}
+              value={selectedAgency}
+              options={agencyOptions}
+              onChange={onAgencyChange}
+            />
+          )}
 
           {/* Filter by Nationality */}
           <FilterDropdown

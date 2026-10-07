@@ -221,6 +221,12 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
       await seedInitialWorkers(agencyList);
     }
 
+    // Determine active session and isolate agency data if external_agency
+    const session = await getCurrentSession();
+    const effectiveAgencyId = (session?.role === "external_agency" && session?.agencyId)
+      ? session.agencyId
+      : (filters?.agencyId && filters.agencyId !== "all" ? filters.agencyId : undefined);
+
     // Build SQL filtering conditions
     const conditions: any[] = [];
 
@@ -244,8 +250,7 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
         conditions.push(
           or(
             eq(workerCvs.status, "published"),
-            eq(workerCvs.status, "available" as any),
-            eq(workerCvs.status, "approved_ready" as any)
+            eq(workerCvs.status, "approved_ready")
           )
         );
       } else {
@@ -301,9 +306,9 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
       conditions.push(eq(workerCvs.profession, filters.profession));
     }
 
-    // Agency filter
-    if (filters?.agencyId && filters.agencyId !== "all") {
-      conditions.push(eq(workerCvs.agencyId, filters.agencyId));
+    // Agency filter (Enforced for external agency users or optional filter for admin)
+    if (effectiveAgencyId) {
+      conditions.push(eq(workerCvs.agencyId, effectiveAgencyId));
     }
 
     // Marital Status filter
@@ -363,13 +368,17 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
       db
         .select({
           total: sql<number>`count(*)`,
-          published: sql<number>`count(*) filter (where ${workerCvs.status} in ('published', 'available', 'approved_ready'))`,
-          pendingReview: sql<number>`count(*) filter (where ${workerCvs.status} = 'pending_admin_review')`,
-          reserved: sql<number>`count(*) filter (where ${workerCvs.status} = 'reserved')`,
-          contracted: sql<number>`count(*) filter (where ${workerCvs.status} = 'contracted')`,
+          published: sql<number>`count(*) filter (where ${workerCvs.status}::text in ('published', 'approved_ready'))`,
+          pendingReview: sql<number>`count(*) filter (where ${workerCvs.status}::text = 'pending_admin_review')`,
+          reserved: sql<number>`count(*) filter (where ${workerCvs.status}::text = 'reserved')`,
+          contracted: sql<number>`count(*) filter (where ${workerCvs.status}::text = 'contracted')`,
         })
         .from(workerCvs)
-        .catch(() => []),
+        .where(effectiveAgencyId ? eq(workerCvs.agencyId, effectiveAgencyId) : undefined)
+        .catch((err) => {
+          console.error("Error fetching worker stats:", err);
+          return [];
+        }),
     ]);
 
     // Map DB rows to unified WorkerCV interface using shared nationality resolution
@@ -746,10 +755,10 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
     // Assign agency: if agency user, strictly lock to their agency
     let targetAgencyId = input.agencyId;
     if (user?.role === "external_agency") {
-      const myAgency = agenciesList.find((a) => a.id === user.agencyId) || 
-                       agenciesList.find((a) => a.countryCode === "PH") || 
-                       agenciesList[0];
-      targetAgencyId = myAgency?.id;
+      if (!user.agencyId) {
+        return { success: false, error: "حسابك غير مرتبط بوكالة استقدام معتمدة" };
+      }
+      targetAgencyId = user.agencyId;
     } else if (!targetAgencyId || targetAgencyId === "") {
       const matchAgency = agenciesList.find((a) =>
         input.nationality.toLowerCase().includes(a.countryCode.toLowerCase())

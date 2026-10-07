@@ -3,6 +3,8 @@
 import React, { useState, useTransition, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { resolveNationality } from "@/lib/utils/nationality";
 import { 
   Stethoscope, 
   Plane, 
@@ -75,6 +77,7 @@ export function AgencyPortalView({
   currentUserRole,
   airportOptions,
 }: AgencyPortalViewProps) {
+  const router = useRouter();
   const { locale: appLocale, setLocale: setAppLocale } = useTranslation();
   // Language Switcher State (Default: "en" for international overseas partner convenience, or app locale)
   const [lang, setLang] = useState<"en" | "ar">(() => {
@@ -262,6 +265,68 @@ export function AgencyPortalView({
         </div>
       )}
 
+      {/* 0. Top Overseas Partner Agencies Country Switcher - ONLY FOR ADMIN / INTERNAL STAFF */}
+      {currentUserRole !== "external_agency" && availableAgencies && availableAgencies.length > 1 && (
+        <div className="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2 px-1">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+              <Building2 className="w-4 h-4 text-[#207281]" />
+              <span>
+                {isRtl
+                  ? "مكاتب الاستقدام الخارجية المعتمدة (الدول الست المعتمدة):"
+                  : "Authorized Overseas Partner Agencies (6 Approved Countries):"}
+              </span>
+            </div>
+            {currentUserRole === "external_agency" && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>
+                  {isRtl
+                    ? "بوابة الوكالة الخارجية المعتمدة"
+                    : "Authorized Agency Portal"}
+                </span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+            {availableAgencies.map((ag) => {
+              const natMeta = resolveNationality(ag.countryCode);
+              const isSelected = ag.id === agencyInfo.id;
+              return (
+                <button
+                  key={ag.id}
+                  type="button"
+                  onClick={() => router.push(`/admin/agency?agencyId=${ag.id}`)}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer border ${
+                    isSelected
+                      ? "bg-[#207281] text-white border-[#207281] shadow-xs scale-[1.01]"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:border-[#207281]/40 hover:bg-slate-100/80"
+                  }`}
+                >
+                  <span className="text-base shrink-0">{natMeta.flag}</span>
+                  <div className="text-start">
+                    <div className="font-extrabold text-[12px] leading-tight flex items-center gap-1.5">
+                      <span>{isRtl ? natMeta.nameAr : natMeta.nameEn}</span>
+                      {isSelected && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      )}
+                    </div>
+                    <div
+                      className={`text-[10px] leading-tight truncate max-w-[140px] font-medium ${
+                        isSelected ? "text-emerald-100" : "text-slate-500"
+                      }`}
+                    >
+                      {isRtl ? ag.nameAr : ag.nameEn}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* 1. Executive Banner with Language Switcher */}
       <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-emerald-950 via-slate-900 to-[#0a2c3d] text-white p-6 sm:p-8 shadow-xl border border-emerald-800/30">
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -276,32 +341,6 @@ export function AgencyPortalView({
                 <span>{t.portalTitle}</span>
               </span>
 
-              {/* Strict Language Switcher: English vs Arabic */}
-              <div className="inline-flex items-center bg-white/10 p-1 rounded-xl border border-white/15 text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => handleToggleLang("en")}
-                  className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    lang === "en"
-                      ? "bg-emerald-600 text-white shadow-xs font-black"
-                      : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  <span>English</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleToggleLang("ar")}
-                  className={`px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    lang === "ar"
-                      ? "bg-emerald-600 text-white shadow-xs font-black"
-                      : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  <span>العربية</span>
-                </button>
-              </div>
 
               {agencyInfo.licenseNumber && (
                 <span className="text-xs text-slate-300 font-mono">
@@ -320,15 +359,15 @@ export function AgencyPortalView({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0 self-start lg:self-center">
-            {/* Admin Switcher for testing/viewing other agencies */}
-            {(currentUserRole === "admin" || currentUserRole === "employee") && availableAgencies.length > 1 && (
+            {/* Switcher for admin / internal staff to supervise other agencies */}
+            {currentUserRole !== "external_agency" && availableAgencies.length > 1 && (
               <div className="flex items-center gap-2 bg-white/10 px-3.5 py-2.5 rounded-xl border border-white/15 text-xs font-bold text-white">
                 <Building2 className="w-4 h-4 text-emerald-400" />
                 <span>{t.overseasPartner}</span>
                 <select
                   value={agencyInfo.id}
                   onChange={(e) => {
-                    window.location.href = `/admin/agency?agencyId=${e.target.value}`;
+                    router.push(`/admin/agency?agencyId=${e.target.value}`);
                   }}
                   className="bg-transparent font-bold text-emerald-300 focus:outline-hidden cursor-pointer"
                 >

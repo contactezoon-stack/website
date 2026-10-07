@@ -750,6 +750,7 @@ export function OperationsView({
         }}
         displayedCount={displayedContracts.length}
         totalCount={contracts.length}
+        currentUserRole={currentUserRole}
       />
 
       {/* 4. Operations Workspace (Table / Cards / Split) */}

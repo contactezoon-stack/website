@@ -1,15 +1,15 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
-import { AgencyPortalView } from "@/components/admin/agency/agency-portal-view";
+import { AgencyDashboardView } from "@/components/admin/agency/agency-dashboard-view";
 import { getAgencyPortalDataAction } from "@/lib/actions/agency";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "بوابة المكاتب الخارجية | Overseas Agency Portal | كفاءة",
+  title: "إحصائيات المكتب الخارجي | Agency Dashboard | كفاءة",
   description:
-    "Candidate upload, medical tracking, and flight departures management.",
+    "لوحة إحصائيات ومؤشرات الأداء الخاصة بالمكتب: السير الذاتية، عقود مساند، والفحوصات الطبية.",
 };
 
 interface AgencyDashboardPageProps {
@@ -29,13 +29,11 @@ export default async function AgencyDashboardPage({
   const portalData = await getAgencyPortalDataAction(agencyId);
 
   return (
-    <AgencyPortalView
-      initialCandidates={portalData.candidates}
+    <AgencyDashboardView
       agencyInfo={portalData.agency}
-      initialStats={portalData.stats}
-      availableAgencies={portalData.availableAgencies}
+      stats={portalData.stats}
+      candidates={portalData.candidates}
       currentUserRole={portalData.currentUserRole}
-      airportOptions={portalData.airportOptions}
     />
   );
 }

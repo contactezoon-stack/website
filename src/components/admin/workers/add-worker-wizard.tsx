@@ -152,16 +152,23 @@ export function AddWorkerWizard({
     return d.toISOString().split("T")[0];
   }, []);
 
-  // Match initial agency based on user role and agencyId
+  // Match initial agency based strictly on user role and agencyId
   const initialAgency = React.useMemo(() => {
     if (userRole === "external_agency") {
-      const match = agencies.find(
-        (a) => a.id === currentUserAgencyId || a.countryCode.toUpperCase() === "PH"
-      );
-      return match || agencies[0];
+      if (currentUserAgencyId) {
+        const match = agencies.find((a) => a.id === currentUserAgencyId);
+        if (match) return match;
+      }
+      if (currentUserAgencyName) {
+        const matchByName = agencies.find(
+          (a) => a.nameAr === currentUserAgencyName || a.nameEn === currentUserAgencyName
+        );
+        if (matchByName) return matchByName;
+      }
+      return agencies[0];
     }
     return agencies[0];
-  }, [agencies, userRole, currentUserAgencyId]);
+  }, [agencies, userRole, currentUserAgencyId, currentUserAgencyName]);
 
   const initialNat = getNationalityForAgency(initialAgency);
 
@@ -861,10 +868,10 @@ export function AddWorkerWizard({
                       </div>
                       <h3 className="text-base font-black text-slate-900 mt-1">
                         {isAr 
-                          ? (selectedAgency?.nameAr || currentUserAgencyName || "مكتب مانيلا الدولي للتوظيف")
-                          : (selectedAgency?.nameEn || currentUserAgencyName || "Manila International Recruitment Agency")}
+                          ? (selectedAgency?.nameAr || currentUserAgencyName || "المكتب الخارجي المعتمد")
+                          : (selectedAgency?.nameEn || currentUserAgencyName || selectedAgency?.nameAr || "Authorized External Agency")}
                       </h3>
-                      {selectedAgency?.nameEn && isAr && (
+                      {selectedAgency?.nameEn && isAr && selectedAgency.nameEn !== selectedAgency.nameAr && (
                         <p className="text-xs text-slate-500 font-sans font-medium">{selectedAgency.nameEn}</p>
                       )}
                     </div>
@@ -1392,7 +1399,7 @@ export function AddWorkerWizard({
                   <label className="text-xs font-bold text-slate-700 block">
                     {isAr ? "الحالة الاجتماعية" : "Marital Status"} <span className="text-rose-500">*</span>
                   </label>
-                  {formData.maritalStatus !== "single" && (
+                  {(formData.numberOfKids || 0) > 0 && (
                     <span className="text-[11px] font-bold text-teal-700">
                       {isAr ? `عدد الأطفال: ${formData.numberOfKids}` : `Children count: ${formData.numberOfKids}`}
                     </span>
@@ -1412,7 +1419,6 @@ export function AddWorkerWizard({
                       onClick={() => setFormData((prev) => ({ 
                         ...prev, 
                         maritalStatus: item.val as any,
-                        numberOfKids: item.val === "single" ? 0 : (prev.numberOfKids || 1) 
                       }))}
                       className={`py-2.5 px-2 rounded-xl border-2 text-xs font-bold transition cursor-pointer text-center ${
                         formData.maritalStatus === item.val
@@ -1425,38 +1431,36 @@ export function AddWorkerWizard({
                   ))}
                 </div>
 
-                {/* If Married / Divorced / Widowed: Show integrated number of children counter */}
-                {formData.maritalStatus !== "single" && (
-                  <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 animate-in fade-in duration-200">
-                    <span className="text-xs font-bold text-teal-900">
-                      {isAr ? "كم عدد الأطفال لدى العاملة؟" : "How many children does the worker have?"}
-                    </span>
-                    <div className="flex items-stretch rounded-lg border border-teal-200 bg-white overflow-hidden shadow-2xs">
-                      <button
-                        type="button"
-                        onClick={() => setFormData((prev) => ({ ...prev, numberOfKids: Math.max(0, (prev.numberOfKids || 0) - 1) }))}
-                        className="px-3 py-1 text-slate-600 hover:bg-teal-50 font-bold transition cursor-pointer"
-                      >
-                        -
-                      </button>
-                      <input
-                        type="number"
-                        min={0}
-                        max={15}
-                        value={formData.numberOfKids || 0}
-                        onChange={(e) => setFormData({ ...formData, numberOfKids: Math.max(0, Number(e.target.value)) })}
-                        className="w-12 px-2 py-1 text-xs font-mono font-bold text-slate-900 text-center focus:outline-none border-x border-teal-200"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setFormData((prev) => ({ ...prev, numberOfKids: (prev.numberOfKids || 0) + 1 }))}
-                        className="px-3 py-1 text-slate-600 hover:bg-teal-50 font-bold transition cursor-pointer"
-                      >
-                        +
-                      </button>
-                    </div>
+                {/* Number of children counter - available for all marital statuses */}
+                <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 animate-in fade-in duration-200">
+                  <span className="text-xs font-bold text-teal-900">
+                    {isAr ? "كم عدد الأطفال لدى العاملة؟" : "How many children does the worker have?"}
+                  </span>
+                  <div className="flex items-stretch rounded-lg border border-teal-200 bg-white overflow-hidden shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, numberOfKids: Math.max(0, (prev.numberOfKids || 0) - 1) }))}
+                      className="px-3 py-1 text-slate-600 hover:bg-teal-50 font-bold transition cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={formData.numberOfKids || 0}
+                      onChange={(e) => setFormData({ ...formData, numberOfKids: Math.max(0, Number(e.target.value)) })}
+                      className="w-12 px-2 py-1 text-xs font-mono font-bold text-slate-900 text-center focus:outline-none border-x border-teal-200"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, numberOfKids: (prev.numberOfKids || 0) + 1 }))}
+                      className="px-3 py-1 text-slate-600 hover:bg-teal-50 font-bold transition cursor-pointer"
+                    >
+                      +
+                    </button>
                   </div>
-                )}
+                </div>
               </div>
 
             </div>
@@ -2035,8 +2039,8 @@ export function AddWorkerWizard({
                     <div className="w-full bg-slate-100/90 border border-slate-200 rounded-2xl px-4 py-3.5 text-xs text-slate-900 font-bold flex items-center justify-between">
                       <span className="truncate">
                         {isAr 
-                          ? (selectedAgency?.nameAr || currentUserAgencyName || "مكتب مانيلا الدولي للتوظيف")
-                          : (selectedAgency?.nameEn || currentUserAgencyName || "Manila International Recruitment Agency")}
+                          ? (selectedAgency?.nameAr || currentUserAgencyName || "المكتب الخارجي المعتمد")
+                          : (selectedAgency?.nameEn || currentUserAgencyName || selectedAgency?.nameAr || "Authorized External Agency")}
                       </span>
                       <span className="text-[10px] px-2 py-0.5 rounded-md bg-teal-100 text-teal-800 font-sans font-bold shrink-0">
                         {isAr ? currentNat.nameAr : currentNat.nameEn}
@@ -2106,6 +2110,13 @@ export function AddWorkerWizard({
                       <span>{isAr ? `${formData.age} سنة` : `${formData.age} yrs`}</span>
                       <span>•</span>
                       <span>{formData.religion === "muslim" ? (isAr ? "مسلمة" : "Muslim") : (isAr ? "غير مسلمة" : "Non-Muslim")}</span>
+                      <span>•</span>
+                      <span>
+                        {formData.maritalStatus === "single" ? (isAr ? "عزباء" : "Single") :
+                         formData.maritalStatus === "married" ? (isAr ? "متزوجة" : "Married") :
+                         formData.maritalStatus === "divorced" ? (isAr ? "مطلقة" : "Divorced") : (isAr ? "أرملة" : "Widowed")}
+                        {(formData.numberOfKids || 0) > 0 ? (isAr ? ` (${formData.numberOfKids} أطفال)` : ` (${formData.numberOfKids} kids)`) : ""}
+                      </span>
                       <span>•</span>
                       <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
                         hasExperience

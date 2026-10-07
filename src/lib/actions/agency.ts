@@ -58,9 +58,14 @@ export interface AgencyPortalStats {
   totalCandidates: number;
   pendingReview: number;
   medicalInProgress: number;
+  medicalFit: number;
   visaStamped: number;
   confirmedFlights: number;
   activeContracts: number;
+  availableWorkers: number;
+  reservedWorkers: number;
+  contractedWorkers: number;
+  wekalaDone: number;
 }
 
 export interface AgencyPortalData {
@@ -101,18 +106,25 @@ export async function getAgencyPortalDataAction(
     const allAgencies = await db.select().from(agencies);
 
     // Resolve target agency:
-    // If user is external_agency, strictly use their agencyId
-    // If user is admin/employee, allow viewing requestedAgencyId or default to the first one
-    let targetAgency = allAgencies[0];
+    let targetAgency: typeof allAgencies[0] | undefined;
 
-    if (session.role === "external_agency" && session.agencyId) {
-      const match = allAgencies.find(
-        (a) => a.id === session.agencyId || a.countryCode.toLowerCase() === "ph"
-      );
-      if (match) targetAgency = match;
-    } else if (requestedAgencyId) {
-      const match = allAgencies.find((a) => a.id === requestedAgencyId);
-      if (match) targetAgency = match;
+    if (session.role === "external_agency") {
+      // 🔒 عزل أمني صارم: مستخدم المكتب الخارجي ممنوع قطعاً من رؤية مكاتب أخرى
+      // يُقفل حسابه حصرياً على agencyId المسند له ويتجاهل أي طلب آخر
+      if (session.agencyId) {
+        targetAgency = allAgencies.find((a) => a.id === session.agencyId);
+      }
+      if (!targetAgency) {
+        throw new Error("لم يتم ربط حسابك بمكتب استقدام معتمد. يرجى مراجعة إدارة كفاءة.");
+      }
+    } else {
+      // مدير النظام والموظفون الداخليون فقط هم من يحق لهم الإشراف والتنقل بين المكاتب الستة
+      if (requestedAgencyId) {
+        targetAgency = allAgencies.find((a) => a.id === requestedAgencyId);
+      }
+      if (!targetAgency) {
+        targetAgency = allAgencies[0];
+      }
     }
 
     if (!targetAgency) {
@@ -191,10 +203,19 @@ export async function getAgencyPortalDataAction(
       };
     });
 
-    // Compute stats from real DB data
+    // Compute rich stats from real DB data for the agency dashboard
     const totalCandidates = candidates.length;
     const pendingReview = candidates.filter(
       (c) => c.workerStatus === "pending_admin_review"
+    ).length;
+    const availableWorkers = candidates.filter(
+      (c) => c.workerStatus === "published" || c.workerStatus === "available"
+    ).length;
+    const reservedWorkers = candidates.filter(
+      (c) => c.workerStatus === "reserved"
+    ).length;
+    const contractedWorkers = candidates.filter(
+      (c) => c.workerStatus === "contracted"
     ).length;
     const activeContracts = candidates.filter((c) => Boolean(c.contractId)).length;
     const medicalInProgress = candidates.filter(
@@ -203,6 +224,8 @@ export async function getAgencyPortalDataAction(
         c.medicalStatus === "new" ||
         c.medicalStatus === "under_view"
     ).length;
+    const medicalFit = candidates.filter((c) => c.medicalStatus === "fit").length;
+    const wekalaDone = candidates.filter((c) => c.wekalaStatus === "wekala_done").length;
     const visaStamped = candidates.filter(
       (c) => c.visaStatus === "visa_stamped"
     ).length;
@@ -229,17 +252,25 @@ export async function getAgencyPortalDataAction(
         totalCandidates,
         pendingReview,
         medicalInProgress,
+        medicalFit,
         visaStamped,
         confirmedFlights,
         activeContracts,
+        availableWorkers,
+        reservedWorkers,
+        contractedWorkers,
+        wekalaDone,
       },
       candidates,
-      availableAgencies: allAgencies.map((a) => ({
-        id: a.id,
-        nameAr: a.nameAr,
-        nameEn: a.nameEn,
-        countryCode: a.countryCode,
-      })),
+      availableAgencies:
+        session.role === "external_agency"
+          ? [] // 🔒 حماية تامة: لا يتم تسريب أي مكاتب أخرى لحساب المكتب الخارجي نهائياً
+          : allAgencies.map((a) => ({
+              id: a.id,
+              nameAr: a.nameAr,
+              nameEn: a.nameEn,
+              countryCode: a.countryCode,
+            })),
       airportOptions,
       currentUserId: session.id,
       currentUserRole: session.role,
@@ -272,6 +303,25 @@ export async function updateAgencyCandidateOperationAction(
     const session = await getCurrentSession();
     if (!session) {
       return { success: false, error: "Unauthorized" };
+    }
+
+    // 🔒 إذا كان المستخدم مكتب خارجي، نتحقق أن المرشح والعقد يتبعان لمكتبه حصراً
+    if (session.role === "external_agency") {
+      const [allowedContract] = await db
+        .select({ id: recruitmentContracts.id })
+        .from(recruitmentContracts)
+        .innerJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
+        .where(
+          and(
+            eq(recruitmentContracts.id, contractId),
+            eq(workerCvs.agencyId, session.agencyId || "")
+          )
+        )
+        .limit(1);
+
+      if (!allowedContract) {
+        return { success: false, error: "غير مصرح لك بتعديل بيانات هذا المرشح أو العقد (لا يتبع لمكتبك)." };
+      }
     }
 
     const updatePayload: Record<string, any> = {

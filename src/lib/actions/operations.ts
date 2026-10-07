@@ -149,6 +149,12 @@ export async function getContractsAction(filters?: {
 
     const targetArchived = filters?.isArchived === true;
 
+    // Multi-tenant condition: if external_agency, scope strictly to workerCvs.agencyId
+    const conditions = [eq(recruitmentContracts.isArchived, targetArchived)];
+    if (session.role === "external_agency" && session.agencyId) {
+      conditions.push(eq(workerCvs.agencyId, session.agencyId));
+    }
+
     // Fetch contracts with joins
     let rows = await db
       .select({
@@ -165,14 +171,19 @@ export async function getContractsAction(filters?: {
       .leftJoin(users, eq(recruitmentContracts.assignedEmployeeId, users.id))
       .leftJoin(dynamicTrainingStatuses, eq(recruitmentContracts.trainingStatusId, dynamicTrainingStatuses.id))
       .leftJoin(agencies, eq(workerCvs.agencyId, agencies.id))
-      .where(eq(recruitmentContracts.isArchived, targetArchived))
+      .where(and(...conditions))
       .orderBy(desc(recruitmentContracts.contractDate));
 
-    // Get total count of archived contracts
+    // Get total count of archived contracts (scoped if external agency)
     const [archivedCountRes] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(recruitmentContracts)
-      .where(eq(recruitmentContracts.isArchived, true));
+      .leftJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
+      .where(
+        session.role === "external_agency" && session.agencyId
+          ? and(eq(recruitmentContracts.isArchived, true), eq(workerCvs.agencyId, session.agencyId))
+          : eq(recruitmentContracts.isArchived, true)
+      );
     const archivedCount = Number(archivedCountRes?.count) || 0;
 
     const mapped: RecruitmentContractItem[] = rows.map(({ contract, client, worker, employee, training, agency }) => {

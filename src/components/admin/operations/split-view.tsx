@@ -822,50 +822,58 @@ export function OperationsSplitView({
 
                 {/* Footer Actions */}
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {/* تم وصول العاملة (أرشفة) */}
-                    <button
-                      type="button"
-                      onClick={() => onConfirmArrival?.(activeContract)}
-                      className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
-                      title={isAr ? "تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين" : "Confirm worker arrival and move to archive"}
-                    >
-                      <PlaneLanding className="w-4 h-4" />
-                      <span>{isAr ? "تم وصول العاملة (أرشفة)" : "Worker Arrived (Archive)"}</span>
-                    </button>
+                  {currentUserRole !== "external_agency" ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {/* تم وصول العاملة (أرشفة) */}
+                        <button
+                          type="button"
+                          onClick={() => onConfirmArrival?.(activeContract)}
+                          className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
+                          title={isAr ? "تأكيد وصول العاملة وأرشفة المعاملة ونقلها إلى سجل المؤرشفين" : "Confirm worker arrival and move to archive"}
+                        >
+                          <PlaneLanding className="w-4 h-4" />
+                          <span>{isAr ? "تم وصول العاملة (أرشفة)" : "Worker Arrived (Archive)"}</span>
+                        </button>
 
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center gap-1.5 border border-emerald-200 transition-all"
-                    >
-                      <MessageSquare className="w-4 h-4" />
-                      <span>{isAr ? "واتساب للعميل" : "WhatsApp Client"}</span>
-                    </a>
-                  </div>
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center gap-1.5 border border-emerald-200 transition-all"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                          <span>{isAr ? "واتساب للعميل" : "WhatsApp Client"}</span>
+                        </a>
+                      </div>
 
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onOpenEdit(activeContract)}
-                      className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-4 h-4 text-[#207281]" />
-                      <span>{isAr ? "النافذة الشاملة" : "Comprehensive Window"}</span>
-                    </button>
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenEdit(activeContract)}
+                          className="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4 text-[#207281]" />
+                          <span>{isAr ? "النافذة الشاملة" : "Comprehensive Window"}</span>
+                        </button>
 
-                    {currentUserRole === "admin" && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteContract(activeContract)}
-                        className="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>{isAr ? "حذف العقد" : "Delete Contract"}</span>
-                      </button>
-                    )}
-                  </div>
+                        {currentUserRole === "admin" && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteContract(activeContract)}
+                            className="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span>{isAr ? "حذف العقد" : "Delete Contract"}</span>
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-xs font-bold text-[#207281] bg-[#207281]/10 px-3.5 py-2 rounded-xl border border-[#207281]/20">
+                      {isAr ? "متابعة مسار العقد (عرض فقط للمكتب)" : "Contract Pipeline Tracking (Agency View Only)"}
+                    </span>
+                  )}
                 </div>
               </>
             );

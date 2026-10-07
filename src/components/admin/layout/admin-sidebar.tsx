@@ -69,13 +69,33 @@ const NAV_GROUPS: NavGroup[] = [
         badgeStyle: "pulse",
       },
       {
-        titleAr: "بوابة الوكالة الخارجية",
-        titleEn: "Agency Portal",
+        titleAr: "إحصائيات المكتب",
+        titleEn: "Agency Dashboard",
         href: "/admin/agency",
-        icon: Building2,
+        icon: LayoutDashboard,
         roles: ["external_agency"],
-        badge: "خاص",
+        badge: "الرئيسية",
         badgeStyle: "brand",
+      },
+    ],
+  },
+  {
+    labelAr: "عقود مساند والعمليات",
+    labelEn: "Musaned & Operations",
+    items: [
+      {
+        titleAr: "مسار عمليات مساند",
+        titleEn: "Musaned Operations",
+        href: "/admin/operations",
+        icon: FileText,
+        roles: ["admin", "employee", "external_agency"],
+      },
+      {
+        titleAr: "أرشيف المعاملات والوصول",
+        titleEn: "Archived & Arrived",
+        href: "/admin/operations/archive",
+        icon: Archive,
+        roles: ["admin", "employee"],
       },
     ],
   },
@@ -88,7 +108,7 @@ const NAV_GROUPS: NavGroup[] = [
         titleEn: "Workers & CVs",
         href: "/admin/workers",
         icon: Users2,
-        roles: ["admin", "employee"],
+        roles: ["admin", "employee", "external_agency"],
         badge: "18 سيرة",
         badgeStyle: "neutral",
       },
@@ -102,23 +122,9 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    labelAr: "العمليات والشركاء",
-    labelEn: "Operations & Partners",
+    labelAr: "الشركاء والإعدادات",
+    labelEn: "Partners & Settings",
     items: [
-      {
-        titleAr: "مسار عمليات مساند",
-        titleEn: "Musaned Operations",
-        href: "/admin/operations",
-        icon: FileText,
-        roles: ["admin", "employee"],
-      },
-      {
-        titleAr: "أرشيف المعاملات والوصول",
-        titleEn: "Archived & Arrived",
-        href: "/admin/operations/archive",
-        icon: Archive,
-        roles: ["admin", "employee"],
-      },
       {
         titleAr: "دول ومسارات الاستقدام",
         titleEn: "Recruitment Countries",
@@ -263,13 +269,17 @@ export function AdminSidebar({
       <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5 scrollbar-thin">
         {NAV_GROUPS.map((group, groupIdx) => {
           const visibleItems = group.items.filter((item) => {
+            // Strict role guard: item must support the user's role
+            if (!item.roles.includes(user.role)) return false;
+
+            // Custom permission override check if present
             if (user.permissions) {
               const modKey = getModuleKeyForRoute(item.href);
               if (modKey && user.permissions[modKey]) {
                 return Boolean(user.permissions[modKey].allowed);
               }
             }
-            return item.roles.includes(user.role);
+            return true;
           });
 
           if (visibleItems.length === 0) return null;
@@ -288,8 +298,8 @@ export function AdminSidebar({
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =
-                    item.href === "/admin"
-                      ? pathname === "/admin"
+                    item.href === "/admin" || item.href === "/admin/agency"
+                      ? pathname === item.href
                       : pathname === item.href ||
                         pathname.startsWith(`${item.href}/`);
 

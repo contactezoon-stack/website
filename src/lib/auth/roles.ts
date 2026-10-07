@@ -191,10 +191,10 @@ export function getDefaultPermissionsForRole(role: UserRole): UserCustomPermissi
     case "external_agency":
       return {
         dashboard: { allowed: false, canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false },
-        workers: { allowed: false, canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+        workers: { allowed: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
         workers_add: { allowed: true, canView: true, canCreate: true, canEdit: false, canDelete: false, canExport: false },
         bookings: { allowed: false, canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false },
-        operations: { allowed: false, canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false },
+        operations: { allowed: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canExport: false },
         agencies: { allowed: false, canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false },
         agency_portal: { allowed: true, canView: true, canCreate: true, canEdit: true, canDelete: false, canExport: true },
         airports: { allowed: false, canView: false, canCreate: false, canEdit: false, canDelete: false, canExport: false },
@@ -278,15 +278,19 @@ export const ROLE_ROUTE_PERMISSIONS: Record<UserRole, {
   external_agency: {
     allowedPrefixes: [
       "/admin/agency",
-      "/admin/workers/new",
+      "/admin/workers",
+      "/admin/operations",
     ],
     deniedPrefixes: [
       "/admin/bookings",
-      "/admin/operations",
+      "/admin/operations/archive",
       "/admin/users",
       "/admin/settings",
       "/admin/audit",
       "/admin/clients",
+      "/admin/countries",
+      "/admin/agencies",
+      "/admin/airports",
     ],
     defaultRedirect: "/admin/agency",
   },
@@ -305,14 +309,38 @@ export function isRouteAllowedForRole(
   role: UserRole,
   customPermissions?: UserCustomPermissions | null
 ): boolean {
+  if (role === "admin") return true;
+
+  // معالجة خاصة لمكاتب الاستقدام الخارجية
+  if (role === "external_agency") {
+    // المسارات المحظورة على المكاتب الخارجية
+    if (
+      pathname.startsWith("/admin/operations/archive") ||
+      pathname.startsWith("/admin/bookings") ||
+      pathname.startsWith("/admin/users") ||
+      pathname.startsWith("/admin/settings") ||
+      pathname.startsWith("/admin/countries") ||
+      pathname.startsWith("/admin/agencies") ||
+      pathname.startsWith("/admin/airports")
+    ) {
+      return false;
+    }
+
+    // المسارات المصرح بها للمكتب الخارجي
+    if (
+      pathname.startsWith("/admin/agency") ||
+      pathname.startsWith("/admin/workers") ||
+      pathname.startsWith("/admin/operations")
+    ) {
+      return true;
+    }
+  }
+
   // إذا كان للمستخدم صلاحيات فردية مخصصة، يتم فحصها أولاً
   const moduleKey = getModuleKeyForRoute(pathname);
   if (customPermissions && moduleKey && customPermissions[moduleKey]) {
     return Boolean(customPermissions[moduleKey].allowed);
   }
-
-  // في حال عدم وجود تخصيص فردي، يتم الاعتماد على الدور الافتراضي
-  if (role === "admin") return true;
 
   const permissions = ROLE_ROUTE_PERMISSIONS[role];
   if (!permissions) return false;
