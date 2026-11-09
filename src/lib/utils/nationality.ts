@@ -4,7 +4,7 @@
  */
 
 export interface NationalityMeta {
-  code: "ph" | "id" | "lk" | "et" | "ke" | "ug" | "other";
+  code: "ph" | "id" | "lk" | "et" | "ke" | "ug" | "sd" | "other";
   nameAr: string;
   nameEn: string;
   flag: string; // emoji
@@ -73,6 +73,16 @@ const NATIONALITY_MAP: Array<{
       nameEn: "Uganda",
       flag: "🇺🇬",
       flagPath: "/flags/ug.svg",
+    },
+  },
+  {
+    matchers: ["suda", "سودان", "السودان"],
+    meta: {
+      code: "sd",
+      nameAr: "السودان",
+      nameEn: "Sudan",
+      flag: "🇸🇩",
+      flagPath: "https://flagcdn.com/w80/sd.png",
     },
   },
 ];

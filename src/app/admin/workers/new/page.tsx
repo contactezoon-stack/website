@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { ensureDefaultAgencies } from "@/lib/actions/workers";
@@ -34,12 +35,14 @@ export default async function NewWorkerPage() {
 
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-5xl mx-auto">
-      <AddWorkerWizard
-        agencies={agencies}
-        userRole={user.role}
-        currentUserAgencyId={user.agencyId}
-        currentUserAgencyName={agencyName}
-      />
+      <Suspense fallback={<div className="p-12 text-center text-slate-400 font-bold">جاري تحميل معالج السيرة الذاتية...</div>}>
+        <AddWorkerWizard
+          agencies={agencies}
+          userRole={user.role}
+          currentUserAgencyId={user.agencyId}
+          currentUserAgencyName={agencyName}
+        />
+      </Suspense>
     </div>
   );
 }

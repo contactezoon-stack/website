@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeView } from "@/components/home-view";
 import { getPublicPricingPackagesAction } from "@/lib/actions/countries";
 import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
+import { getSystemSettingsAction } from "@/lib/actions/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +30,20 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [packages, supportStaff] = await Promise.all([
+  const [packages, supportStaff, settingsRes] = await Promise.all([
     getPublicPricingPackagesAction(),
     getPublicSupportStaffAction(),
+    getSystemSettingsAction(),
   ]);
 
-  return <HomeView initialPackages={packages} initialSupportStaff={supportStaff} />;
+  const heroBannerImages = settingsRes?.settings?.heroBannerImages || [];
+
+  return (
+    <HomeView
+      initialPackages={packages}
+      initialSupportStaff={supportStaff}
+      heroBannerImages={heroBannerImages}
+    />
+  );
 }
 

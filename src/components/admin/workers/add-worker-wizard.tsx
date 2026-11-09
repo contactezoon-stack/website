@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AutoTranslateButton } from "@/components/ui/auto-translate-button";
 import { MediaUploaderCard } from "./media-uploader-card";
@@ -10,6 +10,8 @@ import { createDirectHireContractAction } from "@/lib/actions/operations";
 import { showAlert, confirmAlert } from "@/components/ui/sweet-alert";
 import { AgencySelectDropdown } from "./agency-select-dropdown";
 import { useTranslation } from "@/context/translation-context";
+import { MusanedCvUploadModal } from "./musaned-cv-upload-modal";
+import { ParsedMusanedCv } from "@/lib/parsers/musaned";
 import { 
   User, 
   Briefcase, 
@@ -42,7 +44,8 @@ import {
   ChevronRight,
   AlertTriangle,
   ExternalLink,
-  Loader2
+  Loader2,
+  FileUp
 } from "lucide-react";
 
 export interface AgencyItem {
@@ -67,6 +70,7 @@ const NATIONALITIES = [
   { id: "kenya", nameAr: "كينيا", nameEn: "Kenya", flagUrl: "/flags/ke.svg", code: "KE", defaultSalary: 1100, defaultPrice: 8500 },
   { id: "uganda", nameAr: "أوغندا", nameEn: "Uganda", flagUrl: "/flags/ug.svg", code: "UG", defaultSalary: 1000, defaultPrice: 7500 },
   { id: "ethiopia", nameAr: "إثيوبيا", nameEn: "Ethiopia", flagUrl: "/flags/et.svg", code: "ET", defaultSalary: 1000, defaultPrice: 6900 },
+  { id: "sudan", nameAr: "السودان", nameEn: "Sudan", flagUrl: "https://flagcdn.com/w80/sd.png", code: "SD", defaultSalary: 1500, defaultPrice: 9500 },
 ];
 
 export function getNationalityForAgency(agency?: { countryCode?: string; country?: string }) {
@@ -117,6 +121,7 @@ export function AddWorkerWizard({
   currentUserAgencyName
 }: AddWorkerWizardProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t, locale, direction } = useTranslation();
   const isAr = locale === "ar";
 
@@ -542,6 +547,87 @@ export function AddWorkerWizard({
     }
   };
 
+  // Handler for Musaned CV Auto-Import Modal
+  const [isMusanedModalOpen, setIsMusanedModalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (searchParams?.get("import") === "musaned") {
+      setIsMusanedModalOpen(true);
+    }
+  }, [searchParams]);
+
+  const handleApplyMusanedCv = async (data: ParsedMusanedCv) => {
+    // 1. Resolve matching agency based on detected nationality/country
+    let targetAgency = agencies.find((a) => {
+      const nat = getNationalityForAgency(a);
+      return (
+        nat.id === data.nationalityId ||
+        (a.country && (a.country.includes(data.country) || data.country.includes(a.country))) ||
+        (a.countryCode && data.nationalityId && a.countryCode.toLowerCase() === data.nationalityId.slice(0, 2).toLowerCase())
+      );
+    });
+
+    if (!targetAgency && agencies.length > 0) {
+      targetAgency = agencies[0];
+    }
+
+    const matchedNat = targetAgency ? getNationalityForAgency(targetAgency) : NATIONALITIES[0];
+
+    // 2. Populate form fields with extracted data from Musaned
+    setFormData((prev) => ({
+      ...prev,
+      fullNameAr: data.fullNameAr || prev.fullNameAr,
+      fullNameEn: data.fullNameEn || prev.fullNameEn,
+      passportNumber: data.passportNumber || prev.passportNumber,
+      workerNationalId: data.workerNationalId || prev.workerNationalId,
+      dateOfBirth: data.dateOfBirth || prev.dateOfBirth,
+      age: data.age > 0 ? data.age : prev.age,
+      cityOfOrigin: data.city || data.address || prev.cityOfOrigin,
+      gender: data.gender || prev.gender,
+      religion: data.religion || prev.religion,
+      maritalStatus: data.maritalStatus || prev.maritalStatus,
+      numberOfKids: data.numberOfKids ?? prev.numberOfKids,
+      educationLevel: data.educationLevel || prev.educationLevel,
+      profession: data.profession || prev.profession,
+      agencyId: (userRole === "external_agency" && currentUserAgencyId) ? currentUserAgencyId : (targetAgency ? targetAgency.id : prev.agencyId),
+      nationality: matchedNat.id,
+      monthlySalary: matchedNat.defaultSalary,
+      recruitmentPrice: matchedNat.defaultPrice,
+      arabicLevel: data.arabicLevel || prev.arabicLevel,
+      englishLevel: data.englishLevel || prev.englishLevel,
+      skillChildCare: data.skills.skillChildCare,
+      skillElderlyCare: data.skills.skillElderlyCare,
+      skillCooking: data.skills.skillCooking,
+      skillDesireToLearnCooking: data.skills.skillDesireToLearnCooking,
+      skillCleaning: data.skills.skillCleaning,
+      skillWashingIroning: data.skills.skillWashingIroning,
+      skillInfantsCare: data.skills.skillInfantsCare,
+      skillSpecialNeedsCare: data.skills.skillSpecialNeedsCare,
+      adminNotes: data.adminNotesFormatted || prev.adminNotes,
+      generatedCvPdfUrl: data.uploadedCvPdfUrl || prev.generatedCvPdfUrl,
+      personalPhotoUrl: data.personalPhotoUrl || prev.personalPhotoUrl,
+      standingPhotoUrl: data.personalPhotoUrl || prev.standingPhotoUrl,
+      passportPhotoUrl: data.passportPhotoUrl || prev.passportPhotoUrl,
+    }));
+
+    // 3. Verify passport duplicate if provided
+    if (data.passportNumber) {
+      checkPassportDuplicate(data.passportNumber);
+    }
+
+    // 4. Alert user with feedback
+    const candidateName = (isAr ? data.fullNameAr : data.fullNameEn) || data.fullNameEn || data.fullNameAr || (isAr ? "المرشح" : "Candidate");
+    await showAlert({
+      title: isAr ? "تم استيراد سيرة مساند بنجاح! 🇸🇦" : "Musaned CV Imported Successfully! 🇸🇦",
+      text: isAr
+        ? `تم استخراج كافة بيانات (${candidateName}) وتعبئة 20 حقلاً معتمداً وفق معايير مساند (الهوية، الجواز، العنوان، والمهارات).`
+        : `All fields for (${candidateName}) have been auto-populated from official Musaned CV.`,
+      icon: "success",
+      confirmText: isAr ? "ممتاز، مراجعة البيانات" : "Great, Review Fields",
+      confirmVariant: "emerald",
+    });
+  };
+
   const handleNext = async () => {
     if (!validateStep(currentStep)) return;
 
@@ -676,22 +762,36 @@ export function AddWorkerWizard({
             </p>
           </div>
 
-          <Link
-            href="/admin/workers"
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition border border-white/20 self-start backdrop-blur-md cursor-pointer flex items-center gap-1.5"
-          >
-            {isAr ? (
-              <>
-                <ChevronRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
-                <span>إلغاء والعودة للقائمة</span>
-              </>
-            ) : (
-              <>
-                <ChevronLeft className="w-4 h-4" />
-                <span>Cancel & Return to List</span>
-              </>
-            )}
-          </Link>
+          <div className="flex items-center gap-2 self-start flex-wrap">
+            <button
+              type="button"
+              onClick={() => setIsMusanedModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-600 hover:to-teal-500 text-white text-xs font-black transition-all shadow-lg shadow-emerald-950/30 border border-emerald-300/30 cursor-pointer flex items-center gap-2 active:scale-95"
+            >
+              <Sparkles className="w-4 h-4 text-amber-200 animate-pulse" />
+              <span>{isAr ? "رفع سيرة مساند (PDF / نص)" : "Upload Musaned CV (PDF / Text)"}</span>
+              <span className="bg-white/20 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
+                {isAr ? "تعبئة ذكية" : "Auto-Fill"}
+              </span>
+            </button>
+
+            <Link
+              href="/admin/workers"
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition border border-white/20 backdrop-blur-md cursor-pointer flex items-center gap-1.5"
+            >
+              {isAr ? (
+                <>
+                  <ChevronRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+                  <span>إلغاء والعودة للقائمة</span>
+                </>
+              ) : (
+                <>
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Cancel & Return to List</span>
+                </>
+              )}
+            </Link>
+          </div>
         </div>
 
         {/* Progress Bar Line */}
@@ -846,6 +946,37 @@ export function AddWorkerWizard({
         {/* ======================================================== */}
         {currentStep === 1 && (
           <div className="space-y-6">
+            
+            {/* Quick Musaned Banner in Step 1 */}
+            <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border border-emerald-300/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-700/20 shrink-0">
+                  <Sparkles className="w-6 h-6 text-amber-300 animate-pulse" />
+                </div>
+                <div>
+                  <div className="text-sm font-black text-emerald-950 flex items-center gap-2">
+                    <span>{isAr ? "هل لديك ملف السيرة الذاتية من مساند؟" : "Have an Official Musaned CV File?"}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-200/70 text-emerald-900 text-[10px] font-bold">
+                      {isAr ? "تعبئة ذكية وفورية" : "Instant Auto-Fill"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-emerald-800/80 mt-1 max-w-xl">
+                    {isAr 
+                      ? "ارفع ملف الـ PDF الصادر من منصة مساند الرسمية أو الصق النص ليتم استخراج كافة البيانات الشخصية والجواز والمهارات تلقائياً." 
+                      : "Upload Musaned PDF or paste text to auto-populate all personal info, passport details, address, and skill checklist."}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsMusanedModalOpen(true)}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black transition-all shadow-md shadow-emerald-900/20 flex items-center justify-center gap-2 cursor-pointer shrink-0 active:scale-95"
+              >
+                <FileUp className="w-4 h-4 text-emerald-100" />
+                <span>{isAr ? "رفع واستيراد سيرة مساند" : "Upload Musaned CV"}</span>
+              </button>
+            </div>
             
             {/* External Agency & Associated Nationality Selector */}
             {userRole === "external_agency" ? (
@@ -2227,6 +2358,13 @@ export function AddWorkerWizard({
         </div>
 
       </div>
+
+      {/* Musaned Official CV Auto-Import Modal */}
+      <MusanedCvUploadModal
+        isOpen={isMusanedModalOpen}
+        onClose={() => setIsMusanedModalOpen(false)}
+        onApply={handleApplyMusanedCv}
+      />
 
     </div>
   );

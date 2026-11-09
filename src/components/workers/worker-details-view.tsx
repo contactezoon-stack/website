@@ -149,7 +149,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
     >
       <Navbar />
 
-      <main className="flex-1 py-8 sm:py-12">
+      <main className="flex-1 pt-24 sm:pt-28 pb-8 sm:pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Top Navigation & Breadcrumbs */}
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">

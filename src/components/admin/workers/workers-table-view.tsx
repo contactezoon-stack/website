@@ -343,14 +343,22 @@ export function WorkersTableView({
           </p>
         </div>
 
-        {/* Action Button */}
-        <div className="flex items-center gap-3">
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Link
+            href="/admin/workers/new?import=musaned"
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-950/15 flex items-center gap-2 transition active:scale-95 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-amber-200 animate-pulse" />
+            <span>{isAr ? "استيراد سيرة مساند (PDF / نص)" : "Import Musaned CV"}</span>
+          </Link>
+
           <Link
             href="/admin/workers/new"
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-[#0a2c3d]/15 flex items-center gap-2 transition active:scale-95 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0a2c3d] via-[#124254] to-[#207281] hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-[#0a2c3d]/15 flex items-center gap-2 transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>{isAr ? "إضافة سيرة ذاتية جديدة" : "Add New Worker CV"}</span>
+            <span>{isAr ? "إضافة سيرة ذاتية يدوياً" : "Add Manually"}</span>
           </Link>
         </div>
       </div>

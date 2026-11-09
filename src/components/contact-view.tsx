@@ -79,7 +79,7 @@ export function ContactView() {
 
       <main className="flex-1">
         {/* 2. Majestic Hero Header */}
-        <section className="bg-gradient-to-b from-[#071f2b] via-[#0a2c3d] to-[#164e63] text-white py-16 sm:py-22 relative overflow-hidden">
+        <section className="bg-gradient-to-b from-[#071f2b] via-[#0a2c3d] to-[#164e63] text-white pt-28 sm:pt-36 pb-16 sm:pb-22 relative overflow-hidden">
           {/* Subtle Glowing Radial Mesh */}
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#207281]/30 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#25D366]/15 rounded-full blur-3xl pointer-events-none" />

@@ -74,9 +74,10 @@ import type { CustomerRep } from "@/data/customer-reps";
 interface HomeViewProps {
   initialPackages?: PublicPricingPackage[];
   initialSupportStaff?: CustomerRep[];
+  heroBannerImages?: string[];
 }
 
-export function HomeView({ initialPackages, initialSupportStaff }: HomeViewProps = {}) {
+export function HomeView({ initialPackages, initialSupportStaff, heroBannerImages = [] }: HomeViewProps = {}) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -85,7 +86,7 @@ export function HomeView({ initialPackages, initialSupportStaff }: HomeViewProps
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-white selection:bg-[#207281]/20 selection:text-[#207281] font-sans relative">
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#061822] text-slate-900 dark:text-slate-100 selection:bg-[#207281]/20 selection:text-[#207281] font-sans relative transition-colors duration-300">
       {/* Dynamic Scroll Progress Bar in Brand Teal & Gold */}
       <motion.div
         className="fixed top-0 left-0 right-0 h-[3.5px] bg-gradient-to-l from-[#207281] via-[#2ba0b5] to-[#f59e0b] origin-right z-60 pointer-events-none shadow-xs"
@@ -97,7 +98,7 @@ export function HomeView({ initialPackages, initialSupportStaff }: HomeViewProps
 
       <main className="flex-1 overflow-hidden">
         {/* 2. Grand Hero Section */}
-        <HomeHero />
+        <HomeHero heroBannerImages={heroBannerImages} />
 
         {/* 3. Official Platform Accreditations Strip (Fade Up) */}
         <motion.div

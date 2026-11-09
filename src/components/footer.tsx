@@ -56,14 +56,14 @@ export function Footer() {
 
   return (
     <footer
-      className="w-full mt-auto border-t border-[#e8edf0] bg-[#f8fafb] text-[#212529]"
+      className="w-full mt-auto border-t border-[#e8edf0] dark:border-slate-800/80 bg-[#f8fafb] dark:bg-[#05131b] text-[#212529] dark:text-slate-200 transition-colors duration-300"
       dir={direction}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16">
         {/* Top Header with Brand and Social */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-10 border-b border-[#e8edf0]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-10 border-b border-[#e8edf0] dark:border-slate-800">
           <div className="flex items-center gap-3.5">
-            <div className="relative w-12 h-12 flex items-center justify-center shrink-0 p-1 bg-white rounded-xl border border-[#e8edf0] shadow-2xs">
+            <div className="relative w-12 h-12 flex items-center justify-center shrink-0 p-1 bg-white dark:bg-[#0b2535] rounded-xl border border-[#e8edf0] dark:border-slate-700 shadow-2xs">
               <Image
                 src="/logo.svg"
                 alt={t.common.brandName}
@@ -73,10 +73,10 @@ export function Footer() {
               />
             </div>
             <div>
-              <div className="font-extrabold text-xl text-[#0a2c3d]">
+              <div className="font-extrabold text-xl text-[#0a2c3d] dark:text-white">
                 {t.common.brandName}
               </div>
-              <div className="text-[10px] font-mono text-[#837c50] uppercase tracking-wider font-bold">
+              <div className="text-[10px] font-mono text-[#837c50] dark:text-[#cca04c] uppercase tracking-wider font-bold">
                 {t.common.brandSubtitle}
               </div>
             </div>
@@ -90,7 +90,7 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="X (Twitter)"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-slate-900 hover:bg-slate-900 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700 hover:border-slate-900 dark:hover:border-slate-500 hover:bg-slate-900 hover:text-white flex items-center justify-center text-[#0a2c3d] dark:text-slate-200 shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
               title={locale === "en" ? "X (Twitter)" : "منصة إكس"}
             >
               <XTwitterIcon className="w-3.5 h-3.5" />
@@ -102,7 +102,7 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-pink-500 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700 hover:border-pink-500 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-pink-500 hover:to-purple-600 hover:text-white flex items-center justify-center text-[#0a2c3d] dark:text-slate-200 shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
               title={locale === "en" ? "Instagram" : "إنستغرام"}
             >
               <InstagramIcon className="w-4 h-4" />
@@ -114,7 +114,7 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="TikTok"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-black hover:bg-black hover:text-cyan-400 flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700 hover:border-black hover:bg-black hover:text-cyan-400 flex items-center justify-center text-[#0a2c3d] dark:text-slate-200 shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
               title={locale === "en" ? "TikTok" : "تيك توك"}
             >
               <TikTokIcon className="w-3.5 h-3.5" />
@@ -126,7 +126,7 @@ export function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Snapchat"
-              className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-amber-400 hover:bg-[#FFFC00] hover:text-slate-900 flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700 hover:border-amber-400 hover:bg-[#FFFC00] hover:text-slate-900 flex items-center justify-center text-[#0a2c3d] dark:text-slate-200 shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
               title={locale === "en" ? "Snapchat" : "سناب شات"}
             >
               <SnapchatIcon className="w-4 h-4" />
@@ -139,7 +139,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
-                className="w-9 h-9 rounded-full bg-white border border-[#e8edf0] hover:border-emerald-500 hover:bg-emerald-500 hover:text-white flex items-center justify-center text-[#0a2c3d] shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
+                className="w-9 h-9 rounded-full bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white flex items-center justify-center text-[#0a2c3d] dark:text-slate-200 shadow-2xs hover:scale-110 active:scale-95 transition-all duration-200"
                 title={locale === "en" ? "Kafaa WhatsApp" : "واتساب كفاءة"}
               >
                 <WhatsAppIcon className="w-4 h-4" />
@@ -152,20 +152,20 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pt-10">
           {/* Col 1: About & Licensing */}
           <div className="space-y-4">
-            <p className="text-xs text-[#5c727d] leading-relaxed">
+            <p className="text-xs text-[#5c727d] dark:text-slate-300 leading-relaxed">
               {t.common.aboutText}
             </p>
 
-            <ul className="space-y-2 text-xs text-[#5c727d]">
+            <ul className="space-y-2 text-xs text-[#5c727d] dark:text-slate-300">
               <li className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#288596] shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0" />
                 <span>
                   {t.common.musanedLicense}:{" "}
-                  <strong>{t.common.licenseNumber}</strong>
+                  <strong className="text-[#0a2c3d] dark:text-white">{t.common.licenseNumber}</strong>
                 </span>
               </li>
               <li className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#837c50] shrink-0" />
+                <FileText className="w-4 h-4 text-[#837c50] dark:text-[#cca04c] shrink-0" />
                 <span>{t.common.ministrySupervision}</span>
               </li>
             </ul>
@@ -175,7 +175,7 @@ export function Footer() {
                 href="https://musaned.com.sa"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#e8edf0] hover:border-[#288596] text-[11px] font-bold text-[#288596] shadow-2xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700 hover:border-[#288596] text-[11px] font-bold text-[#288596] dark:text-teal-300 shadow-2xs transition-colors"
               >
                 <span>{t.nav.musanedInitiative}</span>
                 <ExternalLink className="w-3 h-3" />
@@ -185,12 +185,12 @@ export function Footer() {
 
           {/* Col 2: Policy & Legal Notice */}
           <div className="space-y-3.5 text-xs">
-            <h4 className="font-extrabold text-[#0a2c3d] uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] pb-2">
+            <h4 className="font-extrabold text-[#0a2c3d] dark:text-white uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] dark:border-slate-800 pb-2">
               {locale === "en" ? "Service Guarantees" : "سياسات وضمانات الخدمة"}
             </h4>
-            <ul className="space-y-2.5 text-[#5c727d]">
+            <ul className="space-y-2.5 text-[#5c727d] dark:text-slate-300">
               <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
                   {locale === "en"
                     ? "Domestic recruitment under official work visas only"
@@ -198,7 +198,7 @@ export function Footer() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
                   {locale === "en"
                     ? "100% certified Musaned electronic contracts"
@@ -206,7 +206,7 @@ export function Footer() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
                   {locale === "en"
                     ? "Comprehensive certified GCC Wafid medical clearances"
@@ -214,7 +214,7 @@ export function Footer() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
                   {locale === "en"
                     ? "Official 90-day warranty according to Ministry regulations"
@@ -226,70 +226,70 @@ export function Footer() {
 
           {/* Col 3: Quick Links */}
           <div className="space-y-3.5 text-xs">
-            <h4 className="font-extrabold text-[#0a2c3d] uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] pb-2">
+            <h4 className="font-extrabold text-[#0a2c3d] dark:text-white uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] dark:border-slate-800 pb-2">
               {locale === "en" ? "Quick Navigation" : "الوصول السريع"}
             </h4>
-            <ul className="space-y-2.5 text-[#5c727d]">
+            <ul className="space-y-2.5 text-[#5c727d] dark:text-slate-300">
               <li>
                 <Link
                   href="/workers"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.chooseWorker}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/track"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.trackOrder}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/requirements"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.documents}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/procedures"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.officialSteps}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/procedures#faq"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.faq}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/about"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.about}</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/contact"
-                  className="hover:text-[#288596] transition-colors flex items-center gap-1.5"
+                  className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
                 >
-                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596]" />
+                  <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
                   <span>{t.nav.contact}</span>
                 </Link>
               </li>
@@ -298,16 +298,16 @@ export function Footer() {
 
           {/* Col 4: Contact & Office */}
           <div className="space-y-3.5 text-xs">
-            <h4 className="font-extrabold text-[#0a2c3d] uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] pb-2">
+            <h4 className="font-extrabold text-[#0a2c3d] dark:text-white uppercase tracking-wider font-mono text-sm border-b border-[#e8edf0] dark:border-slate-800 pb-2">
               {locale === "en" ? "Contact & HQ" : "التواصل والمقر"}
             </h4>
-            <div className="space-y-3 text-[#5c727d]">
+            <div className="space-y-3 text-[#5c727d] dark:text-slate-300">
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#288596] shrink-0" />
-                <div className="font-mono text-[#0a2c3d] text-xs font-bold">
+                <Phone className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0" />
+                <div className="font-mono text-[#0a2c3d] dark:text-white text-xs font-bold">
                   <a
                     href="tel:0163637171"
-                    className="hover:text-[#288596]"
+                    className="hover:text-[#288596] dark:hover:text-teal-300"
                     dir="ltr"
                   >
                     0163637171
@@ -317,12 +317,12 @@ export function Footer() {
 
               <div className="flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
-                <div className="font-mono text-[#0a2c3d] text-xs font-bold">
+                <div className="font-mono text-[#0a2c3d] dark:text-white text-xs font-bold">
                   <a
                     href="https://api.whatsapp.com/send?phone=966532986666"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#288596]"
+                    className="hover:text-[#288596] dark:hover:text-teal-300"
                     dir="ltr"
                   >
                     0532986666
@@ -331,36 +331,36 @@ export function Footer() {
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <Mail className="w-4 h-4 text-[#288596] shrink-0" />
+                <Mail className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0" />
                 <a
                   href="mailto:info@kfr.sa"
-                  className="text-[#0a2c3d] hover:text-[#288596] font-mono font-medium transition-colors"
+                  className="text-[#0a2c3d] dark:text-white hover:text-[#288596] dark:hover:text-teal-300 font-mono font-medium transition-colors"
                 >
                   info@kfr.sa
                 </a>
               </div>
 
               <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#288596] shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0 mt-0.5" />
                 <a
                   href="https://maps.google.com/?cid=7474591436681583481"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="leading-snug hover:text-[#288596] transition-colors"
+                  className="leading-snug hover:text-[#288596] dark:hover:text-teal-300 transition-colors"
                 >
                   {t.home.contact.address}
                 </a>
               </div>
 
-              <div className="flex items-center gap-2 pt-1 border-t border-[#e8edf0]">
-                <Clock className="w-4 h-4 text-[#837c50] shrink-0" />
+              <div className="flex items-center gap-2 pt-1 border-t border-[#e8edf0] dark:border-slate-800">
+                <Clock className="w-4 h-4 text-[#837c50] dark:text-[#cca04c] shrink-0" />
                 <span>{t.home.contact.hours}</span>
               </div>
 
               <div className="pt-1">
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center w-full py-2 px-3 rounded-xl bg-[#288596]/10 hover:bg-[#288596] text-[#288596] hover:text-white border border-[#288596]/20 font-bold transition-all text-xs"
+                  className="inline-flex items-center justify-center w-full py-2 px-3 rounded-xl bg-[#288596]/10 dark:bg-teal-950/40 hover:bg-[#288596] text-[#288596] dark:text-teal-300 hover:text-white border border-[#288596]/20 dark:border-teal-700/40 font-bold transition-all text-xs"
                 >
                   {locale === "en"
                     ? "Visit Contact Page & Map"
@@ -373,7 +373,7 @@ export function Footer() {
       </div>
 
       {/* Bottom Bar */}
-      <div className="bg-[#f0f4f6] text-[#5c727d] py-4 px-4 sm:px-8 border-t border-[#e8edf0]">
+      <div className="bg-[#f0f4f6] dark:bg-[#040e14] text-[#5c727d] dark:text-slate-400 py-4 px-4 sm:px-8 border-t border-[#e8edf0] dark:border-slate-800">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div>
             {locale === "en"
@@ -384,10 +384,10 @@ export function Footer() {
           <div className="flex items-center gap-3">
             <div>{t.common.ministrySupervision}</div>
 
-            <span className="text-slate-300">|</span>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
             <Link
               href="/admin/login"
-              className="text-[#207281] hover:underline font-semibold flex items-center gap-1"
+              className="text-[#207281] dark:text-teal-400 hover:underline font-semibold flex items-center gap-1"
             >
               <span>{locale === "en" ? "Staff Portal" : "بوابة الموظفين"}</span>
             </Link>

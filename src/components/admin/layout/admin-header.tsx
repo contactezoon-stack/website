@@ -23,6 +23,7 @@ import {
   clearAllNotificationsAction,
 } from "@/lib/actions/notifications";
 import type { SystemNotificationItem } from "@/types/notifications";
+import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
 
 interface AdminHeaderProps {
   user: SessionUser;
@@ -160,6 +161,9 @@ export function AdminHeader({
 
       {/* Right / End: Language, Notifications, Profile */}
       <div className="flex items-center gap-2 sm:gap-3">
+
+        {/* Dark / Light Mode Switcher */}
+        <ThemeToggleButton variant="admin" />
 
         {/* Language Switcher */}
         <button

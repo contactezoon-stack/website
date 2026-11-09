@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   XCircle,
+  FileText,
 } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 
@@ -239,6 +240,20 @@ export function OfficialCvSheet({
               <Printer className="w-3.5 h-3.5" />
               <span>{locale === "en" ? "Print / PDF" : "طباعة / PDF"}</span>
             </button>
+
+            {/* Official Musaned PDF Button */}
+            {worker.generatedCvPdfUrl && (
+              <a
+                href={worker.generatedCvPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-all border border-emerald-200 cursor-pointer shadow-2xs"
+                title={locale === "en" ? "View Official Musaned CV" : "عرض سيرة مساند الرسمية"}
+              >
+                <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{locale === "en" ? "Musaned CV" : "سيرة مساند الرسمية"}</span>
+              </a>
+            )}
 
             {/* Share / Copy */}
             <button

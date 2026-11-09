@@ -18,18 +18,18 @@ export function HomeContact() {
   };
 
   return (
-    <section className="py-20 bg-[#f8fafb] border-b border-[#e8edf0]" id="contact" dir={direction}>
+    <section className="py-20 bg-[#f8fafb] dark:bg-[#071a24] border-b border-[#e8edf0] dark:border-slate-800/80 transition-colors duration-300" id="contact" dir={direction}>
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         
         {/* Header */}
         <div className="max-w-3xl mx-auto text-center mb-14">
-          <span className="inline-block px-3 py-1 rounded-full bg-[#f0f8f9] text-[#288596] text-xs font-mono font-bold mb-2 border border-[#288596]/20">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#288596] dark:text-teal-300 text-xs font-mono font-bold mb-2 border border-[#288596]/20 dark:border-teal-700/40">
             {t.home.contact.badge}
           </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a2c3d] tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a2c3d] dark:text-white tracking-tight">
             {t.home.contact.title}
           </h2>
-          <p className="text-xs sm:text-sm text-[#5c727d] mt-2">
+          <p className="text-xs sm:text-sm text-[#5c727d] dark:text-slate-300 mt-2">
             {t.home.contact.subtitle}
           </p>
         </div>
@@ -38,16 +38,16 @@ export function HomeContact() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch max-w-6xl mx-auto">
           
           {/* Interactive Contact Form (6 cols) */}
-          <div className="lg:col-span-6 bg-white border border-[#e8edf0] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
+          <div className="lg:col-span-6 bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700/60 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
             {submitted ? (
               <div className="py-16 text-center space-y-3">
-                <div className="w-14 h-14 rounded-full bg-[#f0f8f9] text-[#288596] flex items-center justify-center mx-auto">
+                <div className="w-14 h-14 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#288596] dark:text-teal-300 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h3 className="font-extrabold text-xl text-[#0a2c3d]">
+                <h3 className="font-extrabold text-xl text-[#0a2c3d] dark:text-white">
                   {t.home.contact.successTitle}
                 </h3>
-                <p className="text-xs text-[#5c727d] max-w-sm mx-auto">
+                <p className="text-xs text-[#5c727d] dark:text-slate-300 max-w-sm mx-auto">
                   {t.home.contact.successDesc}
                 </p>
                 <button
@@ -66,7 +66,7 @@ export function HomeContact() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#0a2c3d] block">
+                    <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
                       {t.home.contact.fullName}
                     </label>
                     <input
@@ -75,12 +75,12 @@ export function HomeContact() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t.home.contact.namePlaceholder}
-                      className="w-full bg-[#fbfcfc] border border-[#e8edf0] rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all"
+                      className="w-full bg-[#fbfcfc] dark:bg-[#071a24] border border-[#e8edf0] dark:border-slate-700 rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#0a2c3d] block">
+                    <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
                       {t.home.contact.phone}
                     </label>
                     <input
@@ -90,17 +90,17 @@ export function HomeContact() {
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="05xxxxxxxx"
                       dir="ltr"
-                      className="w-full bg-[#fbfcfc] border border-[#e8edf0] rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all font-mono text-start"
+                      className="w-full bg-[#fbfcfc] dark:bg-[#071a24] border border-[#e8edf0] dark:border-slate-700 rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all font-mono text-start"
                     />
                   </div>
                 </div>
 
                 {/* Subject Options */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#0a2c3d] block">
+                  <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
                     {t.home.contact.subject}
                   </label>
-                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0a2c3d] pt-1">
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0a2c3d] dark:text-slate-300 pt-1">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="radio"
@@ -140,7 +140,7 @@ export function HomeContact() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#0a2c3d] block">
+                  <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
                     {t.home.contact.message}
                   </label>
                   <textarea
@@ -149,7 +149,7 @@ export function HomeContact() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={t.home.contact.messagePlaceholder}
-                    className="w-full bg-[#fbfcfc] border border-[#e8edf0] rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all resize-none"
+                    className="w-full bg-[#fbfcfc] dark:bg-[#071a24] border border-[#e8edf0] dark:border-slate-700 rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all resize-none"
                   />
                 </div>
 
@@ -165,7 +165,7 @@ export function HomeContact() {
           </div>
 
           {/* Left: Google Map Frame + Quick Details (6 cols) */}
-          <div className="lg:col-span-6 bg-white border border-[#e8edf0] rounded-3xl overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="lg:col-span-6 bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700/60 rounded-3xl overflow-hidden shadow-sm flex flex-col justify-between">
             <div className="h-64 sm:h-72 w-full relative group">
               <iframe
                 title={locale === "en" ? "Kafaa Recruitment Office Location in Unaizah" : "موقع مكتب كفاءة للاستقدام بعنيزة"}
@@ -180,40 +180,40 @@ export function HomeContact() {
                 href="https://maps.google.com/?cid=7474591436681583481"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`absolute top-3 ${direction === "rtl" ? "right-3" : "left-3"} bg-white/95 hover:bg-white text-[#0a2c3d] hover:text-[#288596] px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-md flex items-center gap-1.5 transition-all backdrop-blur-xs border border-[#e8edf0]`}
+                className={`absolute top-3 ${direction === "rtl" ? "right-3" : "left-3"} bg-white/95 dark:bg-slate-900/90 hover:bg-white text-[#0a2c3d] dark:text-white hover:text-[#288596] px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-md flex items-center gap-1.5 transition-all backdrop-blur-xs border border-[#e8edf0] dark:border-slate-700`}
               >
                 <span>{t.home.contact.openGoogleMaps}</span>
                 <ExternalLink className="w-3.5 h-3.5 text-[#288596]" />
               </a>
             </div>
 
-            <div className="p-6 space-y-3.5 text-xs text-[#5c727d]">
+            <div className="p-6 space-y-3.5 text-xs text-[#5c727d] dark:text-slate-300">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#288596] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-[#0a2c3d] block font-bold">{t.home.contact.hq}</strong>
+                  <strong className="text-[#0a2c3d] dark:text-white block font-bold">{t.home.contact.hq}</strong>
                   <a
                     href="https://maps.google.com/?cid=7474591436681583481"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#288596] transition-colors inline-block"
+                    className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors inline-block"
                   >
                     {t.home.contact.address}
                   </a>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-[#f0f4f5]">
+              <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-[#f0f4f5] dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-[#288596]" />
-                  <a href="tel:0163637171" className="font-bold text-[#0a2c3d] hover:text-[#288596]" dir="ltr">
+                  <a href="tel:0163637171" className="font-bold text-[#0a2c3d] dark:text-white hover:text-[#288596] dark:hover:text-teal-300" dir="ltr">
                     0163637171
                   </a>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                  <a href="https://api.whatsapp.com/send?phone=966532986666" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0a2c3d] hover:text-[#288596]" dir="ltr">
+                  <a href="https://api.whatsapp.com/send?phone=966532986666" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0a2c3d] dark:text-white hover:text-[#288596] dark:hover:text-teal-300" dir="ltr">
                     0532986666
                   </a>
                 </div>

@@ -259,7 +259,7 @@ export function ProceduresView({
         {/* ==========================================
             1. HERO SECTION & TRUST BADGES
         =========================================== */}
-        <section className="relative pt-12 pb-20 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
+        <section className="relative pt-28 sm:pt-32 pb-20 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
           {/* Ambient Glows */}
           <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#cca04c]/15 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#288596]/20 blur-3xl pointer-events-none" />

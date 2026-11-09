@@ -5,7 +5,7 @@
 
 export interface UploadMediaOptions {
   file: File;
-  folder: "personal-photos" | "standing-photos" | "passport-scans" | "worker-videos" | "contract-docs";
+  folder: "personal-photos" | "standing-photos" | "passport-scans" | "worker-videos" | "contract-docs" | "hero-banners";
   onProgress?: (percentage: number) => void;
 }
 

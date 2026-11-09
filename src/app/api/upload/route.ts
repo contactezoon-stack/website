@@ -10,6 +10,7 @@ const ALLOWED_FOLDERS = new Set([
   "passport-scans",
   "worker-videos",
   "contract-docs",
+  "hero-banners",
 ]);
 
 export async function POST(req: Request) {

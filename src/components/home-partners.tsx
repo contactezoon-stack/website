@@ -69,22 +69,22 @@ export function HomePartners() {
 
   return (
     <section
-      className="relative py-10 sm:py-12 bg-[#e8f0ee] border-y border-[#d8e6e8]"
+      className="relative py-10 sm:py-12 bg-[#e8f0ee] dark:bg-[#071a24] border-y border-[#d8e6e8] dark:border-slate-800 transition-colors duration-300"
       id="partners"
       dir={direction}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-8">
         {/* Header Label */}
         <div className="text-center mb-6 sm:mb-8">
-          <div className="inline-flex items-center justify-center gap-2 bg-white/90 backdrop-blur-xs px-4 py-1.5 rounded-full border border-[#288596]/20 shadow-xs mb-2">
+          <div className="inline-flex items-center justify-center gap-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xs px-4 py-1.5 rounded-full border border-[#288596]/20 dark:border-slate-700 shadow-xs mb-2">
             <ShieldCheck className="w-5 h-5 text-[#288596]" />
-            <span className="text-xs sm:text-base font-bold text-[#0a2c3d] tracking-wide">
+            <span className="text-xs sm:text-base font-bold text-[#0a2c3d] dark:text-white tracking-wide">
               {locale === "en"
                 ? "Supervised & Certified by Official Government Platforms"
                 : "تحت إشراف وتوثيق المنصات والجهات الحكومية الرسمية"}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
             {locale === "en"
               ? "Accredited and licensed to deliver trusted domestic worker recruitment adhering to Kingdom standards"
               : "معتمدون ومرخصون لتقديم خدمات الاستقدام الموثوقة وفق أعلى المعايير الرسمية في المملكة"}
@@ -96,10 +96,10 @@ export function HomePartners() {
           {partners.map((partner) => (
             <div
               key={partner.id}
-              className="bg-white rounded-2xl p-5 sm:p-6 border border-[#d8e6e8] shadow-[0_4px_16px_-4px_rgba(10,44,61,0.06)] hover:shadow-md hover:border-[#288596]/40 transition-all duration-300 flex flex-col items-center justify-between group"
+              className="bg-white dark:bg-[#0b2535] rounded-2xl p-5 sm:p-6 border border-[#d8e6e8] dark:border-slate-700/60 shadow-[0_4px_16px_-4px_rgba(10,44,61,0.06)] hover:shadow-md hover:border-[#288596]/40 dark:hover:border-[#288596] transition-all duration-300 flex flex-col items-center justify-between group"
             >
               {/* Logo Container */}
-              <div className="h-20 sm:h-24 md:h-28 w-full flex items-center justify-center p-2">
+              <div className="h-20 sm:h-24 md:h-28 w-full flex items-center justify-center p-2 bg-white/70 dark:bg-white/90 rounded-xl">
                 <Image
                   src={partner.logo}
                   alt={partner.alt}
@@ -112,14 +112,14 @@ export function HomePartners() {
               </div>
 
               {/* Title & Role */}
-              <div className="mt-4 text-center w-full pt-3 border-t border-slate-100 flex flex-col items-center">
-                <div className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[#0a2c3d] group-hover:text-[#288596] transition-colors">
+              <div className="mt-4 text-center w-full pt-3 border-t border-slate-100 dark:border-slate-700/60 flex flex-col items-center">
+                <div className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[#0a2c3d] dark:text-slate-100 group-hover:text-[#288596] transition-colors">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0" />
                   <span className="truncate max-w-[180px]">
                     {locale === "en" ? partner.nameEn : partner.name}
                   </span>
                 </div>
-                <span className="text-[11px] sm:text-xs text-slate-500 mt-1 font-medium">
+                <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
                   {locale === "en" ? partner.roleEn : partner.role}
                 </span>
               </div>

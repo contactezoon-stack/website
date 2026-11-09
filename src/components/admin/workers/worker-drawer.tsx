@@ -478,6 +478,19 @@ export function WorkerDrawer({
                 <Printer className="w-4 h-4 text-slate-500" />
                 {isAr ? "طباعة السيرة (PDF)" : "Print CV (PDF)"}
               </button>
+
+              {worker.generatedCvPdfUrl && (
+                <a
+                  href={worker.generatedCvPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition border border-emerald-200 cursor-pointer"
+                  title={isAr ? "فتح ملف سيرة مساند الرسمي المرفوع سحابياً" : "Open official Musaned CV file"}
+                >
+                  <FileText className="w-4 h-4 text-emerald-600" />
+                  <span>{isAr ? "سيرة مساند الرسمية" : "Musaned CV"}</span>
+                </a>
+              )}
             </div>
 
             {(userRole === "admin" || userRole === "employee") && (

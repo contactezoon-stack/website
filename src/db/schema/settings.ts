@@ -5,6 +5,7 @@ import {
   timestamp,
   boolean,
   integer,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 // ==========================================
@@ -44,6 +45,12 @@ export const systemSettings = pgTable("system_settings", {
   notifyOnNewBooking: boolean("notify_on_new_booking").default(true).notNull(),
   notifyOnMusanedUpdate: boolean("notify_on_musaned_update").default(true).notNull(),
   soundAlertsEnabled: boolean("sound_alerts_enabled").default(true).notNull(),
+
+  // 5. صور واجهة الهيرو الرئيسية (Hero Slider Banners)
+  heroBannerImages: jsonb("hero_banner_images").$type<string[]>().default([]),
+
+  // 6. ثيم وهوية ألوان الموقع (Brand Identity Theme)
+  brandTheme: varchar("brand_theme", { length: 50 }).default("teal").notNull(), // "teal" | "navy" | "emerald" | "burgundy"
 
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

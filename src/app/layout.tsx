@@ -51,6 +51,7 @@ export const metadata: Metadata = {
 
 import { cookies } from "next/headers";
 import { defaultLocale, type Locale, localeDirections } from "@/i18n/config";
+import { ThemeProvider, ColorMode, BrandTheme } from "@/lib/theme/theme-context";
 
 export default async function RootLayout({
   children,
@@ -62,23 +63,56 @@ export default async function RootLayout({
   const initialLocale: Locale = rawLocale === "en" ? "en" : defaultLocale;
   const initialDir = localeDirections[initialLocale];
 
+  const rawThemeMode = cookieStore.get("KAFAA_THEME_MODE")?.value as ColorMode | undefined;
+  const initialThemeMode: ColorMode =
+    rawThemeMode && ["light", "dark", "system"].includes(rawThemeMode)
+      ? rawThemeMode
+      : "system";
+
+  const rawBrandTheme = cookieStore.get("KAFAA_BRAND_THEME")?.value as BrandTheme | undefined;
+  const initialBrandTheme: BrandTheme =
+    rawBrandTheme && ["teal", "navy", "emerald", "burgundy"].includes(rawBrandTheme)
+      ? rawBrandTheme
+      : "teal";
+
   return (
     <html
       lang={initialLocale}
       dir={initialDir}
-      className={`${bigVesta.variable} ${plusJakarta.variable} h-full antialiased`}
+      data-brand-theme={initialBrandTheme}
+      className={`${bigVesta.variable} ${plusJakarta.variable} ${initialThemeMode === "dark" ? "dark" : ""} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                const mode = localStorage.getItem('kafaa-theme-mode');
+                const theme = localStorage.getItem('kafaa-brand-theme');
+                if (theme) document.documentElement.setAttribute('data-brand-theme', theme);
+                if (mode === 'dark' || (!mode && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                  document.documentElement.classList.add('dark');
+                } else if (mode === 'light') {
+                  document.documentElement.classList.remove('dark');
+                }
+              } catch (e) {}
+            `,
+          }}
+        />
+      </head>
       <body
-        className={`${bigVesta.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary`}
+        className={`${bigVesta.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary transition-colors duration-300`}
       >
-        <Suspense fallback={null}>
-          <RouteTopLoader />
-        </Suspense>
-        <I18nProvider initialLocale={initialLocale}>
-          {children}
-          <SweetAlertContainer />
-        </I18nProvider>
+        <ThemeProvider initialMode={initialThemeMode} initialBrandTheme={initialBrandTheme}>
+          <Suspense fallback={null}>
+            <RouteTopLoader />
+          </Suspense>
+          <I18nProvider initialLocale={initialLocale}>
+            {children}
+            <SweetAlertContainer />
+          </I18nProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

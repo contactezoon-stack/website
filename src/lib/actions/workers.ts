@@ -570,6 +570,7 @@ export interface CreateWorkerInput {
   monthlySalary?: number;
   status?: string;
   adminNotes?: string;
+  generatedCvPdfUrl?: string;
   rehireWorkerId?: string; // في حال إعادة استقدام وتفعيل سيرة لعاملة مستقدمة سابقاً
 }
 
@@ -872,6 +873,7 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
           recruitmentPrice: input.recruitmentPrice ? String(input.recruitmentPrice) : "13500.00",
           monthlySalary: input.monthlySalary ? String(input.monthlySalary) : "1500.00",
           adminNotes: input.adminNotes ? `${input.adminNotes} | إعادة استقدام` : "إعادة استقدام وترقية (Ex-KSA)",
+          generatedCvPdfUrl: input.generatedCvPdfUrl || existingForRehire.generatedCvPdfUrl,
           reviewedByUserId: initialStatus === "published" ? verifiedUserId : null,
           reviewedAt: initialStatus === "published" ? new Date() : null,
           publishedAt: initialStatus === "published" ? new Date() : existingForRehire.publishedAt,
@@ -974,6 +976,7 @@ export async function createWorkerCvAction(input: CreateWorkerInput): Promise<{
         recruitmentPrice: input.recruitmentPrice ? String(input.recruitmentPrice) : "13500.00",
         monthlySalary: input.monthlySalary ? String(input.monthlySalary) : "1500.00",
         adminNotes: input.adminNotes || null,
+        generatedCvPdfUrl: input.generatedCvPdfUrl || null,
         reviewedByUserId: initialStatus === "published" ? verifiedUserId : null,
         reviewedAt: initialStatus === "published" ? new Date() : null,
         publishedAt: initialStatus === "published" ? new Date() : null,

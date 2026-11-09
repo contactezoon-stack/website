@@ -24,7 +24,21 @@ import {
   CheckCircle2,
   Info,
   RotateCcw,
+  Image as ImageIcon,
+  UploadCloud,
+  Trash2,
+  ArrowRight,
+  ArrowLeft,
+  Plus,
+  Palette,
+  Moon,
+  Sun,
 } from "lucide-react";
+import { uploadMediaDirect } from "@/lib/media-upload";
+import { HERO_POSTERS } from "@/components/home-hero-pro-slider";
+import { HeroImageCropperModal } from "./hero-image-cropper-modal";
+import { BrandThemeSelector } from "./brand-theme-selector";
+import { BrandTheme, useTheme } from "@/lib/theme/theme-context";
 import { SystemSettingsData, updateSystemSettingsAction } from "@/lib/actions/settings";
 import { SessionUser } from "@/lib/auth/roles";
 import { useTranslation } from "@/i18n/context";
@@ -49,9 +63,100 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
   const isAr = locale === "ar";
 
   const [settings, setSettings] = useState<SystemSettingsData>(initialSettings);
-  const [activeTab, setActiveTab] = useState<"cooldown" | "social" | "office" | "notifications">("cooldown");
+  const [activeTab, setActiveTab] = useState<"cooldown" | "social" | "office" | "notifications" | "hero" | "themes">("cooldown");
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const { mode: themeMode, setMode: setThemeMode, effectiveMode } = useTheme();
+
+  // Hero Banners Management State
+  const [uploadingHero, setUploadingHero] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dimensionWarning, setDimensionWarning] = useState<string | null>(null);
+  const [previewSlideIdx, setPreviewSlideIdx] = useState<number>(0);
+  const [selectedCropFile, setSelectedCropFile] = useState<File | null>(null);
+  const heroFileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const heroImages: string[] = Array.isArray(settings.heroBannerImages)
+    ? settings.heroBannerImages.filter((img) => typeof img === "string" && img.trim().length > 0)
+    : [];
+
+  const handleHeroFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (heroImages.length >= 5) {
+      setUploadError(
+        isAr
+          ? "تم بلوغ الحد الأقصى (5 صور). يرجى حذف صورة حالية لإضافة غيرها."
+          : "Maximum 5 images allowed. Please delete an image first."
+      );
+      if (heroFileInputRef.current) heroFileInputRef.current.value = "";
+      return;
+    }
+
+    setUploadError(null);
+    setDimensionWarning(null);
+
+    // Open Interactive Cropper Modal
+    setSelectedCropFile(file);
+    if (heroFileInputRef.current) heroFileInputRef.current.value = "";
+  };
+
+  const handleCropComplete = async (fileToUpload: File) => {
+    setSelectedCropFile(null);
+    setUploadingHero(true);
+    setUploadProgress(0);
+
+    try {
+      const result = await uploadMediaDirect({
+        file: fileToUpload,
+        folder: "hero-banners",
+        onProgress: (p) => setUploadProgress(p),
+      });
+
+      const updated = [...heroImages, result.publicUrl];
+      handleChange("heroBannerImages", updated);
+      setPreviewSlideIdx(updated.length - 1);
+      setFeedback({
+        type: "success",
+        text: isAr ? "تم تجهيز ورفع صورة الهيرو بنجاح!" : "Hero banner uploaded successfully!",
+      });
+      setTimeout(() => setFeedback(null), 4000);
+    } catch (err: any) {
+      setUploadError(
+        err.message ||
+          (isAr
+            ? "تعذر رفع صورة الهيرو، يرجى التأكد من الصيغة والحجم والمحاولة ثانية"
+            : "Failed to upload hero image")
+      );
+    } finally {
+      setUploadingHero(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleDeleteHeroImage = (deleteIndex: number) => {
+    const updated = heroImages.filter((_, idx) => idx !== deleteIndex);
+    handleChange("heroBannerImages", updated);
+    if (previewSlideIdx >= updated.length) {
+      setPreviewSlideIdx(Math.max(0, updated.length - 1));
+    }
+  };
+
+  const handleMoveHeroImage = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= heroImages.length) return;
+    const updated = [...heroImages];
+    const [moved] = updated.splice(fromIdx, 1);
+    updated.splice(toIdx, 0, moved);
+    handleChange("heroBannerImages", updated);
+    setPreviewSlideIdx(toIdx);
+  };
+
+  const handleResetHeroImages = () => {
+    handleChange("heroBannerImages", []);
+    setPreviewSlideIdx(0);
+  };
 
   // Live simulation for cooldown demonstration
   const [demoRemainingSec, setDemoRemainingSec] = useState<number>(settings.orderCooldownMinutes * 60);
@@ -240,6 +345,38 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
         >
           <Bell className="w-4 h-4" />
           <span>{isAr ? "التنبيهات والإشعارات" : "Alerts & Notifications"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("hero")}
+          className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
+            activeTab === "hero"
+              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#cca04c]/40"
+              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800"
+          }`}
+        >
+          <ImageIcon className="w-4 h-4 text-[#ffe082]" />
+          <span>{isAr ? "بانر واجهة الهيرو (السلايدر)" : "Hero Banner Slider"}</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono">
+            {heroImages.length > 0 ? `${heroImages.length}/5` : (isAr ? "افتراضي" : "Default")}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("themes")}
+          className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
+            activeTab === "themes"
+              ? "bg-gradient-to-r from-[#207281] via-[#837c50] to-[#cca04c] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#cca04c]/40"
+              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800"
+          }`}
+        >
+          <Palette className="w-4 h-4 text-[#ffe082]" />
+          <span>{isAr ? "ثيمات وهوية الألوان" : "Themes & Brand Colors"}</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono uppercase">
+            {settings.brandTheme || "teal"}
+          </span>
         </button>
       </div>
 
@@ -931,6 +1068,662 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           </div>
         </div>
       )}
+
+      {/* ========================================================= */}
+      {/* TAB 6: ثيمات وهوية ألوان المنصة والوضع الليلي/النهاري */}
+      {/* ========================================================= */}
+      {activeTab === "themes" && (
+        <div className="space-y-6 animate-in fade-in duration-200">
+          {/* 1. Header Information & Status Card */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#207281]/10 text-[#207281] flex items-center justify-center">
+                  <Palette className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                    {isAr
+                      ? "إدارة ثيمات المنصة وهوية الألوان والوضع الليلي"
+                      : "Platform Themes, Brand Colors & Night Mode"}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isAr
+                      ? "تحكم بالألوان الرسمية للموقع والوضع الليلي / النهاري بما يتماشى مع هوية مكتب كفاءة."
+                      : "Manage official brand palette & Dark/Light mode appearance for Kafaa Recruitment."}
+                  </p>
+                </div>
+              </div>
+
+              {/* Current Status Pill */}
+              <div className="flex items-center gap-2">
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#207281]/10 text-[#207281] border border-[#207281]/25 flex items-center gap-1.5 uppercase font-mono">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{settings.brandTheme || "teal"}</span>
+                </span>
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+                  {effectiveMode === "dark" ? (
+                    <Moon className="w-3.5 h-3.5 text-amber-400" />
+                  ) : (
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
+                  )}
+                  <span>
+                    {isAr
+                      ? effectiveMode === "dark"
+                        ? "الوضع الليلي نشط"
+                        : "الوضع النهاري نشط"
+                      : effectiveMode === "dark"
+                      ? "Dark Mode Active"
+                      : "Light Mode Active"}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {isAr ? (
+                <>
+                  💡 <strong>كيف تعمل الثيمات؟</strong> يمكنك اختيار واحدة من <strong>4 لوحات ألوان ملكية معتمدة</strong>، وسيتم تطبيقها مباشرة على الأزرار والشارات والقوائم في كافة صفحات الموقع والداشبورد. كما يمكن للزوار والموظفين التبديل بحرية بين <strong>الوضع النهاري والليلي</strong> عبر أيقونة الشمس/القمر في القائمة العلوية.
+                </>
+              ) : (
+                <>
+                  💡 <strong>How Themes Work:</strong> Choose from <strong>4 prestigious brand palettes</strong>, automatically styling primary buttons, badges, navigation, and accents across all pages. Visitors & agents can switch between <strong>Light & Dark Mode</strong> anytime via the Sun/Moon toggle.
+                </>
+              )}
+            </p>
+          </div>
+
+          {/* 2. Dark / Light Mode Preference Card */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Moon className="w-4 h-4 text-[#207281]" />
+              <span>{isAr ? "الوضع الافتراضي للشاشة (النهاري / الليلي)" : "Color Mode Preference"}</span>
+            </h3>
+            <p className="text-xs text-slate-500">
+              {isAr
+                ? "اختر وضع العرض المفضل لك في هذا المتصفح. يمكنك أيضاً التبديل بنقرة سريعة من زر الشمس/القمر في أعلى الشاشة."
+                : "Choose your active view mode. You can also toggle anytime from the top bar Sun/Moon button."}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              {/* Option 1: Light */}
+              <button
+                type="button"
+                onClick={() => setThemeMode("light")}
+                className={`p-4 rounded-2xl border-2 text-start transition-all cursor-pointer flex items-center gap-3.5 ${
+                  themeMode === "light"
+                    ? "border-[#207281] bg-teal-50/40 dark:bg-slate-800 ring-2 ring-[#207281]/20"
+                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 hover:bg-slate-50"
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+                  <Sun className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                    {isAr ? "الوضع النهاري (Light)" : "Light Mode"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {isAr ? "خلفيات بيضاء نقية ومريحة" : "Clean, bright surfaces"}
+                  </p>
+                </div>
+              </button>
+
+              {/* Option 2: Dark */}
+              <button
+                type="button"
+                onClick={() => setThemeMode("dark")}
+                className={`p-4 rounded-2xl border-2 text-start transition-all cursor-pointer flex items-center gap-3.5 ${
+                  themeMode === "dark"
+                    ? "border-[#207281] bg-teal-50/40 dark:bg-slate-800 ring-2 ring-[#207281]/20"
+                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 hover:bg-slate-50"
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 border border-slate-700 flex items-center justify-center shrink-0">
+                  <Moon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                    {isAr ? "الوضع الليلي الفاخر (Dark)" : "Dark Mode"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {isAr ? "كحلي داكن ملكي يريح العين" : "Luxury deep navy theme"}
+                  </p>
+                </div>
+              </button>
+
+              {/* Option 3: System Sync */}
+              <button
+                type="button"
+                onClick={() => setThemeMode("system")}
+                className={`p-4 rounded-2xl border-2 text-start transition-all cursor-pointer flex items-center gap-3.5 ${
+                  themeMode === "system"
+                    ? "border-[#207281] bg-teal-50/40 dark:bg-slate-800 ring-2 ring-[#207281]/20"
+                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-850 hover:bg-slate-50"
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center shrink-0 font-mono text-xs font-black">
+                  OS
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white">
+                    {isAr ? "مزامنة مع جهاز المستخدم" : "System Match"}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {isAr ? "يتبع إعدادات جهاز الزائر تلقائياً" : "Syncs with visitor's device"}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Brand Identity Color Palettes */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
+            <BrandThemeSelector
+              currentTheme={(settings.brandTheme as BrandTheme) || "teal"}
+              onChange={(newTheme) => handleChange("brandTheme", newTheme)}
+            />
+          </div>
+
+          {/* 4. Direct Save Bar */}
+          <div className="bg-gradient-to-r from-[#0a2c3d] via-[#1b626f] to-[#207281] p-6 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-lg">
+            <div>
+              <h4 className="text-base font-black">
+                {isAr ? "تأكيد وحفظ هوية وثيمات المنصة" : "Confirm & Apply Platform Theme"}
+              </h4>
+              <p className="text-xs text-white/80 mt-0.5">
+                {isAr
+                  ? "سيتم اعتماد الثيم كالهوية الافتراضية لكافة الزوار والمستخدمين فور الحفظ."
+                  : "The selected theme will become default for all visitors immediately upon saving."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isPending}
+              className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-sm shadow-md hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{isAr ? "جاري الحفظ والتطبيق..." : "Saving..."}</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 text-[#207281]" />
+                  <span>{isAr ? "حفظ وتطبيق الثيم على المنصة" : "Save & Apply Theme"}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "hero" && (
+        <div className="space-y-6 animate-in fade-in duration-200">
+          {/* 1. Header Information & Status Card */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#207281]/10 text-[#207281] flex items-center justify-center">
+                  <ImageIcon className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                    {isAr
+                      ? "إدارة صور خلفية الهيرو (سلايدر الصفحة الرئيسية)"
+                      : "Home Hero Background Slider Management"}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isAr
+                      ? "تحكم بصور البانر المعروضة خلفيةً لعنوان 'شركة كفاءة للاستقدام' والأزرار الثلاثة."
+                      : "Manage background banners displayed behind 'Kafaa Recruitment Company' & the 3 action buttons."}
+                  </p>
+                </div>
+              </div>
+
+              {/* Status Badge */}
+              <div className="flex items-center gap-2">
+                {heroImages.length === 0 ? (
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{isAr ? "الصور الافتراضية المعتمدة (3 صور)" : "Default Brand Posters Active (3)"}</span>
+                  </span>
+                ) : heroImages.length === 1 ? (
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{isAr ? "بانر ثابت مفرد (1 / 5 صور)" : "Static Single Banner (1/5)"}</span>
+                  </span>
+                ) : (
+                  <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {isAr
+                        ? `سلايدر متحرك نشط (${heroImages.length} من 5 صور)`
+                        : `Active Auto-Slider (${heroImages.length}/5 slides)`}
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              {isAr ? (
+                <>
+                  💡 <strong>كيف يعمل نظام الهيرو؟</strong> عند رفع <span className="font-bold text-[#207281]">صورة واحدة</span>، ستظهر كخلفية ثابتة راقية. وعند رفع <span className="font-bold text-[#207281]">صورة ثانية حتى 5 صور</span>، سيتحول الهيرو تلقائياً إلى <strong>سلايدر متحرك تلقائي</strong> مع مؤشرات نقطية أنيقة. وفي حال عدم رفع أي صورة، يتم اعتماد صور المكتب الافتراضية تلقائياً.
+                </>
+              ) : (
+                <>
+                  💡 <strong>How it works:</strong> If you upload <span className="font-bold text-[#207281]">1 image</span>, it displays as a luxury static banner. If you upload <span className="font-bold text-[#207281]">2 to 5 images</span>, it automatically becomes an <strong>interactive auto-slider</strong> with sleek indicator dots. If no images are uploaded, the curated default brand posters are shown.
+                </>
+              )}
+            </p>
+          </div>
+
+          {/* Dimension Guidelines Card */}
+          <div className="bg-gradient-to-br from-slate-50 to-teal-50/30 dark:from-slate-900 dark:to-slate-800/40 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+            <h4 className="text-xs font-black text-[#0a2c3d] dark:text-teal-300 flex items-center gap-2 mb-3">
+              <Info className="w-4 h-4 text-[#207281]" />
+              <span>{isAr ? "دليل المقاسات والأبعاد المثالية للبانر (لكي تظهر الصور بأعلى جاذبية)" : "Recommended Dimensions & Aspect Ratio Guide"}</span>
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="bg-white dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200/60 dark:border-slate-700 space-y-1">
+                <span className="text-[11px] font-bold text-slate-400 block">{isAr ? "المقاس الأنسب (العرض × الطول)" : "Optimal Dimensions"}</span>
+                <span className="font-black text-[#207281] font-mono text-sm">1920 × 1080 px</span>
+                <p className="text-[10px] text-slate-500 leading-normal">{isAr ? "نسبة 16:9 أفقية قياسية تملأ خلفية الهيرو بكامل الوضوح" : "16:9 standard landscape"}</p>
+              </div>
+              <div className="bg-white dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200/60 dark:border-slate-700 space-y-1">
+                <span className="text-[11px] font-bold text-slate-400 block">{isAr ? "تقنية التكيف التلقائي" : "Auto-Fitting Technology"}</span>
+                <span className="font-black text-[#0a2c3d] dark:text-white font-mono text-sm">Cover & Center</span>
+                <p className="text-[10px] text-slate-500 leading-normal">{isAr ? "النظام يمنع التمطيط تلقائياً ويحافظ على أبعاد وتفاصيل الصورة" : "Prevents stretching & preserves proportions"}</p>
+              </div>
+              <div className="bg-white dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200/60 dark:border-slate-700 space-y-1">
+                <span className="text-[11px] font-bold text-slate-400 block">{isAr ? "منطقة الأمان للعناصر" : "Content Safe Zone"}</span>
+                <span className="font-black text-amber-600 dark:text-amber-400 font-mono text-sm">{isAr ? "منتصف الصورة" : "Centered Focus"}</span>
+                <p className="text-[10px] text-slate-500 leading-normal">{isAr ? "احرص أن تكون الوجوه والأشخاص في المنتصف لتظهر واضحة بالجوال" : "Keep important subjects centered for mobile"}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Upload Box & Dropzone */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <UploadCloud className="w-4 h-4 text-[#207281]" />
+                  <span>{isAr ? "رفع صورة جديدة للهيرو" : "Upload New Hero Banner"}</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {isAr
+                    ? "الصيغ المدعومة: JPG, PNG, WebP بجودة عالية وأبعاد أفقية موصى بها (1920x1080) بحد أقصى 10MB."
+                    : "Supported formats: JPG, PNG, WebP (Recommended 1920x1080, max 10MB)."}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-slate-400 font-mono">
+                {heroImages.length} / 5
+              </span>
+            </div>
+
+            {/* Hidden Input */}
+            <input
+              type="file"
+              ref={heroFileInputRef}
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleHeroFileSelect}
+              disabled={uploadingHero || heroImages.length >= 5}
+              className="hidden"
+            />
+
+            {uploadError && (
+              <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-between">
+                <span>{uploadError}</span>
+                <button
+                  type="button"
+                  onClick={() => setUploadError(null)}
+                  className="hover:opacity-75"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {dimensionWarning && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-between">
+                <span>{dimensionWarning}</span>
+                <button
+                  type="button"
+                  onClick={() => setDimensionWarning(null)}
+                  className="hover:opacity-75"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {uploadingHero ? (
+              <div className="p-8 rounded-2xl border-2 border-dashed border-[#207281] bg-[#207281]/5 text-center space-y-3">
+                <Loader2 className="w-8 h-8 text-[#207281] animate-spin mx-auto" />
+                <p className="text-sm font-bold text-[#0a2c3d] dark:text-white">
+                  {isAr ? "جاري رفع الصورة السحابية..." : "Uploading image to cloud..."} ({uploadProgress}%)
+                </p>
+                <div className="w-64 max-w-full mx-auto h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#207281] to-[#cca04c] transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            ) : heroImages.length >= 5 ? (
+              <div className="p-6 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-center space-y-1">
+                <p className="text-sm font-bold">
+                  {isAr
+                    ? "تم الوصول إلى الحد الأقصى (5 صور بنجاح)."
+                    : "Maximum limit reached (5 hero banners configured)."}
+                </p>
+                <p className="text-xs text-amber-700/80 dark:text-amber-400">
+                  {isAr
+                    ? "لحذف أو استبدال أي صورة، اضغط على زر الحذف أسفل الصورة المراد استبدالها."
+                    : "To replace a banner, delete an existing image below first."}
+                </p>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => heroFileInputRef.current?.click()}
+                className="w-full p-8 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-[#207281] hover:bg-[#207281]/5 transition-all text-center space-y-2 cursor-pointer group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:bg-[#207281]/10 group-hover:text-[#207281] flex items-center justify-center mx-auto transition-colors">
+                  <Plus className="w-6 h-6" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200 group-hover:text-[#207281]">
+                    {isAr
+                      ? "اضغط هنا لاختيار صورة الهيرو من جهازك"
+                      : "Click here to choose a hero banner image from your device"}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {isAr
+                      ? `يمكنك إضافة حتى ${5 - heroImages.length} صور إضافية (الحد الأقصى 5 صور)`
+                      : `You can add up to ${5 - heroImages.length} more images (max 5)`}
+                  </p>
+                </div>
+              </button>
+            )}
+          </div>
+
+          {/* 3. Uploaded Images Grid / Reorder & Delete */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-[#207281]" />
+                <span>
+                  {heroImages.length > 0
+                    ? isAr
+                      ? `الصور المرفوعة المعتمدة (${heroImages.length})`
+                      : `Configured Custom Banners (${heroImages.length})`
+                    : isAr
+                    ? "الصور الافتراضية النشطة حالياً"
+                    : "Current Default Active Posters"}
+                </span>
+              </h3>
+
+              {heroImages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetHeroImages}
+                  className="text-xs font-bold text-slate-500 hover:text-rose-600 flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{isAr ? "استعادة الصور الافتراضية للمكتب" : "Reset to Default Brand Posters"}</span>
+                </button>
+              )}
+            </div>
+
+            {heroImages.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {heroImages.map((imgUrl, idx) => (
+                  <div
+                    key={`${imgUrl}-${idx}`}
+                    className="group relative rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 space-y-3 shadow-xs hover:shadow-md transition-shadow"
+                  >
+                    {/* Image Preview Box */}
+                    <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-900">
+                      <Image
+                        src={imgUrl}
+                        alt={`Hero Slide ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover"
+                      />
+                      {/* Gradient overlay for preview */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
+
+                      {/* Slide Badge */}
+                      <div className="absolute top-2 start-2 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-white text-[11px] font-bold">
+                        {isAr
+                          ? idx === 0
+                            ? "الشريحة 1 (الرئيسية)"
+                            : `الشريحة ${idx + 1}`
+                          : idx === 0
+                          ? "Slide 1 (Main)"
+                          : `Slide ${idx + 1}`}
+                      </div>
+
+                      {/* Direct Preview Button */}
+                      <button
+                        type="button"
+                        onClick={() => setPreviewSlideIdx(idx)}
+                        className={`absolute bottom-2 end-2 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md transition-colors cursor-pointer ${
+                          previewSlideIdx === idx
+                            ? "bg-[#cca04c] text-black font-black"
+                            : "bg-white/75 text-slate-800 hover:bg-white"
+                        }`}
+                      >
+                        {isAr ? "معاينة بالأسفل" : "Preview"}
+                      </button>
+                    </div>
+
+                    {/* Card Actions (Reorder & Delete) */}
+                    <div className="flex items-center justify-between pt-1">
+                      {/* Reorder Buttons */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => handleMoveHeroImage(idx, idx - 1)}
+                          title={isAr ? "تحريك للأمام (تقديم الشريحة)" : "Move forward"}
+                          className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-[#207281] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          {direction === "rtl" ? (
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          ) : (
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === heroImages.length - 1}
+                          onClick={() => handleMoveHeroImage(idx, idx + 1)}
+                          title={isAr ? "تحريك للخلف (تأخير الشريحة)" : "Move backward"}
+                          className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-[#207281] hover:text-white disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          {direction === "rtl" ? (
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                          ) : (
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Delete Button */}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteHeroImage(idx)}
+                        className="px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{isAr ? "حذف" : "Delete"}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {HERO_POSTERS.map((poster, idx) => (
+                    <div
+                      key={poster.id}
+                      className="relative aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900"
+                    >
+                      <Image
+                        src={poster.image}
+                        alt={poster.titleAr}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
+                      <div className="absolute top-2 start-2 px-2.5 py-1 rounded-lg bg-[#207281]/80 backdrop-blur-md text-white text-[11px] font-bold">
+                        {isAr ? `صورة افتراضية ${idx + 1}` : `Default Poster ${idx + 1}`}
+                      </div>
+                      <div className="absolute bottom-2 start-2 end-2 text-white text-xs font-bold truncate">
+                        {isAr ? poster.titleAr : poster.titleEn}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-500 text-center">
+                  {isAr
+                    ? "هذه هي الصور الافتراضية للمكتب التي تظهر حالياً لزوار الموقع. بمجرد رفع أي صورة خاصة بك أعلاه، سيتم استبدالها فوراً."
+                    : "These default posters currently show to visitors. Once you upload your own images above, they will take over immediately."}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 4. Live Interactive Mini-Preview of Hero */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#cca04c]" />
+                <span>{isAr ? "معاينة حية لواجهة الهيرو في الموقع" : "Live Mockup Preview of Home Hero"}</span>
+              </h3>
+              <span className="text-xs text-slate-400">
+                {isAr ? "مطابقة للشكل النهائي للزوار" : "Identical to visitor view"}
+              </span>
+            </div>
+
+            {/* Mockup Box */}
+            <div className="relative w-full aspect-[21/9] min-h-[240px] rounded-2xl overflow-hidden bg-[#061f2b] text-white flex flex-col items-center justify-center p-6 border border-slate-700 shadow-2xl">
+              {/* Background Slide Image */}
+              <div className="absolute inset-0 pointer-events-none">
+                <Image
+                  src={
+                    heroImages.length > 0
+                      ? heroImages[previewSlideIdx] || heroImages[0]
+                      : HERO_POSTERS[previewSlideIdx]?.image || HERO_POSTERS[0].image
+                  }
+                  alt="Live Hero Preview"
+                  fill
+                  sizes="100vw"
+                  className="object-cover object-center transition-all duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#061f2b]/80 via-[#061f2b]/45 to-[#061f2b]/95" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(32,114,129,0.25)_0%,transparent_55%)]" />
+              </div>
+
+              {/* Overlay Content */}
+              <div className="relative z-10 text-center space-y-4 max-w-xl mx-auto">
+                <h4 className="text-xl sm:text-3xl font-black text-white drop-shadow-lg tracking-tight">
+                  {isAr ? (
+                    <>
+                      شركة <span className="text-[#cca04c]">كفاءة</span> للاستقدام
+                    </>
+                  ) : (
+                    <>
+                      Kafaa <span className="text-[#cca04c]">Recruitment</span> Company
+                    </>
+                  )}
+                </h4>
+
+                {/* 3 Buttons Mini */}
+                <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+                  <div className="px-3.5 py-1.5 rounded-xl bg-white text-[#0b3140] text-[11px] sm:text-xs font-black shadow-md">
+                    {isAr ? "طلب استقدام (تصفح السير)" : "Browse CVs"}
+                  </div>
+                  <div className="px-3.5 py-1.5 rounded-xl bg-[#cb9f4c] text-black text-[11px] sm:text-xs font-bold shadow-md">
+                    {isAr ? "تتبع الطلب (تأشيرة / مساند)" : "Track Order"}
+                  </div>
+                  <div className="px-3.5 py-1.5 rounded-xl bg-[#061f2b]/80 border border-white/25 text-white text-[11px] sm:text-xs font-bold backdrop-blur-md">
+                    {isAr ? "استشارة فورية" : "Instant Consultation"}
+                  </div>
+                </div>
+
+                {/* Slider Dots in Preview */}
+                {((heroImages.length > 1) || (heroImages.length === 0 && HERO_POSTERS.length > 1)) && (
+                  <div className="pt-2 flex items-center justify-center gap-1.5">
+                    {(heroImages.length > 0 ? heroImages : HERO_POSTERS).map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setPreviewSlideIdx(idx)}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          previewSlideIdx === idx
+                            ? "w-6 bg-[#cca04c]"
+                            : "w-2 bg-white/40 hover:bg-white/70"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* 5. Direct Save Bar */}
+          <div className="bg-gradient-to-r from-[#0a2c3d] via-[#1b626f] to-[#207281] p-6 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-lg">
+            <div>
+              <h4 className="text-base font-black">
+                {isAr ? "تأكيد وحفظ إعدادات الهيرو" : "Confirm & Apply Hero Banners"}
+              </h4>
+              <p className="text-xs text-white/80 mt-0.5">
+                {isAr
+                  ? "سيتم تطبيق التغييرات فوراً على الصفحة الرئيسية لجميع الزوار فور الحفظ."
+                  : "Changes will reflect immediately on the homepage for all visitors upon saving."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isPending}
+              className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-sm shadow-md hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{isAr ? "جاري الحفظ والتطبيق..." : "Saving..."}</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 text-[#207281]" />
+                  <span>{isAr ? "حفظ وتطبيق على الموقع" : "Save & Apply Now"}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive 16:9 Hero Banner Cropper Modal */}
+      <HeroImageCropperModal
+        isOpen={Boolean(selectedCropFile)}
+        file={selectedCropFile}
+        onClose={() => setSelectedCropFile(null)}
+        onCropComplete={handleCropComplete}
+        targetWidth={1920}
+        targetHeight={1080}
+      />
     </div>
   );
 }

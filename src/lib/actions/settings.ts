@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import { systemSettings, SystemSettingsSelect, SystemSettingsInsert, bookingRequests } from "@/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import { getCurrentSession } from "@/lib/auth/session";
 import { revalidatePath } from "next/cache";
 
@@ -17,6 +17,17 @@ export async function getSystemSettingsAction(): Promise<{
   error?: string;
 }> {
   try {
+    try {
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS hero_banner_images jsonb DEFAULT '[]'::jsonb;`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_theme varchar(50) DEFAULT 'teal';`
+      );
+    } catch {
+      // Columns might already exist or handled
+    }
+
     const [existing] = await db
       .select()
       .from(systemSettings)
@@ -24,7 +35,16 @@ export async function getSystemSettingsAction(): Promise<{
       .limit(1);
 
     if (existing) {
-      return { success: true, settings: existing };
+      return {
+        success: true,
+        settings: {
+          ...existing,
+          brandTheme: existing.brandTheme || "teal",
+          heroBannerImages: Array.isArray(existing.heroBannerImages)
+            ? existing.heroBannerImages
+            : [],
+        },
+      };
     }
 
     // إذا لم تكن موجودة، نقوم بإنشاء السجل الافتراضي
@@ -33,7 +53,16 @@ export async function getSystemSettingsAction(): Promise<{
       .values({ id: "default" })
       .returning();
 
-    return { success: true, settings: created };
+    return {
+      success: true,
+      settings: {
+        ...created,
+        brandTheme: created.brandTheme || "teal",
+        heroBannerImages: Array.isArray(created.heroBannerImages)
+          ? created.heroBannerImages
+          : [],
+      },
+    };
   } catch (error: any) {
     console.error("Failed to get system settings:", error);
     // إرجاع قيم افتراضية آمنة في حال أي تعذر مؤقت
@@ -61,6 +90,8 @@ export async function getSystemSettingsAction(): Promise<{
       notifyOnNewBooking: true,
       notifyOnMusanedUpdate: true,
       soundAlertsEnabled: true,
+      heroBannerImages: [],
+      brandTheme: "teal",
       updatedAt: new Date(),
     };
     return { success: true, settings: fallbackSettings };

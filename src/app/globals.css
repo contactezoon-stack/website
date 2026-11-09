@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Tailwind CSS v4 Class-based Dark Mode Variant */
+@variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Brand Tokens: Primary Petroleum Teal #288596 */
@@ -155,6 +156,95 @@
   --sidebar-ring: #389da8;
 }
 
+/* ======================================================== */
+/* BRAND IDENTITY COLOR THEMES (Light & Dark Variants)      */
+/* ======================================================== */
+
+/* 1. Theme: Teal (كفاءة البترولي - Default) */
+[data-brand-theme="teal"] {
+  --primary: #207281;
+  --primary-dark: #165662;
+  --primary-light: #f0f8f9;
+  --primary-tint: #f8fafb;
+  --navy: #0a2c3d;
+  --navy-dark: #071e2a;
+}
+.dark[data-brand-theme="teal"],
+[data-brand-theme="teal"].dark,
+.dark:not([data-brand-theme]) {
+  --background: #061f2b;
+  --surface: #0a2d3e;
+  --surface-alt: #0e374c;
+  --card: #0a2d3e;
+  --card-foreground: #f1fdff;
+  --primary: #38a5b7;
+  --primary-dark: #278595;
+  --border: #144358;
+}
+
+/* 2. Theme: Royal Navy (الملكي الكحلي الفاخر) */
+[data-brand-theme="navy"] {
+  --primary: #1e3a5f;
+  --primary-dark: #132742;
+  --primary-light: #f0f4f9;
+  --primary-tint: #f8fafd;
+  --navy: #091a2e;
+  --navy-dark: #05101d;
+}
+.dark[data-brand-theme="navy"],
+[data-brand-theme="navy"].dark {
+  --background: #081524;
+  --surface: #0e2238;
+  --surface-alt: #142e4c;
+  --card: #0e2238;
+  --card-foreground: #f1fdff;
+  --primary: #4b88d4;
+  --primary-dark: #296bb8;
+  --border: #1a3658;
+}
+
+/* 3. Theme: Saudi Emerald (الزمردي السعودي الفاخر) */
+[data-brand-theme="emerald"] {
+  --primary: #14532d;
+  --primary-dark: #0e3d21;
+  --primary-light: #f0fdf4;
+  --primary-tint: #f7fef9;
+  --navy: #052615;
+  --navy-dark: #02170c;
+}
+.dark[data-brand-theme="emerald"],
+[data-brand-theme="emerald"].dark {
+  --background: #051a0e;
+  --surface: #0b2918;
+  --surface-alt: #103923;
+  --card: #0b2918;
+  --card-foreground: #f0fdf4;
+  --primary: #34d399;
+  --primary-dark: #10b981;
+  --border: #124928;
+}
+
+/* 4. Theme: Imperial Burgundy (العنابي الإمبراطوري) */
+[data-brand-theme="burgundy"] {
+  --primary: #701a28;
+  --primary-dark: #4e121c;
+  --primary-light: #fdf2f4;
+  --primary-tint: #fef7f8;
+  --navy: #2e080f;
+  --navy-dark: #1c0509;
+}
+.dark[data-brand-theme="burgundy"],
+[data-brand-theme="burgundy"].dark {
+  --background: #1c080b;
+  --surface: #2b0d13;
+  --surface-alt: #3d131b;
+  --card: #2b0d13;
+  --card-foreground: #fff1f2;
+  --primary: #fb7185;
+  --primary-dark: #f43f5e;
+  --border: #4d1822;
+}
+
 @font-face {
   font-family: 'BigVesta';
   src: url('/fonts/BigVesta-Arabic-Regular.ttf') format('truetype');
@@ -166,6 +256,15 @@
 /* Base styles and fonts */
 * {
   border-color: var(--border);
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 html:not([lang="en"]),
