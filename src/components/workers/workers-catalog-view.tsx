@@ -15,6 +15,7 @@ import {
   PROFESSIONS_LIST,
 } from "@/data/workers-data";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
+import { canonicalizeNationality } from "@/lib/utils/nationality";
 import { useTranslation } from "@/i18n/context";
 import {
   Sparkles,
@@ -80,7 +81,8 @@ export function WorkersCatalogView({
 
   // Sync state reactively whenever URL search params change
   useEffect(() => {
-    const nat = searchParams.get("nationality") || searchParams.get("country");
+    const rawNat = searchParams.get("nationality") || searchParams.get("country");
+    const nat = rawNat ? canonicalizeNationality(rawNat) : undefined;
     const rawProf = searchParams.get("profession");
     const rel = searchParams.get("religion");
     const q = searchParams.get("q") || searchParams.get("search");
@@ -92,7 +94,7 @@ export function WorkersCatalogView({
     if (nat || prof || rel || q) {
       setFilters((prev) => ({
         ...prev,
-        nationality: nat || "all",
+        nationality: (nat && nat !== "all") ? nat : "all",
         profession: prof || "all",
         religion: rel || "all",
         searchQuery: q || "",
@@ -163,19 +165,12 @@ export function WorkersCatalogView({
       );
     }
 
-    // Nationality (supports all 6 approved countries)
+    // Nationality (supports all approved countries)
     if (filters.nationality !== "all") {
+      const targetCanonical = canonicalizeNationality(filters.nationality);
       result = result.filter((w) => {
-        const n = (w.nationality || "").toLowerCase();
-        const nAr = (w.nationalityAr || "");
-        const target = filters.nationality.toLowerCase();
-        if (target === "philippines" || target === "ph") return n.includes("phil") || n.includes("ph") || nAr.includes("فلبين");
-        if (target === "indonesia" || target === "id") return n.includes("indo") || n.includes("id") || nAr.includes("إندونيسيا") || nAr.includes("اندونيسيا");
-        if (target === "srilanka" || target === "sri_lanka" || target === "lk") return n.includes("sri") || n.includes("lk") || nAr.includes("سيرلانكا") || nAr.includes("سريلانكا");
-        if (target === "ethiopia" || target === "et") return n.includes("eth") || n.includes("et") || nAr.includes("إثيوبيا") || nAr.includes("اثيوبيا");
-        if (target === "kenya" || target === "ke") return n.includes("ken") || n.includes("ke") || nAr.includes("كينيا");
-        if (target === "uganda" || target === "ug") return n.includes("uga") || n.includes("ug") || nAr.includes("أوغندا") || nAr.includes("اوغندا");
-        return n === target;
+        const workerCanonical = canonicalizeNationality(w.nationality || w.nationalityAr || w.nationalityEn || "");
+        return workerCanonical === targetCanonical;
       });
     }
 

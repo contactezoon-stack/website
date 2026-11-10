@@ -21,11 +21,13 @@ import {
   ExternalLink,
   Play,
   FileText,
+  FileDown,
   Printer,
   ShieldCheck,
   Languages,
   CheckCircle2
 } from "lucide-react";
+import { OfficialCvSheet } from "@/components/workers/official-cv-sheet";
 import { useTranslation } from "@/context/translation-context";
 
 interface WorkerDrawerProps {
@@ -48,6 +50,7 @@ export function WorkerDrawer({
 
   const [activeMediaTab, setActiveMediaTab] = useState<"personal" | "standing" | "passport" | "video">("personal");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [showCvSheetModal, setShowCvSheetModal] = useState(false);
 
   if (!isOpen || !worker) return null;
 
@@ -472,11 +475,11 @@ export function WorkerDrawer({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handlePrintCv}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition border border-slate-200 cursor-pointer"
+                onClick={() => setShowCvSheetModal(true)}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0a2c3d] to-[#207281] hover:brightness-110 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-2xs cursor-pointer ring-1 ring-white/10"
               >
-                <Printer className="w-4 h-4 text-slate-500" />
-                {isAr ? "طباعة السيرة (PDF)" : "Print CV (PDF)"}
+                <FileDown className="w-4 h-4 text-[#ffe082]" />
+                <span>{isAr ? "تحميل / طباعة السيرة PDF (معتمدة)" : "Official CV (PDF)"}</span>
               </button>
 
               {worker.generatedCvPdfUrl && (
@@ -488,7 +491,7 @@ export function WorkerDrawer({
                   title={isAr ? "فتح ملف سيرة مساند الرسمي المرفوع سحابياً" : "Open official Musaned CV file"}
                 >
                   <FileText className="w-4 h-4 text-emerald-600" />
-                  <span>{isAr ? "سيرة مساند الرسمية" : "Musaned CV"}</span>
+                  <span>{isAr ? "سيرة مساند الأصلية" : "Musaned CV"}</span>
                 </a>
               )}
             </div>
@@ -518,6 +521,19 @@ export function WorkerDrawer({
 
         </div>
       </div>
+
+      {/* Official Certified CV PDF Modal */}
+      {showCvSheetModal && (
+        <div className="fixed inset-0 z-60 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn">
+          <div className="relative w-full max-w-4xl my-auto">
+            <OfficialCvSheet
+              worker={worker}
+              isModal={true}
+              onClose={() => setShowCvSheetModal(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

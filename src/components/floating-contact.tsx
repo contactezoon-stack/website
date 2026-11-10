@@ -3,6 +3,7 @@
 import React from "react";
 import { Phone, MessageCircle } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
+import { trackContactWhatsApp } from "@/lib/tracking/pixel-events";
 
 export function FloatingContact() {
   const { locale, direction } = useTranslation();
@@ -18,6 +19,7 @@ export function FloatingContact() {
         href="https://api.whatsapp.com/send?phone=966532986666"
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackContactWhatsApp("floating_contact")}
         aria-label={locale === "en" ? "Instant WhatsApp Chat" : "تواصل فوري عبر الواتساب"}
         className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all duration-200 group relative"
         title={locale === "en" ? "Instant WhatsApp Chat" : "محادثة واتساب فورية"}

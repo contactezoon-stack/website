@@ -23,6 +23,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { canonicalizeNationality } from "@/lib/utils/nationality";
 import type { PublicPricingPackage } from "@/types/country";
 
 interface PackagesViewProps {
@@ -286,7 +287,7 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
                     </td>
                     <td className="py-4 px-5 text-center">
                       <Link
-                        href={`/workers?nationality=${encodeURIComponent(pkg.nationalityAr || pkg.nationalityId || pkg.countryAr)}`}
+                        href={`/workers?nationality=${encodeURIComponent(canonicalizeNationality(pkg.code || pkg.id || pkg.nationalityAr || pkg.countryAr))}`}
                         className="inline-flex items-center gap-1 py-1.5 px-3 rounded-xl bg-[#207281] hover:bg-[#185864] text-white text-[11px] font-bold transition-all shadow-2xs"
                       >
                         <span>{locale === "en" ? "View CVs" : "عرض السير"}</span>

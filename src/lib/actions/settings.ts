@@ -24,6 +24,24 @@ export async function getSystemSettingsAction(): Promise<{
       await db.execute(
         sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_theme varchar(50) DEFAULT 'teal';`
       );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS is_tracking_enabled boolean DEFAULT true;`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS snapchat_pixel_id varchar(100);`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS tiktok_pixel_id varchar(100);`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS meta_pixel_id varchar(100);`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS google_tag_id varchar(100);`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS twitter_pixel_id varchar(100);`
+      );
     } catch {
       // Columns might already exist or handled
     }
@@ -92,6 +110,12 @@ export async function getSystemSettingsAction(): Promise<{
       soundAlertsEnabled: true,
       heroBannerImages: [],
       brandTheme: "teal",
+      isTrackingEnabled: true,
+      snapchatPixelId: null,
+      tiktokPixelId: null,
+      metaPixelId: null,
+      googleTagId: null,
+      twitterPixelId: null,
       updatedAt: new Date(),
     };
     return { success: true, settings: fallbackSettings };

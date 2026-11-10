@@ -52,6 +52,8 @@ export const metadata: Metadata = {
 import { cookies } from "next/headers";
 import { defaultLocale, type Locale, localeDirections } from "@/i18n/config";
 import { ThemeProvider, ColorMode, BrandTheme } from "@/lib/theme/theme-context";
+import { getSystemSettingsAction } from "@/lib/actions/settings";
+import { PixelTracker } from "@/components/tracking/pixel-tracker";
 
 export default async function RootLayout({
   children,
@@ -74,6 +76,10 @@ export default async function RootLayout({
     rawBrandTheme && ["teal", "navy", "emerald", "burgundy"].includes(rawBrandTheme)
       ? rawBrandTheme
       : "teal";
+
+  // Fetch tracking pixels configuration
+  const settingsRes = await getSystemSettingsAction().catch(() => null);
+  const settings = settingsRes?.settings;
 
   return (
     <html
@@ -108,6 +114,14 @@ export default async function RootLayout({
           <Suspense fallback={null}>
             <RouteTopLoader />
           </Suspense>
+          <PixelTracker
+            snapchatPixelId={settings?.snapchatPixelId}
+            tiktokPixelId={settings?.tiktokPixelId}
+            metaPixelId={settings?.metaPixelId}
+            googleTagId={settings?.googleTagId}
+            twitterPixelId={settings?.twitterPixelId}
+            isTrackingEnabled={settings?.isTrackingEnabled ?? true}
+          />
           <I18nProvider initialLocale={initialLocale}>
             {children}
             <SweetAlertContainer />

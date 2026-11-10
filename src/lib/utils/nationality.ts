@@ -5,6 +5,7 @@
 
 export interface NationalityMeta {
   code: "ph" | "id" | "lk" | "et" | "ke" | "ug" | "sd" | "other";
+  canonicalId: "philippines" | "indonesia" | "srilanka" | "ethiopia" | "kenya" | "uganda" | "sudan" | "other";
   nameAr: string;
   nameEn: string;
   flag: string; // emoji
@@ -16,9 +17,10 @@ const NATIONALITY_MAP: Array<{
   meta: NationalityMeta;
 }> = [
   {
-    matchers: ["phil", "فلبين"],
+    matchers: ["phil", "ph", "فلبين", "فلبينية", "الفلبين", "الفلبينية", "filipino"],
     meta: {
       code: "ph",
+      canonicalId: "philippines",
       nameAr: "الفلبين",
       nameEn: "Philippines",
       flag: "🇵🇭",
@@ -26,9 +28,10 @@ const NATIONALITY_MAP: Array<{
     },
   },
   {
-    matchers: ["indo", "إندونيسيا", "اندونيسيا"],
+    matchers: ["indo", "id", "إندونيس", "اندونيس", "إندونيسيا", "اندونيسيا", "إندونيسية", "اندونيسية", "indonesian"],
     meta: {
       code: "id",
+      canonicalId: "indonesia",
       nameAr: "إندونيسيا",
       nameEn: "Indonesia",
       flag: "🇮🇩",
@@ -36,9 +39,10 @@ const NATIONALITY_MAP: Array<{
     },
   },
   {
-    matchers: ["sri", "lanka", "سيرلانكا", "سريلانكا"],
+    matchers: ["sri", "lanka", "lk", "سيرلانك", "سريلانك", "سيرلانكا", "سريلانكا", "سيرلانكية", "سريلانكية"],
     meta: {
       code: "lk",
+      canonicalId: "srilanka",
       nameAr: "سيرلانكا",
       nameEn: "Sri Lanka",
       flag: "🇱🇰",
@@ -46,9 +50,10 @@ const NATIONALITY_MAP: Array<{
     },
   },
   {
-    matchers: ["ethiop", "إثيوبيا", "اثيوبيا"],
+    matchers: ["ethiop", "et", "إثيوبي", "اثيوبي", "إثيوبيا", "اثيوبيا", "إثيوبية", "اثيوبية", "ethiopian"],
     meta: {
       code: "et",
+      canonicalId: "ethiopia",
       nameAr: "إثيوبيا",
       nameEn: "Ethiopia",
       flag: "🇪🇹",
@@ -56,9 +61,10 @@ const NATIONALITY_MAP: Array<{
     },
   },
   {
-    matchers: ["keny", "كينيا"],
+    matchers: ["keny", "ke", "كيني", "كينيا", "كينية", "الكينية", "kenyan"],
     meta: {
       code: "ke",
+      canonicalId: "kenya",
       nameAr: "كينيا",
       nameEn: "Kenya",
       flag: "🇰🇪",
@@ -66,9 +72,10 @@ const NATIONALITY_MAP: Array<{
     },
   },
   {
-    matchers: ["ugan", "أوغندا", "اوغندا"],
+    matchers: ["ugan", "ug", "أوغند", "اوغند", "أوغندا", "اوغندا", "أوغندية", "اوغندية", "الأوغندية", "ugandan"],
     meta: {
       code: "ug",
+      canonicalId: "uganda",
       nameAr: "أوغندا",
       nameEn: "Uganda",
       flag: "🇺🇬",
@@ -76,9 +83,10 @@ const NATIONALITY_MAP: Array<{
     },
   },
   {
-    matchers: ["suda", "سودان", "السودان"],
+    matchers: ["suda", "sd", "سودان", "السودان", "سودانية", "السودانية", "sudanese"],
     meta: {
       code: "sd",
+      canonicalId: "sudan",
       nameAr: "السودان",
       nameEn: "Sudan",
       flag: "🇸🇩",
@@ -89,6 +97,7 @@ const NATIONALITY_MAP: Array<{
 
 const FALLBACK: NationalityMeta = {
   code: "other",
+  canonicalId: "other",
   nameAr: "أخرى",
   nameEn: "Other",
   flag: "🌍",
@@ -100,15 +109,19 @@ const FALLBACK: NationalityMeta = {
  * Handles both Arabic and English input, plus country code abbreviations.
  *
  * @example
- * resolveNationality("الفلبين") → { code: "ph", nameAr: "الفلبين", ... }
- * resolveNationality("philippines") → { code: "ph", nameAr: "الفلبين", ... }
+ * resolveNationality("الفلبين") → { code: "ph", canonicalId: "philippines", nameAr: "الفلبين", ... }
+ * resolveNationality("philippines") → { code: "ph", canonicalId: "philippines", nameAr: "الفلبين", ... }
  */
 export function resolveNationality(raw: string): NationalityMeta {
   const n = (raw || "").toLowerCase().trim();
   if (!n) return FALLBACK;
 
   for (const { matchers, meta } of NATIONALITY_MAP) {
-    if (matchers.some((m) => n.includes(m.toLowerCase()))) {
+    if (
+      meta.code === n ||
+      meta.canonicalId === n ||
+      matchers.some((m) => n.includes(m.toLowerCase()) || m.toLowerCase().includes(n))
+    ) {
       return meta;
     }
   }
@@ -117,7 +130,22 @@ export function resolveNationality(raw: string): NationalityMeta {
 }
 
 /**
- * Resolve by catalog filter code (e.g. "ph", "philippines", "id", "indonesia")
+ * Return the canonical catalog nationality ID (e.g. "philippines", "indonesia", "all")
+ * Used by URL query parameters, catalog filters, and page links.
+ */
+export function canonicalizeNationality(raw?: string | null): string {
+  if (!raw) return "all";
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.toLowerCase() === "all") return "all";
+  const meta = resolveNationality(trimmed);
+  if (meta.code !== "other" && meta.canonicalId) {
+    return meta.canonicalId;
+  }
+  return trimmed.toLowerCase();
+}
+
+/**
+ * Resolve by catalog filter code (e.g. "ph", "philippines", "id", "indonesia", "فلبينية", "الفلبين")
  * Used in catalog filter matching logic.
  */
 export function resolveNationalityByCode(
@@ -127,7 +155,11 @@ export function resolveNationalityByCode(
   if (!c || c === "all") return null;
 
   for (const { matchers, meta } of NATIONALITY_MAP) {
-    if (meta.code === c || matchers.some((m) => m.toLowerCase() === c)) {
+    if (
+      meta.code === c ||
+      meta.canonicalId === c ||
+      matchers.some((m) => m.toLowerCase() === c || c.includes(m.toLowerCase()))
+    ) {
       return meta;
     }
   }

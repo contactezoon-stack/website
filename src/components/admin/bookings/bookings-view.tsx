@@ -221,21 +221,34 @@ export function BookingsView({
   // Delete Lead
   const handleDeleteLead = () => {
     if (!leadToDelete) return;
+    const deletedId = leadToDelete.id;
+    const deletedStatus = leadToDelete.status;
     startTransition(async () => {
-      const res = await deleteBookingAction(leadToDelete.id);
+      // Optimistic instant UI update
+      setLeads((prev) => prev.filter((l) => l.id !== deletedId));
+      setStats((prev) => ({
+        ...prev,
+        total: Math.max(0, prev.total - 1),
+        unassignedNew: deletedStatus === "unassigned_new" ? Math.max(0, prev.unassignedNew - 1) : prev.unassignedNew,
+        myLeads: (deletedStatus === "claimed" || deletedStatus === "contacted") ? Math.max(0, prev.myLeads - 1) : prev.myLeads,
+        cancelled: deletedStatus === "cancelled" ? Math.max(0, prev.cancelled - 1) : prev.cancelled,
+      }));
+      setLeadToDelete(null);
+      setSelectedLead(null);
+
+      const res = await deleteBookingAction(deletedId);
       if (res.success) {
         setActionFeedback({
           type: "success",
           text: res.message || "تم حذف الطلب بنجاح وإعادة السيرة للعرض العام.",
         });
-        setLeadToDelete(null);
-        setSelectedLead(null);
         refreshData();
       } else {
         setActionFeedback({
           type: "error",
           text: res.error || "فشل حذف الطلب",
         });
+        refreshData();
       }
       setTimeout(() => setActionFeedback(null), 5000);
     });
@@ -614,6 +627,14 @@ export function BookingsView({
                         <Copy className="w-3 h-3 text-slate-300 group-hover/code:text-slate-600" />
                       )}
                     </button>
+
+                    {/* Campaign Lead Badge if applicable */}
+                    {(lead.trackingCode.startsWith("KFR-CAM") || lead.notes?.includes("الحملة الإعلانية")) && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-black">
+                        <span>🎯</span>
+                        <span>{isAr ? "عميل إعلانات (صفحة العروض)" : "Ad Campaign Lead"}</span>
+                      </span>
+                    )}
 
                     {/* Status Badge */}
                     {lead.status === "unassigned_new" && (

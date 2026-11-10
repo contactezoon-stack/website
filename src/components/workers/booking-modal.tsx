@@ -35,6 +35,7 @@ import { submitPublicBookingAction } from "@/lib/actions/bookings";
 import { publicBookingSchema } from "@/lib/validations/booking";
 import { getDynamicAirportOptionsAction } from "@/lib/actions/airports";
 import type { AirportDropdownOption } from "@/types/airport";
+import { trackLeadConversion, trackContactWhatsApp } from "@/lib/tracking/pixel-events";
 
 // Comprehensive Saudi regions & major cities
 const SAUDI_CITIES_REGIONS = [
@@ -892,6 +893,15 @@ export function BookingModal({
         setTrackingCode(code);
         setIsSubmitted(true);
         if (onSuccess) onSuccess(code);
+
+        // Track lead conversion across active pixels
+        trackLeadConversion({
+          name: validationResult.data.clientName,
+          phone: validationResult.data.clientPhone,
+          nationality: worker.nationalityAr || worker.nationalityEn,
+          profession: worker.professionAr || worker.professionEn,
+          source: "cv_booking_modal",
+        });
       } else {
         setError(
           res.error ||

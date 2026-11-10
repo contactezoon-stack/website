@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   XCircle,
   FileText,
+  FileDown,
+  Download,
 } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 
@@ -231,14 +233,16 @@ export function OfficialCvSheet({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Print Button */}
+            {/* Print / Download PDF Button */}
             <button
               type="button"
+              id="official-cv-print-btn"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0a2c3d] hover:bg-[#124258] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0a2c3d] via-[#103d52] to-[#207281] hover:brightness-110 text-white text-xs font-bold transition-all shadow-xs cursor-pointer ring-1 ring-white/20 hover:scale-[1.02]"
+              title={locale === "en" ? "Print or Save as Official PDF" : "طباعة أو حفظ كملف PDF رسمي معتمد"}
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>{locale === "en" ? "Print / PDF" : "طباعة / PDF"}</span>
+              <FileDown className="w-4 h-4 text-[#ffe082]" />
+              <span>{locale === "en" ? "Download / Print PDF" : "تحميل / طباعة السيرة PDF"}</span>
             </button>
 
             {/* Official Musaned PDF Button */}

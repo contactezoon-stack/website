@@ -33,11 +33,13 @@ import {
   Palette,
   Moon,
   Sun,
+  Target,
 } from "lucide-react";
 import { uploadMediaDirect } from "@/lib/media-upload";
 import { HERO_POSTERS } from "@/components/home-hero-pro-slider";
 import { HeroImageCropperModal } from "./hero-image-cropper-modal";
 import { BrandThemeSelector } from "./brand-theme-selector";
+import { TrackingPixelsCard } from "./tracking-pixels-card";
 import { BrandTheme, useTheme } from "@/lib/theme/theme-context";
 import { SystemSettingsData, updateSystemSettingsAction } from "@/lib/actions/settings";
 import { SessionUser } from "@/lib/auth/roles";
@@ -63,7 +65,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
   const isAr = locale === "ar";
 
   const [settings, setSettings] = useState<SystemSettingsData>(initialSettings);
-  const [activeTab, setActiveTab] = useState<"cooldown" | "social" | "office" | "notifications" | "hero" | "themes">("cooldown");
+  const [activeTab, setActiveTab] = useState<"cooldown" | "social" | "office" | "notifications" | "hero" | "themes" | "pixels">("cooldown");
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const { mode: themeMode, setMode: setThemeMode, effectiveMode } = useTheme();
@@ -376,6 +378,22 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           <span>{isAr ? "ثيمات وهوية الألوان" : "Themes & Brand Colors"}</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono uppercase">
             {settings.brandTheme || "teal"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("pixels")}
+          className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
+            activeTab === "pixels"
+              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#cca04c]/40"
+              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800"
+          }`}
+        >
+          <Target className="w-4 h-4 text-[#ffe082]" />
+          <span>{isAr ? "البكسلات والتتبع الإعلاني" : "Tracking Pixels & Ads"}</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono">
+            {settings.isTrackingEnabled !== false ? (isAr ? "مفعل" : "Active") : (isAr ? "معطل" : "Off")}
           </span>
         </button>
       </div>
@@ -1713,6 +1731,19 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
             </button>
           </div>
         </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* TAB 7: البكسلات والتتبع الإعلاني (Marketing & Tracking Pixels) */}
+      {/* ========================================================= */}
+      {activeTab === "pixels" && (
+        <TrackingPixelsCard
+          settings={settings}
+          handleChange={handleChange}
+          handleSave={handleSave}
+          isPending={isPending}
+          isAr={isAr}
+        />
       )}
 
       {/* Interactive 16:9 Hero Banner Cropper Modal */}

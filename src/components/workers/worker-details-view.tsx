@@ -36,6 +36,7 @@ import {
   AlertCircle,
   Lock,
   FileText,
+  FileDown,
   LayoutGrid,
   Loader2,
 } from "lucide-react";
@@ -70,8 +71,23 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handlePrint = () => {
-    window.print();
+  const handleDownloadCvPdf = () => {
+    if (viewMode === "official_cv") {
+      const btn = document.getElementById("official-cv-print-btn");
+      if (btn) {
+        btn.click();
+        return;
+      }
+    }
+    setViewMode("official_cv");
+    setTimeout(() => {
+      const btn = document.getElementById("official-cv-print-btn");
+      if (btn) {
+        btn.click();
+      } else {
+        window.print();
+      }
+    }, 200);
   };
 
   const whatsappMessage =
@@ -190,12 +206,12 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
 
               <button
                 type="button"
-                onClick={handlePrint}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#207281] hover:border-[#207281] text-xs font-bold transition-all shadow-2xs cursor-pointer"
-                title={locale === "en" ? "Print CV" : "طباعة السيرة"}
+                onClick={handleDownloadCvPdf}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0a2c3d] to-[#207281] hover:brightness-110 text-white text-xs font-bold transition-all shadow-2xs cursor-pointer ring-1 ring-[#207281]/30 hover:scale-[1.02]"
+                title={locale === "en" ? "Download Official Certified CV PDF" : "تحميل السيرة الذاتية الرسمية المعتمدة PDF"}
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>{locale === "en" ? "Print" : "طباعة"}</span>
+                <FileDown className="w-3.5 h-3.5 text-[#ffe082]" />
+                <span>{locale === "en" ? "Official CV PDF" : "تحميل السيرة PDF (معتمدة)"}</span>
               </button>
 
               <Link
@@ -488,6 +504,20 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                         : "محادثة فورية للاستفسار وحجز السيرة"}
                     </span>
                   </a>
+
+                  {/* Official Certified CV PDF Download Button */}
+                  <button
+                    type="button"
+                    onClick={handleDownloadCvPdf}
+                    className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-50 text-[#0a2c3d] hover:text-[#207281] text-xs font-bold transition-all border border-[#207281]/30 hover:border-[#207281] flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+                  >
+                    <FileDown className="w-4 h-4 text-[#207281]" />
+                    <span>
+                      {locale === "en"
+                        ? "Download Official Certified CV (PDF)"
+                        : "تحميل / طباعة السيرة الذاتية PDF المعتمدة"}
+                    </span>
+                  </button>
 
                   <a
                     href="tel:0163637171"

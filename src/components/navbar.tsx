@@ -18,6 +18,7 @@ import {
 import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
 import { useTheme } from "@/lib/theme/theme-context";
 import { BrandLogo } from "@/components/brand-logo";
+import { trackContactWhatsApp } from "@/lib/tracking/pixel-events";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -90,6 +91,7 @@ export function Navbar() {
               href="https://api.whatsapp.com/send?phone=966532986666"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackContactWhatsApp("navbar_desktop")}
               title="محادثة مباشرة مع خدمة العملاء"
               className="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-300 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 dark:text-emerald-300 backdrop-blur-md shadow-xs hover:scale-105 active:scale-95 group"
             >
@@ -165,6 +167,7 @@ export function Navbar() {
               href="https://api.whatsapp.com/send?phone=966532986666"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackContactWhatsApp("navbar_mobile")}
               title="محادثة مباشرة مع خدمة العملاء"
               className="lg:hidden inline-flex items-center justify-center w-8.5 h-8.5 rounded-xl text-xs font-bold transition-all duration-300 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 dark:text-emerald-300 backdrop-blur-md active:scale-95"
             >
@@ -335,7 +338,10 @@ export function Navbar() {
               href="https://api.whatsapp.com/send?phone=966532986666"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                trackContactWhatsApp("navbar_drawer");
+                setMobileMenuOpen(false);
+              }}
               className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 rounded-xl font-bold text-xs transition-all active:scale-95"
             >
               <MessageCircle className="w-4 h-4 fill-current" />

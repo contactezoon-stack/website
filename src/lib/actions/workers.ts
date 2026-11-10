@@ -6,7 +6,7 @@ import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { WorkerCV } from "@/types/worker";
 import { getCurrentSession } from "@/lib/auth/session";
-import { resolveNationality } from "@/lib/utils/nationality";
+import { resolveNationality, canonicalizeNationality } from "@/lib/utils/nationality";
 
 // ==========================================
 // Default Seed Agencies for the 6 Approved Countries
@@ -260,37 +260,65 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
 
     // Nationality filter for all 6 approved countries
     if (filters?.nationality && filters.nationality !== "all") {
-      const target = filters.nationality.toLowerCase().trim();
-      if (target === "philippines" || target === "ph") {
-        conditions.push(or(ilike(workerCvs.nationality, "%phil%"), ilike(workerCvs.nationality, "%فلبين%")));
-      } else if (target === "indonesia" || target === "id") {
+      const canonical = canonicalizeNationality(filters.nationality);
+      if (canonical === "philippines") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%phil%"),
+            ilike(workerCvs.nationality, "%فلبين%"),
+            eq(workerCvs.nationality, "ph")
+          )
+        );
+      } else if (canonical === "indonesia") {
         conditions.push(
           or(
             ilike(workerCvs.nationality, "%indo%"),
-            ilike(workerCvs.nationality, "%إندونيسيا%"),
-            ilike(workerCvs.nationality, "%اندونيسيا%")
+            ilike(workerCvs.nationality, "%ندونيس%"),
+            eq(workerCvs.nationality, "id")
           )
         );
-      } else if (target === "srilanka" || target === "sri_lanka" || target === "lk") {
+      } else if (canonical === "srilanka") {
         conditions.push(
           or(
             ilike(workerCvs.nationality, "%sri%"),
-            ilike(workerCvs.nationality, "%سيرلانكا%"),
-            ilike(workerCvs.nationality, "%سريلانكا%")
+            ilike(workerCvs.nationality, "%lanka%"),
+            ilike(workerCvs.nationality, "%سيرلانك%"),
+            ilike(workerCvs.nationality, "%سريلانك%"),
+            eq(workerCvs.nationality, "lk")
           )
         );
-      } else if (target === "ethiopia" || target === "et") {
+      } else if (canonical === "ethiopia") {
         conditions.push(
           or(
             ilike(workerCvs.nationality, "%eth%"),
-            ilike(workerCvs.nationality, "%إثيوبيا%"),
-            ilike(workerCvs.nationality, "%اثيوبيا%")
+            ilike(workerCvs.nationality, "%ثيوبي%"),
+            eq(workerCvs.nationality, "et")
           )
         );
-      } else if (target === "kenya" || target === "ke") {
-        conditions.push(or(ilike(workerCvs.nationality, "%ken%"), ilike(workerCvs.nationality, "%كينيا%")));
-      } else if (target === "uganda" || target === "ug") {
-        conditions.push(or(ilike(workerCvs.nationality, "%uga%"), ilike(workerCvs.nationality, "%أوغندا%"), ilike(workerCvs.nationality, "%اوغندا%")));
+      } else if (canonical === "kenya") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%ken%"),
+            ilike(workerCvs.nationality, "%كيني%"),
+            eq(workerCvs.nationality, "ke")
+          )
+        );
+      } else if (canonical === "uganda") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%uga%"),
+            ilike(workerCvs.nationality, "%وغند%"),
+            eq(workerCvs.nationality, "ug")
+          )
+        );
+      } else if (canonical === "sudan") {
+        conditions.push(
+          or(
+            ilike(workerCvs.nationality, "%suda%"),
+            ilike(workerCvs.nationality, "%سودان%"),
+            eq(workerCvs.nationality, "sd")
+          )
+        );
       } else {
         conditions.push(ilike(workerCvs.nationality, `%${filters.nationality}%`));
       }

@@ -10,8 +10,9 @@ import {
   recruitmentContracts,
   orderTrackingEvents,
   systemSettings,
+  campaignLeads,
 } from "@/db/schema";
-import { eq, desc, and, or, sql, count } from "drizzle-orm";
+import { eq, ne, desc, and, or, sql, count, ilike, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
 import { ensureUserExistsInDb } from "./workers";
@@ -79,6 +80,92 @@ export interface BookingsStats {
 // ==========================================
 // 1. Get Bookings List (with Role-Based Privacy & Claim Rules)
 // ==========================================
+
+async function syncCampaignLeadsToBookings() {
+  try {
+    // Only get leads that are still marked as "new"
+    const campaignRows = await db
+      .select()
+      .from(campaignLeads)
+      .where(eq(campaignLeads.status, "new"))
+      .orderBy(desc(campaignLeads.createdAt));
+
+    if (!campaignRows || campaignRows.length === 0) return;
+
+    for (const lead of campaignRows) {
+      // Mark as processed immediately so it won't be processed again on refresh or after deletion
+      await db
+        .update(campaignLeads)
+        .set({ status: "synced", updatedAt: new Date() })
+        .where(eq(campaignLeads.id, lead.id));
+
+      // Check if client phone already has an active booking to prevent duplicates
+      const existing = await db
+        .select({ id: bookingRequests.id })
+        .from(bookingRequests)
+        .innerJoin(clients, eq(bookingRequests.clientId, clients.id))
+        .where(eq(clients.primaryPhone, lead.phone))
+        .limit(1);
+
+      if (existing.length > 0) {
+        continue;
+      }
+
+      let clientId: string;
+      const [existingClient] = await db
+        .select({ id: clients.id })
+        .from(clients)
+        .where(eq(clients.primaryPhone, lead.phone))
+        .limit(1);
+
+      if (existingClient) {
+        clientId = existingClient.id;
+      } else {
+        const randId = `9${Math.floor(100000000 + Math.random() * 900000000)}`;
+        const [newClient] = await db
+          .insert(clients)
+          .values({
+            fullName: lead.fullName,
+            nationalId: randId,
+            primaryPhone: lead.phone,
+          })
+          .returning({ id: clients.id });
+        clientId = newClient.id;
+      }
+
+      const targetNat = (lead.targetNationality || "").trim();
+      let [worker] = await db
+        .select({ id: workerCvs.id })
+        .from(workerCvs)
+        .where(
+          or(
+            ilike(workerCvs.nationality, `%${targetNat}%`),
+            ilike(workerCvs.fullNameAr, `%${targetNat}%`)
+          )
+        )
+        .limit(1);
+
+      if (!worker) {
+        const [anyWorker] = await db.select({ id: workerCvs.id }).from(workerCvs).limit(1);
+        worker = anyWorker;
+      }
+
+      if (worker && clientId) {
+        const randNum = Math.floor(1000 + Math.random() * 9000);
+        await db.insert(bookingRequests).values({
+          clientId,
+          workerCvId: worker.id,
+          trackingCode: `KFR-CAM-2026-${randNum}`,
+          status: "unassigned_new",
+          notes: `🎯 عميل من الحملة الإعلانية (صفحة العروض) • الجنسية المطلوبة: ${lead.targetNationality || "عام"} • المهنة: ${lead.profession || "عاملة منزلية"}${lead.city ? ` • المدينة: ${lead.city}` : ""}${lead.notes ? ` • ملاحظات: ${lead.notes}` : ""}`,
+        });
+      }
+    }
+  } catch (err) {
+    // If campaign_leads table doesn't exist yet, ignore
+  }
+}
+
 export async function getBookingsAction(filters?: {
   tab?: "unassigned" | "my_leads" | "all" | "converted" | "cancelled";
   searchQuery?: string;
@@ -98,6 +185,9 @@ export async function getBookingsAction(filters?: {
     const currentUserId = session.id;
     const currentUserRole = session.role;
     const currentUserName = session.name;
+
+    // Automatically sync any pending leads from marketing campaign into bookings inbox
+    await syncCampaignLeadsToBookings();
 
     // Fetch all bookings with joins
     const rows = await db
@@ -148,7 +238,7 @@ export async function getBookingsAction(filters?: {
         secondaryPhone: client.secondaryPhone,
         nationalId: client.nationalId,
         hijriBirthDate: client.hijriBirthDate,
-        city: "عنيزة",
+        city: booking.notes?.match(/المدينة:\s*([^\s•]+)/)?.[1] || "عنيزة",
       },
       worker: {
         id: worker.id,
@@ -592,8 +682,13 @@ export async function deleteBookingAction(bookingId: string): Promise<{
         .where(
           and(
             eq(bookingRequests.workerCvId, booking.workerCvId),
-            sql`${bookingRequests.id} != ${bookingId}`,
-            sql`${bookingRequests.status} IN ('unassigned_new', 'claimed', 'contacted', 'converted_to_contract')`
+            ne(bookingRequests.id, bookingId),
+            inArray(bookingRequests.status, [
+              "unassigned_new",
+              "claimed",
+              "contacted",
+              "converted_to_contract",
+            ])
           )
         );
 
@@ -608,6 +703,25 @@ export async function deleteBookingAction(bookingId: string): Promise<{
             )
           );
       }
+    }
+
+    // 2.5 Also mark any associated marketing campaign leads as deleted so they don't re-sync
+    try {
+      const [bookingClient] = await db
+        .select({ phone: clients.primaryPhone })
+        .from(clients)
+        .innerJoin(bookingRequests, eq(bookingRequests.clientId, clients.id))
+        .where(eq(bookingRequests.id, bookingId))
+        .limit(1);
+
+      if (bookingClient?.phone) {
+        await db
+          .update(campaignLeads)
+          .set({ status: "deleted", updatedAt: new Date() })
+          .where(eq(campaignLeads.phone, bookingClient.phone));
+      }
+    } catch (cleanErr) {
+      console.warn("Could not clean campaign lead status:", cleanErr);
     }
 
     // 3. Delete the booking row

@@ -9,8 +9,10 @@ import { useTranslation } from "@/i18n/context";
 
 import { CountryFlag } from "@/components/ui/country-flag";
 import type { PublicPricingPackage } from "@/types/country";
+import { trackViewCandidateOrPackage } from "@/lib/tracking/pixel-events";
+import { canonicalizeNationality } from "@/lib/utils/nationality";
 
-const FALLBACK_PACKAGES: PublicPricingPackage[] = [
+export const FALLBACK_PACKAGES: PublicPricingPackage[] = [
   {
     id: "ph",
     code: "PH",
@@ -355,7 +357,8 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
 
                 {/* Order Now & Browse CVs CTA Button */}
                 <Link
-                  href={`/workers?nationality=${encodeURIComponent(pkg.nationalityAr || pkg.countryAr)}`}
+                  href={`/workers?nationality=${encodeURIComponent(canonicalizeNationality(pkg.code || pkg.id || pkg.nationalityAr || pkg.countryAr))}`}
+                  onClick={() => trackViewCandidateOrPackage(`Package - ${pkg.countryAr}`)}
                   className="w-full py-3.5 px-4 rounded-xl bg-[#0a2c3d] dark:bg-slate-800 hover:bg-[#207281] dark:hover:bg-[#207281] text-white text-xs sm:text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-xs hover:shadow-md hover:scale-[1.01]"
                 >
                   <Users className="w-4 h-4 text-[#ffe082]" />

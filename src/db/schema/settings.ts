@@ -52,6 +52,14 @@ export const systemSettings = pgTable("system_settings", {
   // 6. ثيم وهوية ألوان الموقع (Brand Identity Theme)
   brandTheme: varchar("brand_theme", { length: 50 }).default("teal").notNull(), // "teal" | "navy" | "emerald" | "burgundy"
 
+  // 7. البكسلات الإعلانية والتتبع (Advertising & Tracking Pixels)
+  isTrackingEnabled: boolean("is_tracking_enabled").default(true).notNull(),
+  snapchatPixelId: varchar("snapchat_pixel_id", { length: 100 }),
+  tiktokPixelId: varchar("tiktok_pixel_id", { length: 100 }),
+  metaPixelId: varchar("meta_pixel_id", { length: 100 }),
+  googleTagId: varchar("google_tag_id", { length: 100 }),
+  twitterPixelId: varchar("twitter_pixel_id", { length: 100 }),
+
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

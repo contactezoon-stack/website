@@ -5,6 +5,7 @@ import Link from "next/link";
 import { WorkerCV } from "@/types/worker";
 import { WorkerStatusBadge } from "./worker-status-badge";
 import { WorkerDrawer } from "./worker-drawer";
+import { OfficialCvSheet } from "@/components/workers/official-cv-sheet";
 import {
   updateWorkerCvStatusAction,
   deleteWorkerCvAction,
@@ -35,6 +36,7 @@ import {
   Video,
   Image as ImageIcon,
   FileText,
+  FileDown,
   ShieldCheck,
   Check,
   Copy,
@@ -125,6 +127,7 @@ export function WorkersTableView({
   // Selected worker for side drawer
   const [selectedWorker, setSelectedWorker] = useState<WorkerCV | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [selectedWorkerForCv, setSelectedWorkerForCv] = useState<WorkerCV | null>(null);
 
   // Status feedback toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -947,6 +950,15 @@ export function WorkersTableView({
                       <div className="flex items-center justify-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => setSelectedWorkerForCv(worker)}
+                          className="p-2 rounded-xl bg-[#f0f8f9] hover:bg-[#207281] text-[#207281] hover:text-white transition shadow-2xs cursor-pointer border border-[#207281]/25"
+                          title={isAr ? "تحميل / طباعة السيرة الرسمية PDF (معتمدة)" : "Download / Print Official CV (PDF)"}
+                        >
+                          <FileDown className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => handleOpenDrawer(worker)}
                           className="p-2 rounded-xl bg-slate-100 hover:bg-[#207281] text-slate-600 hover:text-white transition shadow-2xs cursor-pointer"
                           title={isAr ? "معاينة السيرة والوسائط" : "View CV & Media"}
@@ -984,6 +996,19 @@ export function WorkersTableView({
         onStatusChange={handleStatusChange}
         userRole={userRole}
       />
+
+      {/* Official Certified CV PDF Modal */}
+      {selectedWorkerForCv && (
+        <div className="fixed inset-0 z-60 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn">
+          <div className="relative w-full max-w-4xl my-auto">
+            <OfficialCvSheet
+              worker={selectedWorkerForCv}
+              isModal={true}
+              onClose={() => setSelectedWorkerForCv(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

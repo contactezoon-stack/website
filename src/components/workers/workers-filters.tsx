@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { NATIONALITIES_LIST, PROFESSIONS_LIST, MOCK_WORKERS } from "@/data/workers-data";
+import { canonicalizeNationality } from "@/lib/utils/nationality";
 import { useTranslation } from "@/i18n/context";
 
 interface WorkersFiltersProps {
@@ -53,16 +54,10 @@ export function WorkersFilters({
   const getNationalityCount = (natId: string) => {
     const list = workers && workers.length > 0 ? workers : MOCK_WORKERS;
     if (natId === "all") return list.length;
+    const targetCanonical = canonicalizeNationality(natId);
     return list.filter((w) => {
-      const n = (w.nationality || "").toLowerCase();
-      const nAr = (w.nationalityAr || "");
-      if (natId === "philippines" || natId === "ph") return n.includes("phil") || n.includes("ph") || nAr.includes("فلبين");
-      if (natId === "indonesia" || natId === "id") return n.includes("indo") || n.includes("id") || nAr.includes("إندونيسيا") || nAr.includes("اندونيسيا");
-      if (natId === "srilanka" || natId === "sri_lanka" || natId === "lk") return n.includes("sri") || n.includes("lk") || nAr.includes("سيرلانكا") || nAr.includes("سريلانكا");
-      if (natId === "ethiopia" || natId === "et") return n.includes("eth") || n.includes("et") || nAr.includes("إثيوبيا") || nAr.includes("اثيوبيا");
-      if (natId === "kenya" || natId === "ke") return n.includes("ken") || n.includes("ke") || nAr.includes("كينيا");
-      if (natId === "uganda" || natId === "ug") return n.includes("uga") || n.includes("ug") || nAr.includes("أوغندا") || nAr.includes("اوغندا");
-      return n === natId.toLowerCase();
+      const workerCanonical = canonicalizeNationality(w.nationality || w.nationalityAr || w.nationalityEn || "");
+      return workerCanonical === targetCanonical;
     }).length;
   };
 
@@ -173,7 +168,7 @@ export function WorkersFilters({
           </label>
           <div className="space-y-1">
             {NATIONALITIES_LIST.map((nat) => {
-              const isSelected = filters.nationality === nat.id;
+              const isSelected = canonicalizeNationality(filters.nationality) === nat.id;
               const count = getNationalityCount(nat.id);
               return (
                 <button

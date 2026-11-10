@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { WorkersCatalogView } from "@/components/workers/workers-catalog-view";
 import { getWorkersAction } from "@/lib/actions/workers";
+import { canonicalizeNationality } from "@/lib/utils/nationality";
 
 export const metadata: Metadata = {
   title: "كتالوج السير الذاتية المتاحة | مكتب كفاءة للإستقدام",
@@ -31,7 +32,10 @@ interface PageProps {
 
 export default async function WorkersPage({ searchParams }: PageProps) {
   const resolvedParams = await searchParams;
-  const nationality = typeof resolvedParams.nationality === "string" ? resolvedParams.nationality : undefined;
+  const rawNat = typeof (resolvedParams.nationality || resolvedParams.country) === "string"
+    ? ((resolvedParams.nationality || resolvedParams.country) as string)
+    : undefined;
+  const nationality = rawNat ? canonicalizeNationality(rawNat) : undefined;
   const profession = typeof resolvedParams.profession === "string" ? resolvedParams.profession : undefined;
   const religion = typeof resolvedParams.religion === "string" ? resolvedParams.religion : undefined;
   const searchQuery = typeof (resolvedParams.q || resolvedParams.search) === "string"

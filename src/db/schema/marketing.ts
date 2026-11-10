@@ -51,3 +51,21 @@ export const googleReviewsCache = pgTable("google_reviews_cache", {
   isDisplayed: boolean("is_displayed").default(true).notNull(),
   syncedAt: timestamp("synced_at", { withTimezone: true }).defaultNow().notNull()
 });
+
+// ==========================================
+// 3. CAMPAIGN LEADS (طلبات واستفسارات الحملات الإعلانية)
+// ==========================================
+
+export const campaignLeads = pgTable("campaign_leads", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fullName: varchar("full_name", { length: 255 }).notNull(),
+  phone: varchar("phone", { length: 25 }).notNull(),
+  targetNationality: varchar("target_nationality", { length: 100 }),
+  profession: varchar("profession", { length: 100 }),
+  city: varchar("city", { length: 100 }),
+  notes: text("notes"),
+  campaignSlug: varchar("campaign_slug", { length: 100 }).default("offer"),
+  status: varchar("status", { length: 50 }).default("new").notNull(), // new, contacted, qualified, converted, cancelled
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
