@@ -369,7 +369,7 @@ export async function getBookingsAction(filters?: {
     console.error("Failed to get bookings:", error);
     return {
       leads: [],
-      stats: { total: 0, unassignedNew: 0, myLeads: 0, contacted: 0, convertedToContract: 0, cancelled: 0 },
+      stats: { total: 0, unassignedNew: 0, myLeads: 0, contacted: 0, convertedToContract: 0, cancelled: 0, websiteInquiries: 0 },
       currentUserId: "",
       currentUserRole: "employee",
       currentUserName: "",
