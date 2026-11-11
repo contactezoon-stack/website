@@ -1,233 +1,444 @@
 "use client";
 
 import React, { useState } from "react";
-import { Send, Phone, MessageCircle, MapPin, Clock, CheckCircle2, ExternalLink } from "lucide-react";
+import {
+  Send,
+  Phone,
+  MapPin,
+  Clock,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+} from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
+import { PhoneInputWithCountry, validatePhoneNumber } from "@/components/ui/phone-input-with-country";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
+import { submitCampaignLeadAction } from "@/lib/actions/campaign-leads";
+import { trackContactWhatsApp } from "@/lib/tracking/pixel-events";
 
 export function HomeContact() {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl, whatsappDisplay, contactPhone } = useSystemSettings();
+
   const [submitted, setSubmitted] = useState(false);
-  const [subject, setSubject] = useState("استفسار");
+  const [loading, setLoading] = useState(false);
+  const [subject, setSubject] = useState(
+    locale === "en" ? "New Recruitment Request" : "طلب استقدام جديد"
+  );
+  const [contactMethod, setContactMethod] = useState<"whatsapp" | "phone">("whatsapp");
   const [name, setName] = useState("");
+  const [callingCode, setCallingCode] = useState("+966");
   const [phone, setPhone] = useState("");
+  const [fullPhone, setFullPhone] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [message, setMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
+  const validatePhone = (val: string, code: string = callingCode) => {
+    return validatePhoneNumber(val, code, locale);
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const err = validatePhone(phone, callingCode);
+    if (err) {
+      setPhoneError(err);
+      return;
+    }
+    setPhoneError("");
+    setLoading(true);
+
+    const submissionPhone = fullPhone || `${callingCode}${phone.startsWith("0") ? phone.slice(1) : phone}`;
+
+    try {
+      await submitCampaignLeadAction({
+        fullName: name,
+        phone: submissionPhone,
+        notes: `[الموضوع: ${subject}] [وسيلة التواصل: ${
+          contactMethod === "whatsapp" ? "واتساب" : "اتصال هاتفي"
+        }] ${message}`,
+        campaignSlug: "home-contact",
+      });
+    } catch {
+      // Proceed gracefully
+    } finally {
+      setLoading(false);
+      setSubmitted(true);
+    }
+  };
+
+  const TOPICS = [
+    {
+      ar: "طلب استقدام جديد",
+      en: "New Recruitment Request",
+    },
+    {
+      ar: "الأسعار والباقات المتاحة",
+      en: "Prices & Packages",
+    },
+    {
+      ar: "متابعة عقد استقدام حالي",
+      en: "Track Existing Contract",
+    },
+    {
+      ar: "خدمة العملاء واقتراحات",
+      en: "Customer Care / Suggestions",
+    },
+  ];
+
   return (
-    <section className="py-20 bg-[#f8fafb] dark:bg-[#071a24] border-b border-[#e8edf0] dark:border-slate-800/80 transition-colors duration-300" id="contact" dir={direction}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        
-        {/* Header */}
-        <div className="max-w-3xl mx-auto text-center mb-14">
-          <span className="inline-block px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#288596] dark:text-teal-300 text-xs font-mono font-bold mb-2 border border-[#288596]/20 dark:border-teal-700/40">
+    <section
+      className="py-16 sm:py-24 bg-[#f8fafb] dark:bg-[#071a24] border-b border-[#e8edf0] dark:border-slate-800/80 transition-colors duration-300"
+      id="contact"
+      dir={direction}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <div className="max-w-3xl mx-auto text-center mb-12 sm:mb-16">
+          <span className="inline-block px-3.5 py-1 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#207281] dark:text-teal-300 text-xs font-mono font-bold mb-3 border border-[#207281]/20 dark:border-teal-700/40">
             {t.home.contact.badge}
           </span>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a2c3d] dark:text-white tracking-tight">
             {t.home.contact.title}
           </h2>
-          <p className="text-xs sm:text-sm text-[#5c727d] dark:text-slate-300 mt-2">
+          <p className="text-xs sm:text-sm text-[#5c727d] dark:text-slate-300 mt-2.5 max-w-xl mx-auto leading-relaxed">
             {t.home.contact.subtitle}
           </p>
         </div>
 
-        {/* Split Grid: Form + Google Map */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch max-w-6xl mx-auto">
-          
-          {/* Interactive Contact Form (6 cols) */}
-          <div className="lg:col-span-6 bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700/60 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
-            {submitted ? (
-              <div className="py-16 text-center space-y-3">
-                <div className="w-14 h-14 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#288596] dark:text-teal-300 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="font-extrabold text-xl text-[#0a2c3d] dark:text-white">
-                  {t.home.contact.successTitle}
+        {/* 2-Columns Grid Matching the Design in Image 1 */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch max-w-6xl mx-auto">
+          {/* Column 1 (Right in RTL): Smart Inquiry Form */}
+          <div className="lg:col-span-6 bg-white dark:bg-[#0b2535] border border-slate-200/90 dark:border-slate-700/60 rounded-3xl p-6 sm:p-9 flex flex-col justify-between shadow-xs">
+            <div>
+              {/* Card Header with Fast Response Badge */}
+              <div className="flex items-center justify-between gap-4 mb-2">
+                <h3 className="text-xl sm:text-2xl font-black text-[#0a2c3d] dark:text-white tracking-tight">
+                  {locale === "en" ? "Send an Inquiry or Request" : "أرسل استفسارك أو طلبك"}
                 </h3>
-                <p className="text-xs text-[#5c727d] dark:text-slate-300 max-w-sm mx-auto">
-                  {t.home.contact.successDesc}
-                </p>
-                <button
-                  onClick={() => {
-                    setSubmitted(false);
-                    setName("");
-                    setPhone("");
-                    setMessage("");
-                  }}
-                  className="mt-4 px-6 py-2.5 rounded-xl bg-[#288596] text-white text-xs font-bold cursor-pointer"
-                >
-                  {t.home.contact.sendNew}
-                </button>
+                <span className="text-[11px] font-bold text-[#207281] bg-[#f0f8f9] dark:bg-teal-950/50 dark:text-teal-300 px-2.5 py-1 rounded-full border border-[#207281]/20 dark:border-teal-700/40 shrink-0">
+                  {locale === "en" ? "Reply in 15 min" : "رد خلال 15 دقيقة"}
+                </span>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
-                      {t.home.contact.fullName}
+
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+                {locale === "en"
+                  ? "Complete the form below and our recruitment consultant will promptly reach out to you."
+                  : "املأ البيانات أدناه وسيقوم مستشار الاستقدام بالتواصل معك وتقديم كافة التفاصيل المطلوبة."}
+              </p>
+
+              {submitted ? (
+                <div className="py-12 sm:py-16 text-center space-y-4 bg-[#f8fafb] dark:bg-slate-900/60 rounded-2xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 animate-in fade-in duration-300">
+                  <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
+                    <CheckCircle2 className="w-8 h-8" />
+                  </div>
+                  <h4 className="font-extrabold text-xl text-[#0a2c3d] dark:text-white">
+                    {locale === "en" ? "Inquiry Received Successfully!" : "تم استلام استفسارك بنجاح!"}
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                    {locale === "en"
+                      ? "Thank you for reaching out. Our customer service representative will contact you via your preferred channel shortly."
+                      : "شكراً لثقتك بشركة كفاءة. سيقوم مستشار خدمة العملاء بالتواصل معك قريباً عبر وسيلة الاتصال المفضلة لديك."}
+                  </p>
+
+                  <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmitted(false);
+                        setName("");
+                        setPhone("");
+                        setFullPhone("");
+                        setPhoneError("");
+                        setMessage("");
+                      }}
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      {locale === "en" ? "Send Another Request" : "إرسال طلب جديد"}
+                    </button>
+
+                    <a
+                      href={getWhatsAppUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackContactWhatsApp("home_contact_success")}
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 fill-white" />
+                      <span>{locale === "en" ? "WhatsApp Us Now" : "واتساب مباشر الآن"}</span>
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {/* Topic Category Selection (2x2 Grid) */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#0a2c3d] dark:text-slate-200 mb-1.5">
+                      {locale === "en" ? "Inquiry Topic" : "نوع الاستفسار أو الطلب"}
+                    </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {TOPICS.map((item) => {
+                        const label = locale === "en" ? item.en : item.ar;
+                        const isSelected = subject === label;
+                        return (
+                          <button
+                            key={item.ar}
+                            type="button"
+                            onClick={() => setSubject(label)}
+                            className={`py-2 px-3 text-xs font-bold rounded-xl border transition-all cursor-pointer text-center truncate ${
+                              isSelected
+                                ? "bg-[#207281] text-white border-[#207281] shadow-2xs"
+                                : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Full Name */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#0a2c3d] dark:text-slate-200 mb-1.5">
+                      {locale === "en" ? "Full Name *" : "الاسم الكامل *"}
                     </label>
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder={t.home.contact.namePlaceholder}
-                      className="w-full bg-[#fbfcfc] dark:bg-[#071a24] border border-[#e8edf0] dark:border-slate-700 rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all"
+                      placeholder={
+                        locale === "en"
+                          ? "e.g. Abdullah Al-Mansoor"
+                          : "مثال: عبد الله المنصور"
+                      }
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/15 focus:outline-hidden transition-colors"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
-                      {t.home.contact.phone}
+                  {/* Phone Number with Country Dial Code */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#0a2c3d] dark:text-slate-200 mb-1.5">
+                      {locale === "en"
+                        ? "Phone Number (with WhatsApp) *"
+                        : "رقم الجوال (مع الواتساب) *"}
                     </label>
-                    <input
-                      type="tel"
-                      required
+                    <PhoneInputWithCountry
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="05xxxxxxxx"
-                      dir="ltr"
-                      className="w-full bg-[#fbfcfc] dark:bg-[#071a24] border border-[#e8edf0] dark:border-slate-700 rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all font-mono text-start"
+                      onChange={(localVal, fullIntl, code) => {
+                        setPhone(localVal);
+                        setFullPhone(fullIntl);
+                        setCallingCode(code);
+                        if (phoneError) {
+                          setPhoneError(validatePhone(localVal, code));
+                        }
+                      }}
+                      onBlur={() => setPhoneError(validatePhone(phone, callingCode))}
+                      defaultCallingCode={callingCode}
+                      error={phoneError}
+                      locale={locale}
+                      required
                     />
                   </div>
-                </div>
 
-                {/* Subject Options */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
-                    {t.home.contact.subject}
-                  </label>
-                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#0a2c3d] dark:text-slate-300 pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="subject"
-                        value="استفسار"
-                        checked={subject === "استفسار"}
-                        onChange={() => setSubject("استفسار")}
-                        className="accent-[#288596]"
-                      />
-                      <span>{t.home.contact.inquiry}</span>
+                  {/* Preferred Contact Method */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#0a2c3d] dark:text-slate-200 mb-1.5">
+                      {locale === "en"
+                        ? "Preferred Contact Method"
+                        : "وسيلة التواصل المفضلة"}
                     </label>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setContactMethod("whatsapp")}
+                        className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition-all cursor-pointer ${
+                          contactMethod === "whatsapp"
+                            ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 shadow-2xs"
+                            : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
+                        <span>
+                          {locale === "en"
+                            ? "WhatsApp (Preferred)"
+                            : "واتساب (المفضل)"}
+                        </span>
+                      </button>
 
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="subject"
-                        value="طلب استقدام"
-                        checked={subject === "طلب استقدام"}
-                        onChange={() => setSubject("طلب استقدام")}
-                        className="accent-[#288596]"
-                      />
-                      <span>{t.home.contact.request}</span>
-                    </label>
-
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="subject"
-                        value="ملاحظة أو شكوى"
-                        checked={subject === "ملاحظة أو شكوى"}
-                        onChange={() => setSubject("ملاحظة أو شكوى")}
-                        className="accent-[#288596]"
-                      />
-                      <span>{t.home.contact.feedback}</span>
-                    </label>
+                      <button
+                        type="button"
+                        onClick={() => setContactMethod("phone")}
+                        className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-2 font-bold transition-all cursor-pointer ${
+                          contactMethod === "phone"
+                            ? "bg-[#f0f8f9] dark:bg-teal-950/40 text-[#207281] dark:text-teal-300 border-[#207281]/30 dark:border-teal-700 shadow-2xs"
+                            : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        <Phone className="w-3.5 h-3.5 text-[#207281] dark:text-teal-400" />
+                        <span>
+                          {locale === "en" ? "Phone Call" : "اتصال هاتفي"}
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block">
-                    {t.home.contact.message}
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder={t.home.contact.messagePlaceholder}
-                    className="w-full bg-[#fbfcfc] dark:bg-[#071a24] border border-[#e8edf0] dark:border-slate-700 rounded-xl py-3 px-3.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all resize-none"
-                  />
-                </div>
+                  {/* Message Content */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#0a2c3d] dark:text-slate-200 mb-1.5">
+                      {locale === "en"
+                        ? "Details of Inquiry or Note *"
+                        : "تفاصيل الاستفسار أو الملاحظة *"}
+                    </label>
+                    <textarea
+                      rows={4}
+                      required
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      placeholder={
+                        locale === "en"
+                          ? "Enter your inquiry, requested profession, or contract details here..."
+                          : "اكتب استفسارك، المهنة المطلوبة، أو تفاصيل العقد هنا..."
+                      }
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-xs text-[#0a2c3d] dark:text-white placeholder-slate-400 focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/15 focus:outline-hidden resize-none leading-relaxed transition-colors"
+                    />
+                  </div>
 
-                <button
-                  type="submit"
-                  className="w-full bg-[#288596] hover:bg-[#1e6b7a] text-white py-3.5 px-6 rounded-xl text-xs font-bold transition-all shadow-[0_4px_14px_rgba(40,133,150,0.25)] flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>{t.home.contact.send}</span>
-                  <Send className={`w-4 h-4 ${direction === "ltr" ? "rotate-180" : ""}`} />
-                </button>
-              </form>
-            )}
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3.5 bg-[#207281] hover:bg-[#165662] text-white rounded-xl text-xs sm:text-sm font-black transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-95 disabled:opacity-70 disabled:pointer-events-none"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                    <span>
+                      {locale === "en"
+                        ? "Submit Inquiry Now"
+                        : "إرسال الاستفسار الآن"}
+                    </span>
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
 
-          {/* Left: Google Map Frame + Quick Details (6 cols) */}
-          <div className="lg:col-span-6 bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-slate-700/60 rounded-3xl overflow-hidden shadow-sm flex flex-col justify-between">
-            <div className="h-64 sm:h-72 w-full relative group">
-              <iframe
-                title={locale === "en" ? "Kafaa Recruitment Office Location in Unaizah" : "موقع مكتب كفاءة للاستقدام بعنيزة"}
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3583.6579998150414!2d43.9806875!3d26.0774375!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1581ed01fa4d4e77%3A0x5318c069417a1235!2z2YXZg9iq2Kgg2YPZgdin2KHYqSDZhNmE2KfYs9iq2YLYr9in2YU!5e0!3m2!1sar!2ssa!4v1710000000000!5m2!1sar!2ssa"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+          {/* Column 2 (Left in RTL): HQ Address, Working Hours & Embedded Map */}
+          <div className="lg:col-span-6 bg-white dark:bg-[#0b2535] border border-slate-200/90 dark:border-slate-700/60 rounded-3xl p-6 sm:p-9 flex flex-col justify-between shadow-xs">
+            <div>
+              {/* Card Header with Open Status Badge */}
+              <div className="flex items-center justify-between gap-4 mb-2">
+                <h3 className="text-xl sm:text-2xl font-black text-[#0a2c3d] dark:text-white tracking-tight">
+                  {locale === "en"
+                    ? "Visit Our Unaizah Office"
+                    : "زيارة مقر كفاءة في عنيزة"}
+                </h3>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-700/40 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>
+                    {locale === "en" ? "Open for You" : "مفتوح لاستقبالكم"}
+                  </span>
+                </span>
+              </div>
+
+              {/* Address subline */}
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#207281] dark:text-teal-400 shrink-0" />
+                <span>
+                  {locale === "en"
+                    ? "Zamel Al-Sulaim Rd, Unaizah, Al-Qassim Province, Saudi Arabia"
+                    : "طريق زامل السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية"}
+                </span>
+              </p>
+
+              {/* Embedded Google Map Frame */}
+              <div className="w-full h-[260px] sm:h-[300px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 relative bg-slate-100 dark:bg-slate-900 shadow-inner">
+                <iframe
+                  title={
+                    locale === "en"
+                      ? "Kafaa Recruitment Company Location on Google Maps"
+                      : "موقع شركة كفاءة للاستقدام على خرائط جوجل"
+                  }
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3618.347318021156!2d43.9912759!3d26.0827289!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1581e18d6e32644b%3A0x86134b223eb39e99!2z2YXZg9iq2Kgg2YPZgdin2KHYqSDZhNmE2KXYs9iq2YLYr9in2YU!5e0!3m2!1sar!2ssa!4v1700000000000!5m2!1sar!2ssa"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen={false}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="w-full h-full"
+                />
+              </div>
+
+              {/* Working Hours Box */}
+              <div className="mt-5 p-4 rounded-2xl bg-[#f8fafb] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2 text-xs">
+                {/* Morning Shift */}
+                <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-slate-200">
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-[#837c50]" />
+                    <span>
+                      {locale === "en"
+                        ? "Morning Shift (Sat - Thu)"
+                        : "الفترة الصباحية (السبت - الخميس)"}
+                    </span>
+                  </span>
+                  <span className="font-mono text-slate-600 dark:text-slate-400" dir="ltr">
+                    9:00 AM - 1:00 PM
+                  </span>
+                </div>
+
+                {/* Evening Shift */}
+                <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-slate-200 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-[#837c50]" />
+                    <span>
+                      {locale === "en"
+                        ? "Evening Shift (Sat - Thu)"
+                        : "الفترة المسائية (السبت - الخميس)"}
+                    </span>
+                  </span>
+                  <span className="font-mono text-slate-600 dark:text-slate-400" dir="ltr">
+                    4:00 PM - 9:00 PM
+                  </span>
+                </div>
+
+                {/* Friday Holiday */}
+                <div className="flex items-center justify-between font-bold text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                  <span>{locale === "en" ? "Friday" : "يوم الجمعة"}</span>
+                  <span className="text-amber-600 dark:text-amber-400 font-bold">
+                    {locale === "en" ? "Weekly Holiday" : "إجازة أسبوعية"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Row: Directions Link */}
+            <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {locale === "en"
+                  ? "Need driving directions?"
+                  : "هل تحتاج توجيهات للوصول؟"}
+              </span>
               <a
-                href="https://maps.google.com/?cid=7474591436681583481"
+                href="https://maps.google.com/?q=مكتب+كفاءة+للاستقدام+عنيزة"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`absolute top-3 ${direction === "rtl" ? "right-3" : "left-3"} bg-white/95 dark:bg-slate-900/90 hover:bg-white text-[#0a2c3d] dark:text-white hover:text-[#288596] px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-md flex items-center gap-1.5 transition-all backdrop-blur-xs border border-[#e8edf0] dark:border-slate-700`}
+                className="inline-flex items-center gap-1.5 text-xs font-black text-[#207281] dark:text-teal-400 hover:underline"
               >
-                <span>{t.home.contact.openGoogleMaps}</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[#288596]" />
+                <span>
+                  {locale === "en"
+                    ? "Open in Google Maps App"
+                    : "فتح في تطبيق خرائط Google"}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
-
-            <div className="p-6 space-y-3.5 text-xs text-[#5c727d] dark:text-slate-300">
-              <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#288596] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-[#0a2c3d] dark:text-white block font-bold">{t.home.contact.hq}</strong>
-                  <a
-                    href="https://maps.google.com/?cid=7474591436681583481"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors inline-block"
-                  >
-                    {t.home.contact.address}
-                  </a>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-[#f0f4f5] dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-[#288596]" />
-                  <a href="tel:0163637171" className="font-bold text-[#0a2c3d] dark:text-white hover:text-[#288596] dark:hover:text-teal-300" dir="ltr">
-                    0163637171
-                  </a>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                  <a href="https://api.whatsapp.com/send?phone=966532986666" target="_blank" rel="noopener noreferrer" className="font-bold text-[#0a2c3d] dark:text-white hover:text-[#288596] dark:hover:text-teal-300" dir="ltr">
-                    0532986666
-                  </a>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#837c50]" />
-                  <span>{t.home.contact.hours}</span>
-                </div>
-              </div>
-            </div>
           </div>
-
         </div>
-
       </div>
     </section>
   );

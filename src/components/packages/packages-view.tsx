@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { HomeCountries } from "@/components/home-countries";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import {
   Sparkles,
   ShieldCheck,
@@ -18,10 +19,10 @@ import {
   Clock,
   Wallet,
   Phone,
-  MessageCircle,
   HelpCircle,
   ChevronDown,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
 import type { PublicPricingPackage } from "@/types/country";
@@ -119,6 +120,7 @@ const PACKAGES_TABLE = [
 
 export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
   const { locale, direction } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const tableData: any[] =
@@ -324,16 +326,16 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <a
-                  href={`https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
+                  href={getWhatsAppUrl(
                     locale === "en"
                       ? "Hello Kafaa Recruitment, I would like to inquire about recruitment packages."
                       : "السلام عليكم مكتب كفاءة، أود الاستفسار عن باقات الاستقدام"
-                  )}`}
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="py-3 px-5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-lg active:scale-95"
                 >
-                  <MessageCircle className="w-4 h-4 fill-white" />
+                  <WhatsAppIcon className="w-4 h-4 fill-white" />
                   <span>{locale === "en" ? "Chat on WhatsApp" : "تواصل عبر الواتساب"}</span>
                 </a>
 

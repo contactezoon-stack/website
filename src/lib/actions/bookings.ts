@@ -33,15 +33,21 @@ export interface BookingLeadItem {
   updatedAt: string;
   visaNumber?: string | null;
 
+  // Website Inquiry extra fields
+  isWebsiteInquiry?: boolean;
+  inquiryTopic?: string;
+  contactPreference?: "whatsapp" | "phone";
+  inquiryMessage?: string;
+
   // Client Info
   client: {
     id: string;
     fullName: string;
     primaryPhone: string;
     secondaryPhone?: string | null;
-    nationalId: string;
+    nationalId?: string | null;
     hijriBirthDate?: string | null;
-    city?: string;
+    city?: string | null;
   };
 
   // Worker Info
@@ -75,6 +81,7 @@ export interface BookingsStats {
   contacted: number;
   convertedToContract: number;
   cancelled: number;
+  websiteInquiries: number;
 }
 
 // ==========================================
@@ -167,7 +174,7 @@ async function syncCampaignLeadsToBookings() {
 }
 
 export async function getBookingsAction(filters?: {
-  tab?: "unassigned" | "my_leads" | "all" | "converted" | "cancelled";
+  tab?: "unassigned" | "my_leads" | "all" | "converted" | "cancelled" | "website_inquiries";
   searchQuery?: string;
 }): Promise<{
   leads: BookingLeadItem[];
@@ -221,45 +228,82 @@ export async function getBookingsAction(filters?: {
       return nat || "غير محدد";
     };
 
-    const allMapped: BookingLeadItem[] = rows.map(({ booking, client, worker, employee }) => ({
-      id: booking.id,
-      trackingCode: booking.trackingCode,
-      status: booking.status as any,
-      notes: booking.notes,
-      internalNotes: booking.internalNotes,
-      claimedAt: booking.claimedAt ? new Date(booking.claimedAt).toISOString() : null,
-      createdAt: booking.createdAt ? new Date(booking.createdAt).toISOString() : new Date().toISOString(),
-      updatedAt: booking.updatedAt ? new Date(booking.updatedAt).toISOString() : new Date().toISOString(),
-      visaNumber: booking.visaNumber,
-      client: {
-        id: client.id,
-        fullName: client.fullName,
-        primaryPhone: client.primaryPhone,
-        secondaryPhone: client.secondaryPhone,
-        nationalId: client.nationalId,
-        hijriBirthDate: client.hijriBirthDate,
-        city: booking.notes?.match(/المدينة:\s*([^\s•]+)/)?.[1] || "عنيزة",
-      },
-      worker: {
-        id: worker.id,
-        referenceCode: worker.referenceCode,
-        fullNameAr: worker.fullNameAr || worker.fullNameEn,
-        fullNameEn: worker.fullNameEn,
-        nationality: worker.nationality,
-        nationalityAr: getNatAr(worker.nationality),
-        profession: worker.profession || "عاملة منزلية",
-        professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
-        personalPhotoUrl: worker.personalPhotoUrl,
-        monthlySalary: Number(worker.monthlySalary) || 1500,
-        recruitmentPrice: Number(worker.recruitmentPrice) || 13500,
-        status: worker.status,
-      },
-      assignedEmployee: employee ? {
-        id: employee.id,
-        name: employee.name,
-        email: employee.email,
-      } : null,
-    }));
+    const allMapped: BookingLeadItem[] = rows.map(({ booking, client, worker, employee }) => {
+      const isWebsiteInquiry =
+        booking.trackingCode.startsWith("KFR-INQ") ||
+        (booking.notes?.includes("استفسار من الموقع") ?? false);
+
+      const inquiryTopic =
+        booking.notes?.match(/\[الموضوع:\s*([^\]]+)\]/)?.[1] ||
+        (isWebsiteInquiry ? "خدمة العملاء واقتراحات" : undefined);
+
+      const contactPreference = booking.notes?.includes("وسيلة التواصل: اتصال")
+        ? "phone"
+        : "whatsapp";
+
+      let inquiryMessage = "";
+      if (booking.notes) {
+        const lastBracket = booking.notes.lastIndexOf("]");
+        if (lastBracket !== -1) {
+          inquiryMessage = booking.notes.slice(lastBracket + 1).trim();
+        } else {
+          inquiryMessage = booking.notes;
+        }
+      }
+
+      // Explicit city if provided, otherwise null (never default to Unaizah)
+      const explicitCity = booking.notes?.match(/المدينة:\s*([^\s•]+)/)?.[1] || null;
+
+      // Real national ID only (IDs starting with 9 were auto-generated internal placeholders)
+      const displayNationalId =
+        client.nationalId && !client.nationalId.startsWith("9") && !isWebsiteInquiry
+          ? client.nationalId
+          : null;
+
+      return {
+        id: booking.id,
+        trackingCode: booking.trackingCode,
+        status: booking.status as any,
+        notes: booking.notes,
+        internalNotes: booking.internalNotes,
+        claimedAt: booking.claimedAt ? new Date(booking.claimedAt).toISOString() : null,
+        createdAt: booking.createdAt ? new Date(booking.createdAt).toISOString() : new Date().toISOString(),
+        updatedAt: booking.updatedAt ? new Date(booking.updatedAt).toISOString() : new Date().toISOString(),
+        visaNumber: booking.visaNumber,
+        isWebsiteInquiry,
+        inquiryTopic,
+        contactPreference,
+        inquiryMessage,
+        client: {
+          id: client.id,
+          fullName: client.fullName,
+          primaryPhone: client.primaryPhone,
+          secondaryPhone: client.secondaryPhone,
+          nationalId: displayNationalId,
+          hijriBirthDate: isWebsiteInquiry ? null : client.hijriBirthDate,
+          city: explicitCity,
+        },
+        worker: {
+          id: worker.id,
+          referenceCode: worker.referenceCode,
+          fullNameAr: worker.fullNameAr || worker.fullNameEn,
+          fullNameEn: worker.fullNameEn,
+          nationality: worker.nationality,
+          nationalityAr: getNatAr(worker.nationality),
+          profession: worker.profession || "عاملة منزلية",
+          professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
+          personalPhotoUrl: worker.personalPhotoUrl,
+          monthlySalary: Number(worker.monthlySalary) || 1500,
+          recruitmentPrice: Number(worker.recruitmentPrice) || 13500,
+          status: worker.status,
+        },
+        assignedEmployee: employee ? {
+          id: employee.id,
+          name: employee.name,
+          email: employee.email,
+        } : null,
+      };
+    });
 
     // Calculate stats
     const stats: BookingsStats = {
@@ -269,15 +313,16 @@ export async function getBookingsAction(filters?: {
       contacted: allMapped.filter((b) => b.status === "contacted").length,
       convertedToContract: allMapped.filter((b) => b.status === "converted_to_contract").length,
       cancelled: allMapped.filter((b) => b.status === "cancelled").length,
+      websiteInquiries: allMapped.filter((b) => b.isWebsiteInquiry).length,
     };
 
     // Filter leads according to selected tab and role rules:
-    // RULE: If user is employee, unassigned tab only shows unassigned leads.
-    // If a lead is claimed by another employee, it disappears from this employee's view!
     let filtered = allMapped;
     const tab = filters?.tab || (stats.unassignedNew > 0 ? "unassigned" : "my_leads");
 
-    if (currentUserRole === "employee") {
+    if (tab === "website_inquiries") {
+      filtered = allMapped.filter((b) => b.isWebsiteInquiry);
+    } else if (currentUserRole === "employee") {
       if (tab === "unassigned") {
         // Only unassigned leads waiting to be claimed
         filtered = allMapped.filter((b) => b.status === "unassigned_new");

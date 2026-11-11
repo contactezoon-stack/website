@@ -111,7 +111,7 @@ export function HomeRequirements() {
               <p className="text-[11px] text-[#5c727d] leading-relaxed font-medium">
                 {locale === "en"
                   ? "Kafaa's consultants guide you step-by-step to issue your visa and prepare all necessary documentation."
-                  : "فريق مكتب كفاءة جاهز لمعاونتكم خطوة بخطوة في استخراج التأشيرة وتجهيز كافة المستندات المطلوبة."}
+                  : "فريق شركة كفاءة جاهز لمعاونتكم خطوة بخطوة في استخراج التأشيرة وتجهيز كافة المستندات المطلوبة."}
               </p>
             </div>
           </div>

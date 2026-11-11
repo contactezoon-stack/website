@@ -26,20 +26,20 @@ export const systemSettings = pgTable("system_settings", {
   socialInstagram: varchar("social_instagram", { length: 500 }).default("https://instagram.com/kafaa_rec"),
   socialSnapchat: varchar("social_snapchat", { length: 500 }).default("https://snapchat.com/add/kafaa_rec"),
   socialTiktok: varchar("social_tiktok", { length: 500 }).default("https://tiktok.com/@kafaa_rec"),
-  socialWhatsapp: varchar("social_whatsapp", { length: 500 }).default("966500000000"),
+  socialWhatsapp: varchar("social_whatsapp", { length: 500 }).default("966532986666"),
   socialFacebook: varchar("social_facebook", { length: 500 }).default("https://facebook.com/kafaarec"),
   socialLinkedin: varchar("social_linkedin", { length: 500 }).default("https://linkedin.com/company/kafaa-recruitment"),
   socialYoutube: varchar("social_youtube", { length: 500 }).default("https://youtube.com/@kafaa_rec"),
 
   // 3. معلومات المكتب الرسمية
-  officeNameAr: varchar("office_name_ar", { length: 255 }).default("مكتب كفاءة للإستقدام").notNull(),
-  officeNameEn: varchar("office_name_en", { length: 255 }).default("Kafaa Recruitment Office"),
+  officeNameAr: varchar("office_name_ar", { length: 255 }).default("شركة كفاءة للإستقدام").notNull(),
+  officeNameEn: varchar("office_name_en", { length: 255 }).default("Kafaa Recruitment Company"),
   musanedLicenseNumber: varchar("musaned_license_number", { length: 100 }).default("4027836").notNull(),
   commercialRegistration: varchar("commercial_registration", { length: 100 }).default("1010000000"),
   taxNumber: varchar("tax_number", { length: 100 }).default("300000000000003"),
-  contactPhone: varchar("contact_phone", { length: 50 }).default("0110000000"),
+  contactPhone: varchar("contact_phone", { length: 50 }).default("0163637171"),
   contactEmail: varchar("contact_email", { length: 255 }).default("info@kafaa-recruitment.com"),
-  officeAddress: text("office_address").default("المملكة العربية السعودية - الرياض"),
+  officeAddress: text("office_address").default("طريق زامل السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية"),
 
   // 4. خيارات الإشعارات والتنبيهات
   notifyOnNewBooking: boolean("notify_on_new_booking").default(true).notNull(),

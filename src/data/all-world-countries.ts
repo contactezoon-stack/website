@@ -36,7 +36,7 @@ export const ALL_WORLD_COUNTRIES: GlobalCountryData[] = [
   { code: "RW", nameAr: "رواندا", nameEn: "Rwanda", nationalityAr: "رواندية", nationalityEn: "Rwandan", emoji: "🇷🇼", phonePrefix: "+250", defaultSalary: 1050, defaultPrice: 8200 },
   { code: "CI", nameAr: "ساحل العاج", nameEn: "Ivory Coast", nationalityAr: "إيفوارية", nationalityEn: "Ivorian", emoji: "🇨🇮", phonePrefix: "+225", defaultSalary: 1150, defaultPrice: 8800 },
   { code: "SL", nameAr: "سيراليون", nameEn: "Sierra Leone", nationalityAr: "سيراليونية", nationalityEn: "Sierra Leonean", emoji: "🇸🇱", phonePrefix: "+232", defaultSalary: 1000, defaultPrice: 7500 },
-  { code: "LK", nameAr: "سيرلانكا", nameEn: "Sri Lanka", nationalityAr: "سيرلانكية", nationalityEn: "Sri Lankan", emoji: "🇱🇰", phonePrefix: "+94", defaultSalary: 1300, defaultPrice: 12500 },
+  { code: "LK", nameAr: "سريلانكا", nameEn: "Sri Lanka", nationalityAr: "سريلانكية", nationalityEn: "Sri Lankan", emoji: "🇱🇰", phonePrefix: "+94", defaultSalary: 1300, defaultPrice: 12500 },
   { code: "GH", nameAr: "غانا", nameEn: "Ghana", nationalityAr: "غانية", nationalityEn: "Ghanaian", emoji: "🇬🇭", phonePrefix: "+233", defaultSalary: 1100, defaultPrice: 8300 },
   { code: "VN", nameAr: "فيتنام", nameEn: "Vietnam", nationalityAr: "فيتنامية", nationalityEn: "Vietnamese", emoji: "🇻🇳", phonePrefix: "+84", defaultSalary: 1400, defaultPrice: 13000 },
   { code: "KH", nameAr: "كمبوديا", nameEn: "Cambodia", nationalityAr: "كمبودية", nationalityEn: "Cambodian", emoji: "🇰🇭", phonePrefix: "+855", defaultSalary: 1150, defaultPrice: 10000 },

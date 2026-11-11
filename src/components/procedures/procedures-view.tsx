@@ -24,7 +24,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Phone,
-  MessageCircle,
   ExternalLink,
   Calculator,
   Search,
@@ -36,6 +35,8 @@ import {
   Users,
   HeartHandshake,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
+import { useSystemSettings } from "@/context/settings-context";
 
 export function ProceduresView({
   initialTab = "steps",
@@ -43,6 +44,7 @@ export function ProceduresView({
   initialTab?: "steps" | "requirements" | "financial" | "musaned" | "faq";
 }) {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl, contactPhone } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [activeTab, setActiveTab] = useState<
@@ -1791,16 +1793,16 @@ export function ProceduresView({
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <a
-                  href={`https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
+                  href={getWhatsAppUrl(
                     locale === "en"
                       ? "Hello Kafaa Recruitment, I need assistance with recruitment procedures and documents."
                       : "السلام عليكم مكتب كفاءة، أحتاج مساعدة في إجراءات ووثائق الاستقدام"
-                  )}`}
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="py-3 px-5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-lg active:scale-95"
                 >
-                  <MessageCircle className="w-4 h-4 fill-white" />
+                  <WhatsAppIcon className="w-4 h-4 fill-white" />
                   <span>
                     {locale === "en"
                       ? "Chat on WhatsApp"
@@ -1809,11 +1811,11 @@ export function ProceduresView({
                 </a>
 
                 <a
-                  href="tel:0163637171"
+                  href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                   className="py-3 px-5 rounded-xl bg-white text-[#0a2c3d] hover:bg-slate-100 font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md"
                 >
                   <Phone className="w-4 h-4 text-[#207281]" />
-                  <span>0163637171</span>
+                  <span>{contactPhone}</span>
                 </a>
 
                 <Link

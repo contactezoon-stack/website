@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  MessageCircle,
   Download,
   Play,
   ChevronLeft,
@@ -23,13 +22,16 @@ import {
   Lock,
   Clock,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import { OfficialCvSheet } from "./official-cv-sheet";
 import { BookingModal } from "./booking-modal";
 import { ConsultantsModal } from "./consultants-modal";
 import { showAlert } from "@/components/ui/sweet-alert";
+import { VideoEmbed } from "@/components/ui/video-embed";
 
 interface WorkerCardProps {
   worker: WorkerCV;
@@ -43,6 +45,7 @@ export const WorkerCard = React.memo(function WorkerCard({
   onReserve,
 }: WorkerCardProps) {
   const { locale, direction } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showCvModal, setShowCvModal] = useState(false);
   const [showVideoModal, setShowVideoModal] = useState(false);
@@ -64,9 +67,7 @@ export const WorkerCard = React.memo(function WorkerCard({
     locale === "en"
       ? `Hello Kafaa Recruitment, I would like to inquire about and book candidate (${worker.fullNameEn || worker.fullNameAr}) code [${worker.referenceCode}] from (${worker.nationalityEn || worker.nationalityAr}).`
       : `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}).`;
-  const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
-    whatsappMessage,
-  )}`;
+  const whatsappUrl = getWhatsAppUrl(whatsappMessage);
 
   // Religion formatted
   const religionDisplay =
@@ -679,7 +680,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                 : "تواصل مع مستشاري كفاءة حول هذه العاملة (واتساب / اتصال مباشر)"
             }
           >
-            <MessageCircle className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
+            <WhatsAppIcon className="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
           </button>
         </div>
 
@@ -749,11 +750,11 @@ export const WorkerCard = React.memo(function WorkerCard({
             </div>
 
             <div className="relative w-full aspect-video bg-black flex items-center justify-center">
-              <video
-                src={worker.videoUrl}
-                controls
-                autoPlay
-                className="w-full h-full object-contain"
+              <VideoEmbed
+                url={worker.videoUrl}
+                title={displayName}
+                autoPlay={true}
+                className="w-full h-full"
               />
             </div>
 
@@ -769,7 +770,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
+                <WhatsAppIcon className="w-3.5 h-3.5" />
                 <span>
                   {locale === "en"
                     ? "Reserve Worker After Video"

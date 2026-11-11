@@ -174,7 +174,7 @@ const FEATURED_WORKERS: WorkerCard[] = [
     code: "KFR-LK-904",
     nameAr: "بريانكا دي سيلفا",
     nameEn: "Priyanka De Silva",
-    nationalityAr: "سيرلانكا",
+    nationalityAr: "سريلانكا",
     nationalityEn: "Sri Lanka",
     flag: "/flags/lk.svg",
     countryKey: "srilanka",
@@ -351,9 +351,9 @@ export function HomeWorkers() {
             }`}
           >
             <div className="relative w-4 h-3 rounded-2xs overflow-hidden border border-black/10 shrink-0">
-              <Image src="/flags/lk.svg" alt={locale === "en" ? "Sri Lanka" : "سيرلانكا"} fill unoptimized className="object-cover" />
+              <Image src="/flags/lk.svg" alt={locale === "en" ? "Sri Lanka" : "سريلانكا"} fill unoptimized className="object-cover" />
             </div>
-            <span>{locale === "en" ? "Sri Lanka" : "سيرلانكا"}</span>
+            <span>{locale === "en" ? "Sri Lanka" : "سريلانكا"}</span>
           </button>
         </div>
 

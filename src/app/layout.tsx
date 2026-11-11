@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { I18nProvider } from "@/i18n/context";
+import { SettingsProvider } from "@/context/settings-context";
 import { SweetAlertContainer } from "@/components/ui/sweet-alert";
 import { RouteTopLoader } from "@/components/ui/route-top-loader";
 import "./globals.css";
@@ -21,11 +22,12 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "مكتب كفاءة للإستقدام | ترخيص مساند 4027836",
+  title: "شركة كفاءة للإستقدام | ترخيص مساند 4027836",
   description:
-    "المنصة الرسمية لمكتب كفاءة للإستقدام - استقدام العمالة المنزلية المعتمدة وفق اشتراطات وزارة الموارد البشرية والتنمية الاجتماعية ومنصة مساند. اختيار موثوق وسريع بدون تعقيد.",
+    "المنصة الرسمية لشركة كفاءة للإستقدام - استقدام العمالة المنزلية المعتمدة وفق اشتراطات وزارة الموارد البشرية والتنمية الاجتماعية ومنصة مساند. اختيار موثوق وسريع بدون تعقيد.",
   keywords: [
     "استقدام كفاءة",
+    "شركة استقدام",
     "مكتب استقدام",
     "استقدام عمالة منزلية",
     "عاملات فلبين",
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
     "مساند",
     "ترخيص 4027836",
   ],
-  authors: [{ name: "مكتب كفاءة للإستقدام" }],
+  authors: [{ name: "شركة كفاءة للإستقدام" }],
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -122,10 +124,12 @@ export default async function RootLayout({
             twitterPixelId={settings?.twitterPixelId}
             isTrackingEnabled={settings?.isTrackingEnabled ?? true}
           />
-          <I18nProvider initialLocale={initialLocale}>
-            {children}
-            <SweetAlertContainer />
-          </I18nProvider>
+          <SettingsProvider initialSettings={settings}>
+            <I18nProvider initialLocale={initialLocale}>
+              {children}
+              <SweetAlertContainer />
+            </I18nProvider>
+          </SettingsProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -18,7 +18,6 @@ import {
   FileCheck2,
   Building2,
   Calendar,
-  MessageCircle,
   Phone,
   Sparkles,
   MapPin,
@@ -38,9 +37,12 @@ import {
   XCircle,
   AlertTriangle,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
+import { useSystemSettings } from "@/context/settings-context";
 
 export function TrackView() {
   const { locale, direction } = useTranslation();
+  const { getWhatsAppUrl, contactPhone } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [query, setQuery] = useState("");
@@ -236,7 +238,7 @@ export function TrackView() {
                         rel="noopener noreferrer"
                         className="flex-1 md:flex-initial px-4 py-2.5 bg-slate-950 hover:bg-slate-900 text-amber-300 rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-transform hover:scale-105"
                       >
-                        <MessageCircle className="w-4 h-4 fill-amber-300 text-amber-300" />
+                        <WhatsAppIcon className="w-4 h-4 fill-amber-300 text-amber-300" />
                         <span>
                           {locale === "en"
                             ? "Coordinate Reception"
@@ -595,7 +597,7 @@ export function TrackView() {
                           locale === "en" ? "Chat on WhatsApp" : "محادثة واتساب"
                         }
                       >
-                        <MessageCircle className="w-5 h-5 fill-white" />
+                        <WhatsAppIcon className="w-5 h-5 fill-white" />
                       </a>
                       <a
                         href={`tel:${selectedOrder.advisorPhone}`}
@@ -845,12 +847,12 @@ export function TrackView() {
 
             <div className="flex flex-wrap items-center justify-center gap-3">
               <a
-                href="https://api.whatsapp.com/send?phone=966532986666"
+                href={getWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-6 py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-black shadow-md flex items-center gap-2 transition-transform hover:scale-105"
               >
-                <MessageCircle className="w-4 h-4 fill-white" />
+                <WhatsAppIcon className="w-4 h-4 fill-white" />
                 <span>
                   {locale === "en"
                     ? "Chat via WhatsApp"
@@ -859,7 +861,7 @@ export function TrackView() {
               </a>
 
               <a
-                href="tel:0163637171"
+                href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                 className="px-6 py-3.5 rounded-2xl bg-[#0a2c3d] hover:bg-[#207281] text-white text-xs font-black shadow-md flex items-center gap-2 transition-transform hover:scale-105"
               >
                 <Phone className="w-4 h-4" />

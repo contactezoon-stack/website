@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import { getSystemSettingsAction } from "@/lib/actions/settings";
 import {
   XTwitterIcon,
@@ -18,7 +19,6 @@ import {
   MapPin,
   Clock,
   CheckCircle2,
-  MessageCircle,
   Mail,
   ExternalLink,
   ChevronLeft,
@@ -28,31 +28,22 @@ import {
 
 export function Footer() {
   const { t, locale, direction } = useTranslation();
+  const {
+    getWhatsAppUrl,
+    whatsappDisplay,
+    contactPhone,
+    contactEmail,
+    socialLinks: settingsSocial,
+  } = useSystemSettings();
   const ChevronIcon = direction === "rtl" ? ChevronLeft : ChevronRight;
 
-  const [socialLinks, setSocialLinks] = React.useState({
-    twitter: "https://x.com",
-    instagram: "https://www.instagram.com/with.kafaa/",
-    tiktok: "https://tiktok.com",
-    snapchat: "https://snapchat.com",
-    whatsapp: "966500000000",
-  });
-
-  React.useEffect(() => {
-    getSystemSettingsAction()
-      .then((res) => {
-        if (res.success && res.settings) {
-          setSocialLinks({
-            twitter: res.settings.socialTwitter || "https://x.com",
-            instagram: res.settings.socialInstagram || "https://www.instagram.com/with.kafaa/",
-            tiktok: res.settings.socialTiktok || "https://tiktok.com",
-            snapchat: res.settings.socialSnapchat || "https://snapchat.com",
-            whatsapp: res.settings.socialWhatsapp || "966500000000",
-          });
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const socialLinks = {
+    twitter: settingsSocial.twitter || "https://x.com/rec_kafaa",
+    instagram: settingsSocial.instagram || "https://www.instagram.com/with.kafaa/",
+    tiktok: settingsSocial.tiktok || "https://www.tiktok.com/@rec_kafaa",
+    snapchat: settingsSocial.snapchat || "https://www.snapchat.com/add/rec_kafaa",
+    whatsapp: whatsappDisplay,
+  };
 
   return (
     <footer
@@ -306,26 +297,26 @@ export function Footer() {
                 <Phone className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0" />
                 <div className="font-mono text-[#0a2c3d] dark:text-white text-xs font-bold">
                   <a
-                    href="tel:0163637171"
+                    href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                     className="hover:text-[#288596] dark:hover:text-teal-300"
                     dir="ltr"
                   >
-                    0163637171
+                    {contactPhone}
                   </a>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
+                <WhatsAppIcon className="w-4 h-4 text-[#25D366] shrink-0" />
                 <div className="font-mono text-[#0a2c3d] dark:text-white text-xs font-bold">
                   <a
-                    href="https://api.whatsapp.com/send?phone=966532986666"
+                    href={getWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#288596] dark:hover:text-teal-300"
                     dir="ltr"
                   >
-                    0532986666
+                    {whatsappDisplay}
                   </a>
                 </div>
               </div>
@@ -333,10 +324,10 @@ export function Footer() {
               <div className="flex items-center gap-2 text-xs">
                 <Mail className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0" />
                 <a
-                  href="mailto:info@kfr.sa"
+                  href={`mailto:${contactEmail}`}
                   className="text-[#0a2c3d] dark:text-white hover:text-[#288596] dark:hover:text-teal-300 font-mono font-medium transition-colors"
                 >
-                  info@kfr.sa
+                  {contactEmail}
                 </a>
               </div>
 
@@ -386,10 +377,18 @@ export function Footer() {
 
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <Link
-              href="/admin/login"
-              className="text-[#207281] dark:text-teal-400 hover:underline font-semibold flex items-center gap-1"
+              href="/privacy"
+              className="text-slate-500 hover:text-[#207281] dark:text-slate-400 dark:hover:text-teal-300 transition-colors"
             >
-              <span>{locale === "en" ? "Staff Portal" : "بوابة الموظفين"}</span>
+              <span>{locale === "en" ? "Privacy Policy" : "سياسة الخصوصية"}</span>
+            </Link>
+
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <Link
+              href="/terms"
+              className="text-slate-500 hover:text-[#207281] dark:text-slate-400 dark:hover:text-teal-300 transition-colors"
+            >
+              <span>{locale === "en" ? "Terms of Service" : "الشروط والأحكام"}</span>
             </Link>
           </div>
         </div>

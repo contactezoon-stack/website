@@ -29,7 +29,7 @@ const RECRUITMENT_GLOSSARY: Record<string, { en: string; ar: string }> = {
   "إثيوبيا": { en: "Ethiopia", ar: "إثيوبيا" },
   "كينيا": { en: "Kenya", ar: "كينيا" },
   "أوغندا": { en: "Uganda", ar: "أوغندا" },
-  "سيرلانكا": { en: "Sri Lanka", ar: "سيرلانكا" },
+  "سيرلانكا": { en: "Sri Lanka", ar: "سريلانكا" },
   "سريلانكا": { en: "Sri Lanka", ar: "سريلانكا" },
 
   // الحالات الاجتماعية

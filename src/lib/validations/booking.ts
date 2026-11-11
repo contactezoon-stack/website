@@ -24,15 +24,13 @@ export const clientBookingSchema = z.object({
     .optional()
     .or(z.literal("")),
 
-  // رقم الجوال الأساسي (يبدأ بـ 05 أو 5 ومكون من 10 أرقام)
+  // رقم الجوال الأساسي (سعودي أو دولي مع رمز الدولة)
   primaryPhone: z
     .string()
     .refine((val) => {
-      let clean = val.replace(/\s+/g, "").replace(/^[+]/, "");
-      if (clean.startsWith("966")) clean = "0" + clean.slice(3);
-      if (clean.startsWith("5") && clean.length === 9) clean = "0" + clean;
-      return /^05\d{8}$/.test(clean);
-    }, "رقم الجوال يجب أن يكون رقم سعودي صحيح يبدأ بـ 05 (10 أرقام)"),
+      const clean = val.replace(/\D/g, "");
+      return clean.length >= 8 && clean.length <= 15;
+    }, "رقم الجوال يجب أن يكون رقماً صحيحاً (بين 8 إلى 15 رقماً)"),
 
   // رقم جوال إضافي اختياري
   secondaryPhone: z
@@ -41,11 +39,9 @@ export const clientBookingSchema = z.object({
     .or(z.literal(""))
     .refine((val) => {
       if (!val) return true;
-      let clean = val.replace(/\s+/g, "").replace(/^[+]/, "");
-      if (clean.startsWith("966")) clean = "0" + clean.slice(3);
-      if (clean.startsWith("5") && clean.length === 9) clean = "0" + clean;
-      return /^05\d{8}$/.test(clean);
-    }, "رقم الجوال الإضافي يجب أن يبدأ بـ 05"),
+      const clean = val.replace(/\D/g, "");
+      return clean.length >= 8 && clean.length <= 15;
+    }, "رقم الجوال الإضافي يجب أن يكون رقماً صحيحاً"),
 
   // البريد الإلكتروني (اختياري)
   email: z.string().email("البريد الإلكتروني غير صالح").optional().or(z.literal("")),
@@ -90,7 +86,10 @@ export const publicBookingSchema = z.object({
   clientPhone: z
     .string()
     .trim()
-    .regex(/^05\d{8}$/, "رقم الجوال يجب أن يتكون من 10 أرقام ويبدأ بـ 05 (أرقام فقط بدون أحرف أو مسافات)"),
+    .refine((val) => {
+      const clean = val.replace(/\D/g, "");
+      return clean.length >= 8 && clean.length <= 15;
+    }, "رقم الجوال يجب أن يتكون من 8 إلى 15 رقماً صحيحاً"),
   secondaryPhone: z
     .string()
     .trim()
@@ -98,8 +97,9 @@ export const publicBookingSchema = z.object({
     .or(z.literal(""))
     .refine((val) => {
       if (!val) return true;
-      return /^05\d{8}$/.test(val);
-    }, "رقم الجوال الإضافي يجب أن يبدأ بـ 05 ويتكون من 10 أرقام"),
+      const clean = val.replace(/\D/g, "");
+      return clean.length >= 8 && clean.length <= 15;
+    }, "رقم الجوال الإضافي يجب أن يتكون من 8 إلى 15 رقماً"),
   clientIdNumber: z
     .string()
     .trim()

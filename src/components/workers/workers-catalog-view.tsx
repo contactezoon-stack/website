@@ -16,6 +16,7 @@ import {
 } from "@/data/workers-data";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
+import { matchesProfession, canonicalizeProfession } from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
 import {
   Sparkles,
@@ -87,9 +88,7 @@ export function WorkersCatalogView({
     const rel = searchParams.get("religion");
     const q = searchParams.get("q") || searchParams.get("search");
 
-    let prof = rawProf;
-    if (rawProf === "housemaid") prof = "domestic_worker";
-    if (rawProf === "babysitter") prof = "nanny";
+    const prof = rawProf && rawProf !== "all" ? canonicalizeProfession(rawProf) : undefined;
 
     if (nat || prof || rel || q) {
       setFilters((prev) => ({
@@ -176,7 +175,7 @@ export function WorkersCatalogView({
 
     // Profession
     if (filters.profession !== "all") {
-      result = result.filter((w) => w.profession === filters.profession);
+      result = result.filter((w) => matchesProfession(w, filters.profession));
     }
 
     // Religion

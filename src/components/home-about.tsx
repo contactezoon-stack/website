@@ -7,15 +7,17 @@ import {
   Layers,
   ArrowLeft,
   ArrowRight,
-  MessageCircle,
   Headphones,
   Sparkles,
   RefreshCw,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 
 export function HomeAbout() {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
@@ -32,7 +34,7 @@ export function HomeAbout() {
             <div className="relative w-full max-w-[650px] lg:max-w-none h-[400px] sm:h-[480px] lg:h-[560px] xl:h-[620px] lg:scale-110 xl:scale-115 transform-gpu transition-transform">
               <Image
                 src="/imgs/about-worker.png"
-                alt={locale === "en" ? "Kafaa Recruitment Office - Qualified & Trusted Domestic Labor" : "مكتب كفاءة للاستقدام - كوادر مؤهلة وموثوقة"}
+                alt={locale === "en" ? "Kafaa Recruitment Company - Qualified & Trusted Domestic Labor" : "شركة كفاءة للاستقدام - كوادر مؤهلة وموثوقة"}
                 fill
                 unoptimized
                 priority
@@ -107,12 +109,12 @@ export function HomeAbout() {
               </Link>
 
               <a
-                href="https://wa.me/966532986666"
+                href={getWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-[#0a2c3d] hover:text-[#288596] border border-slate-200 hover:border-[#288596] text-xs font-bold transition-all shadow-2xs flex items-center gap-2"
               >
-                <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                 <span>{locale === "en" ? "WhatsApp Consultation" : "استشارة استقدام عبر واتساب"}</span>
               </a>
             </div>

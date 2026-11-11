@@ -134,7 +134,7 @@ export const HERO_POSTERS: HeroPosterItem[] = [
     badge1: {
       icon: ShieldCheck,
       labelAr: "ترخيص مساند: 4027836",
-      subAr: "مكتب كفاءة المعتمد رسمياً",
+      subAr: "شركة كفاءة المعتمدة رسمياً",
       labelEn: "License: 4027836",
       subEn: "Official Accredited Agency",
       color: "#ffe082",

@@ -116,9 +116,9 @@ export const DEFAULT_RECRUITMENT_COUNTRIES: SeedCountry[] = [
   },
   {
     code: "LK",
-    nameAr: "سيرلانكا",
+    nameAr: "سريلانكا",
     nameEn: "Sri Lanka",
-    nationalityAr: "سيرلانكية",
+    nationalityAr: "سريلانكية",
     nationalityEn: "Sri Lankan",
     flagEmoji: "🇱🇰",
     flagUrl: "https://flagcdn.com/w80/lk.png",

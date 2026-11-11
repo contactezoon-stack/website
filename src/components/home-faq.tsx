@@ -3,20 +3,22 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import {
   HelpCircle,
   ChevronDown,
   Search,
-  MessageCircle,
   Phone,
   Sparkles,
   ShieldCheck,
   CheckCircle2,
   X,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 
 export function HomeFaq() {
   const { t, locale } = useTranslation();
+  const { getWhatsAppUrl, contactPhone } = useSystemSettings();
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [openIndex, setOpenIndex] = useState<number | null>(0); // First item open by default
@@ -236,17 +238,21 @@ export function HomeFaq() {
 
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
               <a
-                href="https://api.whatsapp.com/send?phone=966532986666&text=السلام%20عليكم%20لدي%20استفسار%20حول%20استقدام%20العمالة%20المنزلية"
+                href={getWhatsAppUrl(
+                  locale === "en"
+                    ? "Hello Kafaa Recruitment, I have an inquiry about domestic labor services."
+                    : "السلام عليكم، لدي استفسار حول استقدام العمالة المنزلية"
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4 fill-white" />
+                <WhatsAppIcon className="w-4 h-4 fill-white" />
                 <span>{faqData.btnWhatsapp}</span>
               </a>
 
               <a
-                href="tel:0163637171"
+                href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                 className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-bold shadow-2xs hover:scale-[1.02] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Phone className="w-4 h-4 text-[#ffe082]" />

@@ -57,7 +57,7 @@ export default function NotFoundPage() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-slate-100 text-xs text-slate-400">
-          <span>مكتب كفاءة للإستقدام | ترخيص مساند رقم 4027836</span>
+          <span>شركة كفاءة للإستقدام | ترخيص مساند رقم 4027836</span>
         </div>
       </div>
     </div>

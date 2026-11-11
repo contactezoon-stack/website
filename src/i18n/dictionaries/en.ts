@@ -7,7 +7,7 @@ import { agencyEn } from "./agency";
 
 export const en: Dictionary = {
   common: {
-    brandName: "Kafaa Recruitment Office",
+    brandName: "Kafaa Recruitment Company",
     brandSubtitle: "Musaned Certified Agency • KSA",
     musanedLicense: "Musaned License #",
     licenseNumber: "4027836",
@@ -28,7 +28,7 @@ export const en: Dictionary = {
     mobile2: "+966532999721",
     email: "info@kfr.sa",
     address: "Zamel Al-Sulaim Road, Unaizah, Qassim Region, Saudi Arabia",
-    aboutText: "Kafaa Recruitment Office is licensed by the Ministry of Human Resources (License #4027836), specialized in domestic worker recruitment adhering to high standards of transparency, speed, and precision.",
+    aboutText: "Kafaa Recruitment Company is licensed by the Ministry of Human Resources (License #4027836), specialized in domestic worker recruitment adhering to high standards of transparency, speed, and precision.",
   },
   nav: {
     home: "Home",
@@ -54,7 +54,7 @@ export const en: Dictionary = {
   },
   home: {
     hero: {
-      badgeBrand: "Kafaa Recruitment Office",
+      badgeBrand: "Kafaa Recruitment Company",
       badgeMusaned: "Musaned Certified License 4027836",
       title1: "Premier Domestic Worker Recruitment",
       titleHighlight: "in Saudi Arabia",
@@ -85,7 +85,7 @@ export const en: Dictionary = {
     about: {
       badge: "About Kafaa Recruitment",
       title: "Pioneering Domestic Recruitment with Modern Vision & Reliability",
-      desc1: "Kafaa Recruitment Office, an officially licensed Saudi institution under the Ministry of Human Resources and Social Development (License No. 4027836), is dedicated to providing an exceptional recruitment journey centered on transparency, integrity, and swift completion.",
+      desc1: "Kafaa Recruitment Company, an officially licensed Saudi institution under the Ministry of Human Resources and Social Development (License No. 4027836), is dedicated to providing an exceptional recruitment journey centered on transparency, integrity, and swift completion.",
       desc2: "We meticulously select qualified, well-trained candidates tailored to the culture and privacy of Saudi households, overseeing every milestone from contract signing to doorstep arrival.",
       feature1Title: "Officially Licensed & Certified",
       feature1Desc: "Documented Musaned contracts guaranteeing full legal protection for both sponsor and candidate.",
@@ -150,7 +150,7 @@ export const en: Dictionary = {
       role: "Customer Care & Sales",
       whatsappTooltip: "Instant WhatsApp Chat",
       callTooltip: "Direct Phone Call",
-      greeting: "Hello {name}, I would like to inquire about domestic worker recruitment from Kafaa Office.",
+      greeting: "Hello {name}, I would like to inquire about domestic worker recruitment from Kafaa Company.",
     },
     stats: {
       badge: "Key Milestones",
@@ -158,7 +158,7 @@ export const en: Dictionary = {
       subtitle: "The fruit of relentless dedication and trusted partnerships with thousands of Saudi families across the Kingdom.",
       stat1: "Contracts Successfully Completed",
       stat2: "Customer Satisfaction Rate",
-      stat3: "Days Official Replacement Warranty",
+      stat3: "Official Certified Warranty",
       stat4: "Musaned Compliance Rate",
     },
     requirements: {
@@ -172,10 +172,10 @@ export const en: Dictionary = {
       subtitle: "Clear and organized steps from candidate selection to home arrival with complete safety and ease.",
     },
     reviews: {
-      badge: "Google 4.9 Reviews",
+      badge: "Google 4.4 Reviews",
       title: "Verified Client Reviews & Testimonials",
-      subtitle: "Confidence and transparency testified by our valued clients on Google Maps.",
-      latestReviews: "Latest 10 Verified Reviews from Saudi Families",
+      subtitle: "Confidence and transparency testified by our valued clients across 1,500+ reviews on Google Maps.",
+      latestReviews: "Latest Verified Reviews from Saudi Families",
       verifiedGoogle: "Verified & Certified on Google Maps",
       viewGoogleMaps: "View All Reviews on Google Maps",
       addReview: "Add Your Review",
@@ -195,17 +195,17 @@ export const en: Dictionary = {
       messagePlaceholder: "Enter your inquiry or request details here...",
       send: "Send Message",
       successTitle: "Message Received Successfully!",
-      successDesc: "Thank you for reaching out to Kafaa. Our client consultant will contact you shortly.",
+      successDesc: "Thank you for reaching out to Kafaa Recruitment Company. Our client consultant will contact you shortly.",
       sendNew: "Send Another Message",
-      hq: "Headquarters:",
+      hq: "Company Headquarters:",
       address: "Zamel Al-Sulaim Road, Unaizah, Al-Qassim Region, Saudi Arabia",
-      hours: "Sat - Thu: 9:00 AM - 9:00 PM",
+      hours: "Sat - Thu: 9:00 AM - 1:00 PM | 4:00 PM - 9:00 PM (Fri Closed)",
       openGoogleMaps: "Open in Google Maps",
     },
     faq: {
       badge: "Frequently Asked Questions",
       title: "Everything You Need to Know About Recruitment",
-      subtitle: "Clear and straightforward answers to the most common questions regarding recruitment procedures, timelines, and guarantees through Musaned and Kafaa Office.",
+      subtitle: "Clear and straightforward answers to the most common questions regarding recruitment procedures, timelines, and guarantees through Musaned and Kafaa Recruitment Company.",
       searchPlaceholder: "Search frequently asked questions...",
       categories: {
         all: "All Questions",
@@ -241,7 +241,7 @@ export const en: Dictionary = {
         },
         {
           q: "Which countries and professions are currently available for recruitment?",
-          a: "We recruit from accredited countries including the Philippines, Indonesia, Kenya, Uganda, Sri Lanka, and Ethiopia. Available roles include Housemaids, Private Cooks, Nannies / Babysitters, Elderly Caregivers, and Private Drivers.",
+          a: "We recruit from accredited countries including the Philippines, Indonesia, Kenya, Uganda, Sri Lanka, and Ethiopia. Available roles include Housemaids, Private Cooks, Nannies / Babysitters, and Elderly Caregivers.",
           cat: "selection",
         },
         {

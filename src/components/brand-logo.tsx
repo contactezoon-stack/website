@@ -71,7 +71,7 @@ export function BrandLogo({
             isLightBackground ? "text-[#0a2c3d]" : "text-white"
           }`}
         >
-          <span>مكتب </span>
+          <span>شركة </span>
           <span className="text-[#cca04c]">كفاءة </span>
           <span>للإستقدام</span>
         </div>
@@ -80,7 +80,7 @@ export function BrandLogo({
             isLightBackground ? "text-[#837c50]" : "text-[#cca04c]"
           }`}
         >
-          KAFAA RECRUITMENT OFFICE
+          KAFAA RECRUITMENT COMPANY
         </div>
       </div>
     </div>

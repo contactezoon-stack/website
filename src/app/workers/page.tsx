@@ -3,24 +3,25 @@ import { Suspense } from "react";
 import { WorkersCatalogView } from "@/components/workers/workers-catalog-view";
 import { getWorkersAction } from "@/lib/actions/workers";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
+import { canonicalizeProfession } from "@/lib/utils/profession";
 
 export const metadata: Metadata = {
-  title: "كتالوج السير الذاتية المتاحة | مكتب كفاءة للإستقدام",
+  title: "كتالوج السير الذاتية المتاحة | شركة كفاءة للإستقدام",
   description:
-    "استعرض السير الذاتية المتاحة للعمالة المنزلية من الفلبين، إندونيسيا، إثيوبيا، كينيا، أوغندا، وسيريلانكا. شاهد فيديوهات المقابلات والمهارات واحجز عاملتك فورياً عبر مساند مع ضمان 90 يوماً.",
+    "استعرض السير الذاتية المتاحة للعمالة المنزلية من الفلبين، إندونيسيا، إثيوبيا، كينيا، أوغندا، وسريلانكا. شاهد فيديوهات المقابلات والمهارات واحجز عاملتك فورياً عبر مساند مع ضمان 90 يوماً.",
   keywords: [
     "سير ذاتية عمالة منزلية",
     "استقدام فلبين",
     "استقدام إندونيسيا",
     "استقدام إثيوبيا",
-    "استقدام سيرلانكا",
+    "استقدام سريلانكا",
     "عاملات كينيا",
     "خادمات مساند",
     "حجز عاملة منزلية",
-    "مكتب كفاءة عنيزة",
+    "شركة كفاءة عنيزة",
   ],
   openGraph: {
-    title: "كتالوج السير الذاتية المتاحة للاستقدام الفوري | كفاءة",
+    title: "كتالوج السير الذاتية المتاحة للاستقدام الفوري | شركة كفاءة للإستقدام",
     description:
       "تصفح السير الذاتية المعتمدة والمفحوصة طبياً للعمالة المنزلية. حجز فوري ومباشر مع توثيق عبر منصة مساند.",
   },
@@ -36,7 +37,8 @@ export default async function WorkersPage({ searchParams }: PageProps) {
     ? ((resolvedParams.nationality || resolvedParams.country) as string)
     : undefined;
   const nationality = rawNat ? canonicalizeNationality(rawNat) : undefined;
-  const profession = typeof resolvedParams.profession === "string" ? resolvedParams.profession : undefined;
+  const rawProf = typeof resolvedParams.profession === "string" ? resolvedParams.profession : undefined;
+  const profession = rawProf && rawProf !== "all" ? canonicalizeProfession(rawProf) : undefined;
   const religion = typeof resolvedParams.religion === "string" ? resolvedParams.religion : undefined;
   const searchQuery = typeof (resolvedParams.q || resolvedParams.search) === "string"
     ? ((resolvedParams.q || resolvedParams.search) as string)

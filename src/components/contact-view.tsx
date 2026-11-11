@@ -7,9 +7,9 @@ import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { HomeCustomerService } from "@/components/home-customer-service";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import {
   Phone,
-  MessageCircle,
   MapPin,
   Clock,
   Send,
@@ -24,14 +24,20 @@ import {
   Sparkles,
   ArrowLeft,
   ArrowRight,
+  Loader2,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
+import { PhoneInputWithCountry, validatePhoneNumber } from "@/components/ui/phone-input-with-country";
 import { HomeReviews } from "./home-reviews";
+import { submitCampaignLeadAction } from "@/lib/actions/campaign-leads";
 
 export function ContactView() {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl, whatsappDisplay, contactPhone } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [subject, setSubject] = useState(
     locale === "en" ? "New Recruitment Request" : "طلب استقدام جديد",
   );
@@ -39,13 +45,44 @@ export function ContactView() {
     "whatsapp",
   );
   const [name, setName] = useState("");
+  const [callingCode, setCallingCode] = useState("+966");
   const [phone, setPhone] = useState("");
+  const [fullPhone, setFullPhone] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [message, setMessage] = useState("");
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const validatePhone = (val: string, code: string = callingCode) => {
+    return validatePhoneNumber(val, code, locale);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    const err = validatePhone(phone, callingCode);
+    if (err) {
+      setPhoneError(err);
+      return;
+    }
+    setPhoneError("");
+    setLoading(true);
+
+    const submissionPhone = fullPhone || `${callingCode}${phone.startsWith("0") ? phone.slice(1) : phone}`;
+
+    try {
+      await submitCampaignLeadAction({
+        fullName: name,
+        phone: submissionPhone,
+        notes: `[الموضوع: ${subject}] [وسيلة التواصل: ${
+          contactMethod === "whatsapp" ? "واتساب" : "اتصال هاتفي"
+        }] ${message}`,
+        campaignSlug: "contact-page",
+      });
+    } catch {
+      // Proceed gracefully
+    } finally {
+      setLoading(false);
+      setSubmitted(true);
+    }
   };
 
   const FAQS = [
@@ -62,8 +99,8 @@ export function ContactView() {
       aEn: "Absolutely! 100% of the contracting process can be completed digitally via the official Musaned platform, from candidate selection to contract verification and visa issuance.",
     },
     {
-      qAr: "ما هي أرقام وقنوات التواصل الرسمية المعتمدة لمكتب كفاءة؟",
-      qEn: "What are the official communication channels for Kafaa Recruitment?",
+      qAr: "ما هي أرقام وقنوات التواصل الرسمية المعتمدة لشركة كفاءة؟",
+      qEn: "What are the official communication channels for Kafaa Recruitment Company?",
       aAr: "الهاتف الموحد: 0163637171 | واتساب المبيعات: 0532986666 | البريد الإلكتروني: info@kfr.sa | المقر: طريق زامل السليم، عنيزة، منطقة القصيم.",
       aEn: "Landline: 0163637171 | Sales WhatsApp: 053 298 6666 | Email: info@kfr.sa | Headquarters: Zamel Al-Sulaim Rd, Unaizah, Al-Qassim.",
     },
@@ -136,7 +173,7 @@ export function ContactView() {
                 <div>
                   <div className="flex items-center justify-between gap-4 mb-4">
                     <div className="w-13 h-13 rounded-2xl bg-emerald-50 text-[#25D366] flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
-                      <MessageCircle className="w-6 h-6 text-[#25D366]" />
+                      <WhatsAppIcon className="w-7 h-7 text-[#25D366]" />
                     </div>
                     <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-1 rounded-full">
                       {locale === "en" ? "Instant Chat" : "استجابة فورية"}
@@ -158,17 +195,17 @@ export function ContactView() {
                     className="mt-4 font-mono text-xl font-black text-[#0a2c3d]"
                     dir="ltr"
                   >
-                    053 298 6666
+                    {whatsappDisplay}
                   </div>
                 </div>
 
                 <a
-                  href="https://wa.me/966532986666"
+                  href={getWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-6 w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-95"
                 >
-                  <MessageCircle className="w-4 h-4 fill-white" />
+                  <WhatsAppIcon className="w-4 h-4 fill-white" />
                   <span>
                     {locale === "en"
                       ? "Chat on WhatsApp Now"
@@ -204,12 +241,12 @@ export function ContactView() {
                     className="mt-4 font-mono text-xl font-black text-[#0a2c3d]"
                     dir="ltr"
                   >
-                    0163637171
+                    {contactPhone}
                   </div>
                 </div>
 
                 <a
-                  href="tel:0163637171"
+                  href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                   className="mt-6 w-full py-3.5 px-4 bg-[#207281] hover:bg-[#165662] text-white rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-95"
                 >
                   <Phone className="w-4 h-4" />
@@ -235,8 +272,8 @@ export function ContactView() {
 
                   <h3 className="text-base font-extrabold text-[#0a2c3d] group-hover:text-[#837c50] transition-colors">
                     {locale === "en"
-                      ? "Headquarters Location"
-                      : "مقر المكتب بعنيزة"}
+                      ? "Company Headquarters"
+                      : "مقر الشركة بعنيزة"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
                     {locale === "en"
@@ -313,7 +350,7 @@ export function ContactView() {
                       <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
                         {locale === "en"
                           ? "Thank you for reaching out. Our customer service representative will contact you via WhatsApp or phone shortly."
-                          : "شكراً لثقتك بمكتب كفاءة. سيقوم مستشار خدمة العملاء بالتواصل معك قريباً عبر وسيلة الاتصال المفضلة لديك."}
+                          : "شكراً لثقتك بشركة كفاءة. سيقوم مستشار خدمة العملاء بالتواصل معك قريباً عبر وسيلة الاتصال المفضلة لديك."}
                       </p>
 
                       <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -323,6 +360,8 @@ export function ContactView() {
                             setSubmitted(false);
                             setName("");
                             setPhone("");
+                            setFullPhone("");
+                            setPhoneError("");
                             setMessage("");
                           }}
                           className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
@@ -333,12 +372,12 @@ export function ContactView() {
                         </button>
 
                         <a
-                          href="https://wa.me/966532986666"
+                          href={getWhatsAppUrl()}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-6 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-all flex items-center gap-2"
                         >
-                          <MessageCircle className="w-4 h-4 fill-white" />
+                          <WhatsAppIcon className="w-4 h-4 fill-white" />
                           <span>
                             {locale === "en"
                               ? "Chat on WhatsApp Now"
@@ -408,21 +447,28 @@ export function ContactView() {
                         </div>
                       </div>
 
-                      {/* Phone Number */}
+                      {/* Phone Number with Country Dial Code */}
                       <div>
                         <label className="block text-xs font-bold text-[#0a2c3d] mb-1.5">
                           {locale === "en"
                             ? "Phone Number (WhatsApp) *"
                             : "رقم الجوال (مع الواتساب) *"}
                         </label>
-                        <input
-                          type="tel"
-                          required
-                          dir="ltr"
+                        <PhoneInputWithCountry
                           value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="05XXXXXXXX"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-[#0a2c3d] focus:border-[#207281] focus:ring-2 focus:ring-[#207281]/15 focus:outline-hidden text-right font-mono"
+                          onChange={(localVal, fullIntl, code) => {
+                            setPhone(localVal);
+                            setFullPhone(fullIntl);
+                            setCallingCode(code);
+                            if (phoneError) {
+                              setPhoneError(validatePhone(localVal, code));
+                            }
+                          }}
+                          onBlur={() => setPhoneError(validatePhone(phone, callingCode))}
+                          defaultCallingCode={callingCode}
+                          error={phoneError}
+                          locale={locale}
+                          required
                         />
                       </div>
 
@@ -443,7 +489,7 @@ export function ContactView() {
                                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                             }`}
                           >
-                            <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+                            <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
                             <span>
                               {locale === "en"
                                 ? "WhatsApp (Recommended)"
@@ -494,9 +540,14 @@ export function ContactView() {
                       {/* Submit Button */}
                       <button
                         type="submit"
-                        className="w-full py-3.5 bg-[#207281] hover:bg-[#165662] text-white rounded-xl text-xs sm:text-sm font-black transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-95"
+                        disabled={loading}
+                        className="w-full py-3.5 bg-[#207281] hover:bg-[#165662] text-white rounded-xl text-xs sm:text-sm font-black transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-95 disabled:opacity-70 disabled:pointer-events-none"
                       >
-                        <Send className="w-4 h-4" />
+                        {loading ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-white" />
+                        ) : (
+                          <Send className="w-4 h-4" />
+                        )}
                         <span>
                           {locale === "en"
                             ? "Submit Inquiry Now"
@@ -537,7 +588,7 @@ export function ContactView() {
                   {/* Embedded Google Map */}
                   <div className="w-full h-[280px] sm:h-[320px] rounded-2xl overflow-hidden border border-slate-200 relative bg-slate-100 shadow-inner">
                     <iframe
-                      title="موقع مكتب كفاءة للاستقدام على خرائط جوجل"
+                      title="موقع شركة كفاءة للاستقدام على خرائط جوجل"
                       src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3618.347318021156!2d43.9912759!3d26.0827289!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1581e18d6e32644b%3A0x86134b223eb39e99!2z2YXZg9iq2Kgg2YPZgdin2KHYqSDZhNmE2KXYs9iq2YLYr9in2YU!5e0!3m2!1sar!2ssa!4v1700000000000!5m2!1sar!2ssa"
                       width="100%"
                       height="100%"

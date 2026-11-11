@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { WorkerCV } from "@/types/worker";
 import { getCurrentSession } from "@/lib/auth/session";
 import { resolveNationality, canonicalizeNationality } from "@/lib/utils/nationality";
+import { canonicalizeProfession } from "@/lib/utils/profession";
 
 // ==========================================
 // Default Seed Agencies for the 6 Approved Countries
@@ -329,9 +330,56 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
       conditions.push(eq(workerCvs.religion, filters.religion as any));
     }
 
-    // Profession filter
+    // Profession filter (Supports canonical IDs and Arabic descriptions)
     if (filters?.profession && filters.profession !== "all") {
-      conditions.push(eq(workerCvs.profession, filters.profession));
+      const canonical = canonicalizeProfession(filters.profession);
+      if (canonical === "cook") {
+        conditions.push(
+          or(
+            ilike(workerCvs.profession, "%طباخ%"),
+            ilike(workerCvs.profession, "%cook%"),
+            ilike(workerCvs.profession, "%chef%"),
+            eq(workerCvs.skillCooking, true)
+          )
+        );
+      } else if (canonical === "nanny") {
+        conditions.push(
+          or(
+            ilike(workerCvs.profession, "%مرب%"),
+            ilike(workerCvs.profession, "%أطفال%"),
+            ilike(workerCvs.profession, "%اطفال%"),
+            ilike(workerCvs.profession, "%nanny%"),
+            ilike(workerCvs.profession, "%babysitter%"),
+            eq(workerCvs.skillChildCare, true),
+            eq(workerCvs.skillInfantsCare, true)
+          )
+        );
+      } else if (canonical === "elderly_care") {
+        conditions.push(
+          or(
+            ilike(workerCvs.profession, "%كبار%"),
+            ilike(workerCvs.profession, "%مسن%"),
+            ilike(workerCvs.profession, "%elder%"),
+            ilike(workerCvs.profession, "%care%"),
+            eq(workerCvs.skillElderlyCare, true)
+          )
+        );
+      } else if (canonical === "domestic_worker") {
+        conditions.push(
+          or(
+            ilike(workerCvs.profession, "%عامل%"),
+            ilike(workerCvs.profession, "%منزل%"),
+            ilike(workerCvs.profession, "%خادم%"),
+            ilike(workerCvs.profession, "%نظاف%"),
+            ilike(workerCvs.profession, "%تنظيف%"),
+            ilike(workerCvs.profession, "%house%"),
+            ilike(workerCvs.profession, "%maid%"),
+            eq(workerCvs.skillCleaning, true)
+          )
+        );
+      } else {
+        conditions.push(ilike(workerCvs.profession, `%${filters.profession}%`));
+      }
     }
 
     // Agency filter (Enforced for external agency users or optional filter for admin)
@@ -467,9 +515,9 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
         weightKg: worker.weightKg || undefined,
         educationLevelAr: worker.educationLevel || "ثانوية عامة",
         educationLevelEn: worker.educationLevel || "High School",
-        profession: worker.profession || "عاملة منزلية",
-        professionAr: worker.profession || "عاملة منزلية ورعاية أطفال",
-        professionEn: "Domestic Worker",
+        profession: canonicalizeProfession(worker.profession),
+        professionAr: worker.profession || "عاملة منزلية",
+        professionEn: canonicalizeProfession(worker.profession) === "cook" ? "Cook" : canonicalizeProfession(worker.profession) === "nanny" ? "Nanny" : canonicalizeProfession(worker.profession) === "elderly_care" ? "Elderly Care" : "Domestic Worker",
 
         // Media items
         personalPhotoUrl: worker.personalPhotoUrl,
@@ -1481,9 +1529,9 @@ export async function getWorkerByIdAction(idOrRef: string): Promise<WorkerCV | n
           weightKg: worker.weightKg ? Number(worker.weightKg) : undefined,
           educationLevelAr: worker.educationLevel || "ثانوية عامة",
           educationLevelEn: worker.educationLevel || "Secondary School",
-          profession: "domestic_worker",
+          profession: canonicalizeProfession(worker.profession),
           professionAr: worker.profession || "عاملة منزلية",
-          professionEn: worker.profession || "Domestic Worker",
+          professionEn: canonicalizeProfession(worker.profession) === "cook" ? "Cook" : canonicalizeProfession(worker.profession) === "nanny" ? "Nanny" : canonicalizeProfession(worker.profession) === "elderly_care" ? "Elderly Care" : "Domestic Worker",
           personalPhotoUrl: worker.personalPhotoUrl || "/placeholder-avatar.png",
           standingPhotoUrl: worker.standingPhotoUrl || worker.personalPhotoUrl || "/placeholder-avatar.png",
           passportPhotoUrl: worker.passportPhotoUrl || "",

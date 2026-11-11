@@ -27,6 +27,7 @@ import {
   Clock,
   Plane,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import Image from "next/image";
 import { HijriDatePicker } from "@/components/ui/hijri-date-picker";
 import { WorkerCV } from "@/types/worker";
@@ -715,7 +716,7 @@ export function BookingModal({
   // Strict digit and format handlers
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.replace(/\D/g, "");
-    if (val.length <= 10) {
+    if (val.length <= 15) {
       setClientPhone(val);
       if (fieldErrors.clientPhone) {
         setFieldErrors((prev) => {
@@ -729,7 +730,7 @@ export function BookingModal({
 
   const handleSecondaryPhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.replace(/\D/g, "");
-    if (val.length <= 10) {
+    if (val.length <= 15) {
       setSecondaryPhone(val);
       if (fieldErrors.secondaryPhone) {
         setFieldErrors((prev) => {
@@ -1146,7 +1147,7 @@ export function BookingModal({
                               : "text-slate-400"
                           }`}
                         >
-                          {clientPhone.length}/10
+                          {clientPhone.length}/15
                         </span>
                       </div>
                       <div className="relative">
@@ -1154,12 +1155,12 @@ export function BookingModal({
                           type="tel"
                           inputMode="numeric"
                           pattern="[0-9]*"
-                          maxLength={10}
+                          maxLength={15}
                           required
                           disabled={isUnavailable}
                           value={clientPhone}
                           onChange={handlePhoneChange}
-                          placeholder="05XXXXXXXX"
+                          placeholder="05XXXXXXXX أو رقم دولي"
                           dir="ltr"
                           className={`w-full px-3.5 py-2.5 bg-slate-50/70 border rounded-xl font-mono font-bold focus:outline-hidden focus:bg-white focus:ring-3 focus:ring-[#207281]/15 transition-all text-xs ${
                             fieldErrors.clientPhone
@@ -1171,10 +1172,6 @@ export function BookingModal({
                       {fieldErrors.clientPhone ? (
                         <p className="text-[10px] text-red-600 font-bold mt-1">
                           {fieldErrors.clientPhone}
-                        </p>
-                      ) : clientPhone.length > 0 && !clientPhone.startsWith("05") ? (
-                        <p className="text-[10px] text-amber-600 font-bold mt-1">
-                          {isAr ? "⚠️ يجب أن يبدأ بـ 05" : "Must start with 05"}
                         </p>
                       ) : (
                         <p className="text-[9px] text-slate-400 mt-1">
@@ -1201,11 +1198,11 @@ export function BookingModal({
                       type="tel"
                       inputMode="numeric"
                       pattern="[0-9]*"
-                      maxLength={10}
+                      maxLength={15}
                       disabled={isUnavailable}
                       value={secondaryPhone}
                       onChange={handleSecondaryPhoneChange}
-                      placeholder="05XXXXXXXX"
+                      placeholder="05XXXXXXXX أو رقم دولي"
                       dir="ltr"
                       className="w-full px-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl font-mono font-medium focus:outline-hidden focus:border-[#207281] focus:bg-white focus:ring-3 focus:ring-[#207281]/15 transition-all text-xs"
                     />
@@ -1675,7 +1672,7 @@ export function BookingModal({
                   rel="noopener noreferrer"
                   className="w-full py-3.5 bg-[#25D366] hover:bg-[#20bd5a] hover:shadow-lg hover:shadow-emerald-500/25 text-white rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-[0.99]"
                 >
-                  <MessageCircle className="w-4 h-4 fill-white" />
+                  <WhatsAppIcon className="w-4 h-4 fill-white" />
                   <span>
                     {isAr
                       ? "تأكيد الطلب الفوري عبر واتساب"

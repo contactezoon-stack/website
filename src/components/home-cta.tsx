@@ -2,11 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { MessageCircle, Phone, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { Phone, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 
 export function HomeCta() {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl, contactPhone } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
@@ -36,21 +39,21 @@ export function HomeCta() {
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-3.5 shrink-0">
             <a
-              href="https://api.whatsapp.com/send?phone=966532986666"
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20ba5a] text-white px-6 py-3.5 rounded-xl text-xs font-bold transition-all shadow-lg hover:scale-105 cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" />
+              <WhatsAppIcon className="w-4 h-4 fill-white" />
               <span>{locale === "en" ? "Instant WhatsApp" : "محادثة واتساب فورية"}</span>
             </a>
 
             <a
-              href="tel:0163637171"
+              href={`tel:${contactPhone.replace(/\s+/g, "")}`}
               className="inline-flex items-center gap-2 bg-white text-[#0a2c3d] hover:bg-[#f0f8f9] px-6 py-3.5 rounded-xl text-xs font-bold transition-all shadow-md"
             >
               <Phone className="w-4 h-4 text-[#288596]" />
-              <span dir="ltr">0163637171</span>
+              <span dir="ltr">{contactPhone}</span>
             </a>
 
             <Link

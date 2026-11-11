@@ -31,8 +31,10 @@ import {
   ChevronLeft,
   X,
   Trash2,
-  ArrowUpRight
+  ArrowUpRight,
+  MessageSquare
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import Image from "next/image";
 import Link from "next/link";
 import { 
@@ -68,7 +70,7 @@ export function BookingsView({
 
   const [leads, setLeads] = useState<BookingLeadItem[]>(initialLeads);
   const [stats, setStats] = useState<BookingsStats>(initialStats);
-  const [activeTab, setActiveTab] = useState<"unassigned" | "my_leads" | "converted" | "cancelled">(
+  const [activeTab, setActiveTab] = useState<"unassigned" | "website_inquiries" | "my_leads" | "converted" | "cancelled">(
     initialStats.unassignedNew > 0 ? "unassigned" : "my_leads"
   );
   const [searchQuery, setSearchQuery] = useState("");
@@ -116,7 +118,7 @@ export function BookingsView({
     });
   };
 
-  const handleTabChange = (tab: "unassigned" | "my_leads" | "converted" | "cancelled") => {
+  const handleTabChange = (tab: "unassigned" | "website_inquiries" | "my_leads" | "converted" | "cancelled") => {
     setActiveTab(tab);
     startTransition(async () => {
       const res = await getBookingsAction({ tab, searchQuery });
@@ -333,9 +335,8 @@ export function BookingsView({
       </div>
 
       {/* ============================================================== */}
-      {/* 2. Interactive KPI Stats Cards                                  */}
-      {/* ============================================================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 2. Interactive KPI Stats Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         
         {/* Unassigned Leads */}
         <div 
@@ -359,6 +360,32 @@ export function BookingsView({
             <span>{isAr ? "في الصندوق المشترك" : "In Shared Pool"}</span>
             <span className="text-rose-600 font-bold group-hover:translate-x-0.5 transition-transform">
               {isAr ? "استلم الآن ←" : "Claim Now →"}
+            </span>
+          </div>
+        </div>
+
+        {/* Dedicated Website Inquiries Box */}
+        <div 
+          onClick={() => handleTabChange("website_inquiries")}
+          className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 cursor-pointer relative overflow-hidden group ${
+            activeTab === "website_inquiries" 
+              ? "bg-teal-50/90 border-teal-400 ring-2 ring-teal-400/40 shadow-md scale-[1.01]" 
+              : "bg-white border-slate-200/90 hover:border-teal-300 hover:shadow-md"
+          }`}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-black text-slate-700">{isAr ? "استفسارات وتواصل الموقع" : "Website Inquiries"}</span>
+            <span className="w-8 h-8 rounded-xl bg-teal-100 text-[#207281] flex items-center justify-center font-bold">
+              <MessageSquare className="w-4 h-4 text-[#207281]" />
+            </span>
+          </div>
+          <div className="text-3xl font-black text-[#207281] font-mono tracking-tight">
+            {stats.websiteInquiries || 0}
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2 font-medium">
+            <span>{isAr ? "خدمة العملاء والرسائل" : "Customer messages"}</span>
+            <span className="text-[#207281] font-bold group-hover:translate-x-0.5 transition-transform">
+              {isAr ? "فتح الصندوق ←" : "Open Inbox →"}
             </span>
           </div>
         </div>
@@ -466,6 +493,27 @@ export function BookingsView({
                 activeTab === "unassigned" ? "bg-white text-rose-600" : "bg-rose-100 text-rose-600"
               }`}>
                 {stats.unassignedNew}
+              </span>
+            )}
+          </button>
+
+          {/* Dedicated Website Inquiries Tab */}
+          <button
+            type="button"
+            onClick={() => handleTabChange("website_inquiries")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              activeTab === "website_inquiries"
+                ? "bg-[#207281] text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>{isAr ? "صندوق استفسارات الموقع" : "Website Inquiries"}</span>
+            {(stats.websiteInquiries || 0) > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                activeTab === "website_inquiries" ? "bg-white text-[#207281]" : "bg-teal-100 text-teal-800"
+              }`}>
+                {stats.websiteInquiries}
               </span>
             )}
           </button>
@@ -589,12 +637,34 @@ export function BookingsView({
             const isUnassigned = lead.status === "unassigned_new";
             const isMyLead = lead.assignedEmployee?.id === currentUserId;
             
-            // Clean phone for whatsapp
-            const cleanPhone = lead.client.primaryPhone.replace(/\D/g, "");
-            const whatsappMsg = isAr 
-              ? `السلام عليكم أ. ${lead.client.fullName}، معك ${currentUserName} من مكتب كفاءة للإستقدام بخصوص طلب حجز العاملة (${lead.worker.fullNameAr || lead.worker.fullNameEn}) بالكود [${lead.worker.referenceCode}]. نسعد بخدمتك لإتمام العقد عبر مساند.`
-              : `Hello ${lead.client.fullName}, this is ${currentUserName} from Kafaa Recruitment regarding your booking for (${lead.worker.fullNameEn || lead.worker.fullNameAr}) [${lead.worker.referenceCode}]. We are pleased to assist you with Musaned processing.`;
-            const whatsappUrl = `https://api.whatsapp.com/send?phone=966${cleanPhone.replace(/^0/, "")}&text=${encodeURIComponent(whatsappMsg)}`;
+            // Clean and format phone for WhatsApp international link
+            const rawPhoneDigits = lead.client.primaryPhone.replace(/\D/g, "");
+            const hasCountryCode = 
+              rawPhoneDigits.startsWith("966") ||
+              rawPhoneDigits.startsWith("972") ||
+              rawPhoneDigits.startsWith("970") ||
+              rawPhoneDigits.startsWith("971") ||
+              rawPhoneDigits.startsWith("965") ||
+              rawPhoneDigits.startsWith("974") ||
+              rawPhoneDigits.startsWith("973") ||
+              rawPhoneDigits.startsWith("968") ||
+              rawPhoneDigits.startsWith("962") ||
+              rawPhoneDigits.startsWith("20");
+            const whatsappPhone = hasCountryCode 
+              ? rawPhoneDigits 
+              : rawPhoneDigits.startsWith("0") 
+              ? `966${rawPhoneDigits.slice(1)}` 
+              : `966${rawPhoneDigits}`;
+
+            const isWebsiteInquiry = lead.trackingCode.startsWith("KFR-INQ") || lead.notes?.includes("استفسار من الموقع");
+            const whatsappMsg = isWebsiteInquiry
+              ? (isAr 
+                  ? `السلام عليكم أ. ${lead.client.fullName}، معك ${currentUserName} من شركة كفاءة للإستقدام بخصوص استفسارك عبر الموقع. نسعد بخدمتك والإجابة على كافة تفاصيل طلبك.`
+                  : `Hello ${lead.client.fullName}, this is ${currentUserName} from Kafaa Recruitment regarding your inquiry on our website. We are delighted to assist you.`)
+              : (isAr 
+                  ? `السلام عليكم أ. ${lead.client.fullName}، معك ${currentUserName} من مكتب كفاءة للإستقدام بخصوص طلب حجز العاملة (${lead.worker.fullNameAr || lead.worker.fullNameEn}) بالكود [${lead.worker.referenceCode}]. نسعد بخدمتك لإتمام العقد عبر مساند.`
+                  : `Hello ${lead.client.fullName}, this is ${currentUserName} from Kafaa Recruitment regarding your booking for (${lead.worker.fullNameEn || lead.worker.fullNameAr}) [${lead.worker.referenceCode}]. We are pleased to assist you with Musaned processing.`);
+            const whatsappUrl = `https://api.whatsapp.com/send?phone=${whatsappPhone}&text=${encodeURIComponent(whatsappMsg)}`;
 
             return (
               <div
@@ -628,8 +698,16 @@ export function BookingsView({
                       )}
                     </button>
 
+                    {/* Website Inquiry Badge */}
+                    {isWebsiteInquiry && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-teal-500/15 to-emerald-500/15 border border-teal-500/30 text-[#207281] dark:text-teal-300 text-xs font-black">
+                        <span>📩</span>
+                        <span>{isAr ? "استفسار من الموقع" : "Website Inquiry"}</span>
+                      </span>
+                    )}
+
                     {/* Campaign Lead Badge if applicable */}
-                    {(lead.trackingCode.startsWith("KFR-CAM") || lead.notes?.includes("الحملة الإعلانية")) && (
+                    {!isWebsiteInquiry && (lead.trackingCode.startsWith("KFR-CAM") || lead.notes?.includes("الحملة الإعلانية")) && (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-black">
                         <span>🎯</span>
                         <span>{isAr ? "عميل إعلانات (صفحة العروض)" : "Ad Campaign Lead"}</span>
@@ -930,7 +1008,7 @@ export function BookingsView({
                         className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
                         title={isAr ? "محادثة واتساب مباشرة مع العميل" : "Direct WhatsApp chat"}
                       >
-                        <MessageCircle className="w-4 h-4 fill-white" />
+                        <WhatsAppIcon className="w-4 h-4 fill-white" />
                         <span>{isAr ? "محادثة واتساب فورية" : "Direct WhatsApp"}</span>
                       </a>
 

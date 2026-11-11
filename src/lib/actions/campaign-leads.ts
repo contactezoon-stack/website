@@ -128,9 +128,21 @@ export async function submitCampaignLeadAction(
     }
 
     // 6. Insert booking request so it appears in /admin/bookings inbox
-    let trackingCode = `KFR-CAM-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const isContactInquiry = input.campaignSlug === "home-contact" || input.campaignSlug === "contact-page";
+    let trackingCode = isContactInquiry
+      ? `KFR-INQ-2026-${Math.floor(1000 + Math.random() * 9000)}`
+      : `KFR-CAM-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
     if (clientId && matchedWorker) {
-      const notesDetails = `🎯 عميل من الحملة الإعلانية (صفحة العروض) • الجنسية المطلوبة: ${input.targetNationality || "عام"} • المهنة: ${input.profession || "عاملة منزلية"}${input.city ? ` • المدينة: ${input.city}` : ""}${input.notes ? ` • ملاحظات: ${input.notes}` : ""}`;
+      const sourceLabel = input.campaignSlug === "home-contact"
+        ? "الصفحة الرئيسية"
+        : input.campaignSlug === "contact-page"
+        ? "صفحة تواصل معنا"
+        : "صفحة العروض";
+
+      const notesDetails = isContactInquiry
+        ? `📩 استفسار من الموقع [${sourceLabel}] • ${input.notes || ""}`
+        : `🎯 عميل من الحملة الإعلانية (صفحة العروض) • الجنسية المطلوبة: ${input.targetNationality || "عام"} • المهنة: ${input.profession || "عاملة منزلية"}${input.city ? ` • المدينة: ${input.city}` : ""}${input.notes ? ` • ملاحظات: ${input.notes}` : ""}`;
 
       const [newBooking] = await db
         .insert(bookingRequests)
@@ -150,10 +162,17 @@ export async function submitCampaignLeadAction(
 
     // 7. Send Instant Team Notification for all employees
     try {
+      const notifTitle = isContactInquiry
+        ? `📩 استفسار جديد من نموذج الموقع: ${cleanName}`
+        : "🎯 عميل جديد من حملة الإعلانات";
+      const notifMsg = isContactInquiry
+        ? `العميل (${cleanName} - ${cleanPhone}) أرسل استفساراً جديداً: ${input.notes || "طلب استقدام"}. كود المتابعة: ${trackingCode}`
+        : `العميل (${cleanName} - ${cleanPhone}) مهتم باستقدام [${input.targetNationality || "عام"}] عبر صفحة الإعلانات. كود الطلب: ${trackingCode}`;
+
       await db.insert(notifications).values({
         targetRole: "employee",
-        title: "🎯 عميل جديد من حملة الإعلانات",
-        message: `العميل (${cleanName} - ${cleanPhone}) مهتم باستقدام [${input.targetNationality || "عام"}] عبر صفحة الإعلانات. كود الطلب: ${trackingCode}`,
+        title: notifTitle,
+        message: notifMsg,
         type: "NEW_BOOKING",
         link: `/admin/bookings`,
       });

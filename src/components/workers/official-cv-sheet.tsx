@@ -8,7 +8,6 @@ import {
   Printer,
   Share2,
   Check,
-  MessageCircle,
   X,
   ShieldCheck,
   CheckCircle2,
@@ -17,6 +16,7 @@ import {
   FileDown,
   Download,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { useTranslation } from "@/i18n/context";
 
 interface OfficialCvSheetProps {
@@ -224,8 +224,8 @@ export function OfficialCvSheet({
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-xs font-bold text-slate-800">
               {locale === "en"
-                ? "Official Certified CV Form - Kafaa Recruitment"
-                : "نموذج السيرة الرسمية المعتمدة - مكتب كفاءة للإستقدام"}
+                ? "Official Certified CV Form - Kafaa Recruitment Company"
+                : "نموذج السيرة الرسمية المعتمدة - شركة كفاءة للإستقدام"}
             </span>
             <span className="text-[11px] font-mono font-bold text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-md border border-[#207281]/20">
               {worker.referenceCode}
@@ -287,7 +287,7 @@ export function OfficialCvSheet({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-all shadow-xs"
             >
-              <MessageCircle className="w-3.5 h-3.5 fill-white" />
+              <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
               <span>{locale === "en" ? "Book Now" : "حجز فوري"}</span>
             </a>
 
@@ -371,7 +371,7 @@ export function OfficialCvSheet({
                 مدة التعاقد
               </span>
               <div className="text-xl font-extrabold text-white tracking-tight print:text-base">
-                2 سنوات
+                سنتان
               </div>
             </div>
           </div>

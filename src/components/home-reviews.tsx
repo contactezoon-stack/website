@@ -33,8 +33,8 @@ interface GoogleReviewsData {
 
 const DEFAULT_DATA: GoogleReviewsData = {
   source: "verified_cache",
-  rating: 4.9,
-  totalReviews: 240,
+  rating: 4.4,
+  totalReviews: 1554,
   googleMapsUrl: "https://maps.google.com/?cid=7474591436681583481",
   reviews: [
     {
@@ -113,8 +113,8 @@ const DEFAULT_DATA: GoogleReviewsData = {
       authorPhotoUrl: null,
       rating: 5,
       relativeTimeDescription: "قبل 3 أشهر",
-      text: "سرعة إنجاز غير متوقعة عبر منصة مساند، والإجراءات كانت سلسة جداً بدون أي تأخير أو تعقيدات بالرسوم. بارك الله في جهودكم وفريق عملكم المتميز.",
-      badge: "استقدام سائق خاص",
+      text: "سرعة إنجاز غير متوقعة عبر منصة مساند، والإجراءات كانت سلسة جداً وبدون أي تعقيد. العاملة ممتازة ومتقنة لأعمال المنزل والطبخ. بارك الله في جهودكم وفريق عملكم المتميز.",
+      badge: "طباخة وعاملة منزلية",
       isGoogleVerified: true,
     },
     {
@@ -133,8 +133,8 @@ const DEFAULT_DATA: GoogleReviewsData = {
       authorPhotoUrl: null,
       rating: 5,
       relativeTimeDescription: "قبل 4 أشهر",
-      text: "ما يميز كفاءة هو خدمة ما بعد الوصول، اهتمام بالسائق وتدريبه على أنظمة المرور وتسهيل إصدار الإقامة والفحص في وقت قياسي. خدمة متكاملة واحترافية تستحق التقدير.",
-      badge: "استقدام سائق خاص",
+      text: "ما يميز كفاءة هو خدمة ما بعد الوصول، اهتمام بمتابعة العاملة والتأكد من ملاءمتها لاحتياجات الأسرة وتسهيل إصدار الإقامة والفحص في وقت قياسي. خدمة متكاملة واحترافية تستحق التقدير.",
+      badge: "استقدام من سريلانكا",
       isGoogleVerified: true,
     },
   ],

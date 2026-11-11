@@ -5,6 +5,11 @@
 /* Tailwind CSS v4 Class-based Dark Mode Variant */
 @variant dark (&:where(.dark, .dark *));
 
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
 :root {
   /* Brand Tokens: Primary Petroleum Teal #288596 */
   --primary: #288596;

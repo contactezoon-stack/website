@@ -24,12 +24,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!worker) {
     return {
-      title: "السيرة الذاتية غير موجودة | مكتب كفاءة للإستقدام",
+      title: "السيرة الذاتية غير موجودة | شركة كفاءة للإستقدام",
     };
   }
 
   return {
-    title: `السيرة الذاتية: ${worker.fullNameAr} (${worker.referenceCode}) | مكتب كفاءة`,
+    title: `السيرة الذاتية: ${worker.fullNameAr} (${worker.referenceCode}) | شركة كفاءة`,
     description: `تفاصيل السيرة الذاتية للعاملة المنزلية ${worker.fullNameAr} من ${worker.nationalityAr}. العمر: ${worker.age} سنة، المهنة: ${worker.professionAr}، تكلفة الاستقدام: ${worker.recruitmentPrice} ر.س عبر مساند.`,
     openGraph: {
       title: `السيرة الذاتية: ${worker.fullNameAr} [${worker.referenceCode}] | كفاءة`,

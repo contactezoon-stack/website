@@ -93,18 +93,18 @@ export async function getSystemSettingsAction(): Promise<{
       socialInstagram: "https://instagram.com/kafaa_rec",
       socialSnapchat: "https://snapchat.com/add/kafaa_rec",
       socialTiktok: "https://tiktok.com/@kafaa_rec",
-      socialWhatsapp: "966500000000",
+      socialWhatsapp: "966532986666",
       socialFacebook: "https://facebook.com/kafaarec",
       socialLinkedin: "https://linkedin.com/company/kafaa-recruitment",
       socialYoutube: "https://youtube.com/@kafaa_rec",
-      officeNameAr: "مكتب كفاءة للإستقدام",
-      officeNameEn: "Kafaa Recruitment Office",
+      officeNameAr: "شركة كفاءة للإستقدام",
+      officeNameEn: "Kafaa Recruitment Company",
       musanedLicenseNumber: "4027836",
       commercialRegistration: "1010000000",
       taxNumber: "300000000000003",
-      contactPhone: "0110000000",
+      contactPhone: "0163637171",
       contactEmail: "info@kafaa-recruitment.com",
-      officeAddress: "المملكة العربية السعودية - الرياض",
+      officeAddress: "طريق زامل السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية",
       notifyOnNewBooking: true,
       notifyOnMusanedUpdate: true,
       soundAlertsEnabled: true,
@@ -159,7 +159,15 @@ export async function updateSystemSettingsAction(
 
     revalidatePath("/admin/settings");
     revalidatePath("/admin/bookings");
+    revalidatePath("/", "layout");
     revalidatePath("/");
+    revalidatePath("/workers");
+    revalidatePath("/offer");
+    revalidatePath("/contact");
+    revalidatePath("/about");
+    revalidatePath("/packages");
+    revalidatePath("/procedures");
+    revalidatePath("/track");
 
     return {
       success: true,

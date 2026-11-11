@@ -131,9 +131,9 @@ export const FALLBACK_PACKAGES: PublicPricingPackage[] = [
   {
     id: "lk",
     code: "LK",
-    countryAr: "سيرلانكا",
+    countryAr: "سريلانكا",
     countryEn: "Sri Lanka",
-    nationalityAr: "سيرلانكية",
+    nationalityAr: "سريلانكية",
     nationalityEn: "Sri Lankan",
     flag: "https://flagcdn.com/lk.svg",
     flagEmoji: "🇱🇰",
@@ -422,7 +422,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
           <div className="space-y-1.5 text-center md:text-start relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-bold border border-white/15 mb-1 backdrop-blur-xs">
               <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
-              <span>{locale === "en" ? "Over 150+ Verified CVs Ready" : "أكثر من 150+ سيرة ذاتية مفحوصة ومحدثة"}</span>
+              <span>{locale === "en" ? "Over 150 Verified CVs Ready" : "أكثر من 150 سيرة ذاتية مفحوصة ومحدثة"}</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
               {locale === "en" ? "Looking to Browse All Available Domestic Worker CVs?" : "ترغب في تصفح جميع السير الذاتية المتاحة؟"}

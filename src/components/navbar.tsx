@@ -9,21 +9,22 @@ import {
   Globe,
   Menu,
   X,
-  MessageCircle,
-  LogIn,
   Sun,
   Moon,
   ShieldCheck,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
 import { useTheme } from "@/lib/theme/theme-context";
 import { BrandLogo } from "@/components/brand-logo";
 import { trackContactWhatsApp } from "@/lib/tracking/pixel-events";
+import { useSystemSettings } from "@/context/settings-context";
 
 export function Navbar() {
   const pathname = usePathname();
   const { locale, setLocale, t } = useTranslation();
   const { effectiveMode, toggleMode } = useTheme();
+  const { getWhatsAppUrl, whatsappDisplay } = useSystemSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -88,7 +89,7 @@ export function Navbar() {
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Desktop WhatsApp Live Customer Care */}
             <a
-              href="https://api.whatsapp.com/send?phone=966532986666"
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackContactWhatsApp("navbar_desktop")}
@@ -99,25 +100,11 @@ export function Navbar() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
               </span>
-              <MessageCircle className="w-3.5 h-3.5 fill-current text-emerald-400 dark:text-emerald-300 group-hover:rotate-12 transition-transform" />
+              <WhatsAppIcon className="w-4 h-4 fill-current text-emerald-400 dark:text-emerald-300 group-hover:rotate-12 transition-transform" />
               <span dir="ltr" className="font-mono text-xs font-bold">
-                0532986666
+                {whatsappDisplay}
               </span>
             </a>
-
-            {/* Desktop Portal Login Button */}
-            <Link
-              href="/admin/login"
-              className={`hidden lg:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 shadow-xs hover:scale-105 active:scale-95 ${
-                isScrolled && !isDark
-                  ? "bg-[#207281]/10 text-[#207281] hover:bg-[#207281]/20"
-                  : "bg-white/12 text-white hover:bg-white/20 backdrop-blur-md"
-              }`}
-              title={locale === "ar" ? "تسجيل الدخول إلى البوابة" : "Sign In to Portal"}
-            >
-              <LogIn className="w-4 h-4 text-[#cca04c]" />
-              <span>{locale === "ar" ? "تسجيل الدخول" : "Sign In"}</span>
-            </Link>
 
             {/* Desktop Language (EN) + Theme Capsule */}
             <div
@@ -164,7 +151,7 @@ export function Navbar() {
 
             {/* Mobile Only: WhatsApp Touch Button */}
             <a
-              href="https://api.whatsapp.com/send?phone=966532986666"
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackContactWhatsApp("navbar_mobile")}
@@ -175,7 +162,7 @@ export function Navbar() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
               </span>
-              <MessageCircle className="w-4 h-4 fill-current" />
+              <WhatsAppIcon className="w-4 h-4 fill-current" />
             </a>
 
             {/* Mobile Only: Quick Language Switcher */}
@@ -323,19 +310,9 @@ export function Navbar() {
 
           {/* High-Impact Actions Inside Drawer */}
           <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
-            {/* Login Button (Royal Gold Accent) */}
-            <Link
-              href="/admin/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-[#cca04c] to-[#e5a93c] text-slate-950 rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all"
-            >
-              <LogIn className="w-4 h-4 stroke-[2.5]" />
-              <span>{locale === "ar" ? "تسجيل الدخول إلى البوابة" : "Sign In to Portal"}</span>
-            </Link>
-
             {/* Direct WhatsApp Action */}
             <a
-              href="https://api.whatsapp.com/send?phone=966532986666"
+              href={getWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {
@@ -344,8 +321,8 @@ export function Navbar() {
               }}
               className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 rounded-xl font-bold text-xs transition-all active:scale-95"
             >
-              <MessageCircle className="w-4 h-4 fill-current" />
-              <span>{locale === "ar" ? "محادثة فورية واتساب (0532986666)" : "Chat on WhatsApp"}</span>
+              <WhatsAppIcon className="w-4 h-4 fill-current" />
+              <span>{locale === "ar" ? `محادثة فورية واتساب (${whatsappDisplay})` : "Chat on WhatsApp"}</span>
             </a>
           </div>
         </div>

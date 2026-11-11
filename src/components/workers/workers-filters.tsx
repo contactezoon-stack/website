@@ -10,12 +10,13 @@ import {
   ChevronUp,
   SlidersHorizontal,
   Check,
-  MessageCircle,
   Sparkles,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { NATIONALITIES_LIST, PROFESSIONS_LIST, MOCK_WORKERS } from "@/data/workers-data";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
+import { matchesProfession } from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
 
 interface WorkersFiltersProps {
@@ -65,7 +66,7 @@ export function WorkersFilters({
   const getProfessionCount = (profId: string) => {
     const list = workers && workers.length > 0 ? workers : MOCK_WORKERS;
     if (profId === "all") return list.length;
-    return list.filter((w) => w.profession === profId).length;
+    return list.filter((w) => matchesProfession(w, profId)).length;
   };
 
   return (
@@ -402,7 +403,7 @@ export function WorkersFilters({
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 w-full py-2 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[11px] font-black rounded-xl shadow-xs transition-transform hover:scale-[1.02]"
             >
-              <MessageCircle className="w-3.5 h-3.5 fill-white" />
+              <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
               <span>{locale === "en" ? "Chat with Advisor" : "استشارة فورية واتساب"}</span>
             </a>
           </div>

@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import {
   HelpCircle,
   ChevronDown,
@@ -10,15 +11,16 @@ import {
   CheckCircle2,
   ArrowLeft,
   ArrowRight,
-  MessageCircle,
   Phone,
   X,
   Sparkles,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import Link from "next/link";
 
 export function HomeJourneyHub() {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl, contactPhone } = useSystemSettings();
 
   // FAQ state
   const [activeFaqCategory, setActiveFaqCategory] = useState<string>("all");
@@ -235,25 +237,25 @@ export function HomeJourneyHub() {
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
               <a
-                href={`https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
+                href={getWhatsAppUrl(
                   locale === "en"
                     ? "Hello Kafaa Recruitment, I have an inquiry regarding recruitment services."
                     : "السلام عليكم، لدي استفسار بخصوص الاستقدام"
-                )}`}
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-black rounded-xl shadow-xs transition-transform hover:scale-105 flex items-center gap-2"
               >
-                <MessageCircle className="w-4 h-4 fill-white" />
+                <WhatsAppIcon className="w-4 h-4 fill-white" />
                 <span>{faqData.btnWhatsapp || (locale === "en" ? "WhatsApp Us" : "محادثة واتساب")}</span>
               </a>
 
               <a
-                href="tel:0163637171"
+                href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                 className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl border border-white/20 transition-all flex items-center gap-2"
               >
                 <Phone className="w-3.5 h-3.5" />
-                <span>{faqData.btnCall || (locale === "en" ? "0163637171" : "0163637171")}</span>
+                <span>{faqData.btnCall || contactPhone}</span>
               </a>
             </div>
           </div>

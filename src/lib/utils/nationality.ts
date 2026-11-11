@@ -43,7 +43,7 @@ const NATIONALITY_MAP: Array<{
     meta: {
       code: "lk",
       canonicalId: "srilanka",
-      nameAr: "سيرلانكا",
+      nameAr: "سريلانكا",
       nameEn: "Sri Lanka",
       flag: "🇱🇰",
       flagPath: "/flags/lk.svg",

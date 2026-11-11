@@ -8,6 +8,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import {
   ShieldCheck,
   Award,
@@ -15,7 +16,6 @@ import {
   Sparkles,
   ArrowLeft,
   ArrowRight,
-  MessageCircle,
   FileCheck2,
   Building2,
   HeartHandshake,
@@ -29,9 +29,11 @@ import {
   ChevronRight,
   ExternalLink,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 
 export function AboutView() {
   const { t, locale, direction } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const ADVANTAGES = [
@@ -422,12 +424,12 @@ export function AboutView() {
                   </Link>
 
                   <a
-                    href="https://wa.me/966532986666"
+                    href={getWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-[#0a2c3d] hover:text-[#207281] border border-slate-200 text-xs sm:text-sm font-bold transition-all shadow-2xs flex items-center gap-2"
                   >
-                    <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                    <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                     <span>
                       {locale === "en"
                         ? "Instant WhatsApp Consultation"

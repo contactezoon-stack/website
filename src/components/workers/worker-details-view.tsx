@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   Calendar,
-  MessageCircle,
   Phone,
   Share2,
   Printer,
@@ -43,6 +42,9 @@ import {
 import { OfficialCvSheet } from "./official-cv-sheet";
 import { BookingModal } from "./booking-modal";
 import { showAlert } from "@/components/ui/sweet-alert";
+import { VideoEmbed } from "@/components/ui/video-embed";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
+import { useSystemSettings } from "@/context/settings-context";
 
 
 interface WorkerDetailsViewProps {
@@ -51,6 +53,7 @@ interface WorkerDetailsViewProps {
 
 export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
   const { locale, direction } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [activeTab, setActiveTab] = useState<"photo" | "video">("photo");
@@ -95,9 +98,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
       ? `Hello Kafaa Office, I would like to reserve worker (${worker.fullNameEn}) with code [${worker.referenceCode}] from ${worker.nationalityEn}.`
       : `السلام عليكم مكتب كفاءة، أود حجز العاملة (${worker.fullNameAr}) بالكود [${worker.referenceCode}] من جنسية (${worker.nationalityAr}).`;
 
-  const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
-    whatsappMessage,
-  )}`;
+  const whatsappUrl = getWhatsAppUrl(whatsappMessage);
 
   const isReserved = worker.status === "reserved";
   const isContracted = worker.status === "contracted";
@@ -385,22 +386,23 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                           </div>
                         </>
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-black">
-                          <p className="text-sm text-slate-300 mb-4">
-                            {locale === "en"
-                              ? "Video Interview Playing"
-                              : "جاري تشغيل فيديو المقابلة الرسمية"}
-                          </p>
-                          <div className="w-full max-w-xs bg-slate-800 rounded-full h-2 overflow-hidden mb-6">
-                            <div className="bg-[#207281] h-full w-2/3 animate-pulse" />
+                        <div className="relative w-full h-full bg-black flex flex-col items-center justify-center">
+                          <div className="absolute top-3 start-3 z-20">
+                            <button
+                              type="button"
+                              onClick={() => setIsVideoPlaying(false)}
+                              className="px-3 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-bold transition-all cursor-pointer shadow-lg flex items-center gap-1.5 border border-white/20"
+                            >
+                              <span>✕</span>
+                              <span>{locale === "en" ? "Close Video" : "إغلاق الفيديو"}</span>
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setIsVideoPlaying(false)}
-                            className="text-xs font-bold text-slate-400 hover:text-white underline cursor-pointer"
-                          >
-                            {locale === "en" ? "Close Video" : "إغلاق الفيديو"}
-                          </button>
+                          <VideoEmbed
+                            url={worker.videoUrl}
+                            title={displayName}
+                            autoPlay={true}
+                            className="w-full h-full"
+                          />
                         </div>
                       )}
                     </div>
@@ -497,7 +499,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                     rel="noopener noreferrer"
                     className="w-full py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-sm font-black transition-all shadow-sm hover:shadow-md hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2"
                   >
-                    <MessageCircle className="w-4 h-4 fill-white" />
+                    <WhatsAppIcon className="w-4 h-4 fill-white" />
                     <span>
                       {locale === "en"
                         ? "Instant WhatsApp Consultation"

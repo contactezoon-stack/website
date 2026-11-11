@@ -2,7 +2,8 @@
 
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { X, Headphones, Phone, Sparkles, MessageCircle, Clock, ShieldCheck } from "lucide-react";
+import { X, Headphones, Phone, Sparkles, Clock, ShieldCheck } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/social-icons";
 import Image from "next/image";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
@@ -255,7 +256,7 @@ export function ConsultantsModal({
                       className="w-10 h-10 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white flex items-center justify-center transition-all duration-200 shadow-sm hover:shadow-emerald-500/30 hover:scale-105 active:scale-95"
                       title={isAr ? `محادثة واتساب مع ${displayName}` : `WhatsApp ${displayName}`}
                     >
-                      <MessageCircle className="w-4 h-4 fill-white" />
+                      <WhatsAppIcon className="w-5 h-5 fill-white" />
                     </a>
                   </div>
                 </div>
