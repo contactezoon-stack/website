@@ -603,12 +603,14 @@ export function BookingsView({
           </div>
           <h3 className="text-base font-black text-slate-800">
             {activeTab === "unassigned" && (isAr ? "لا توجد طلبات جديدة غير مستلمة حالياً" : "No unclaimed new leads right now")}
+            {activeTab === "website_inquiries" && (isAr ? "لا توجد استفسارات جديدة من الموقع حالياً" : "No website inquiries at the moment")}
             {activeTab === "my_leads" && (isAr ? "ليس لديك طلبات قيد المتابعة حالياً" : "You have no leads in progress right now")}
             {activeTab === "converted" && (isAr ? "لا توجد عقود مساند محولة في هذا التبويب" : "No converted Musaned contracts in this tab")}
             {activeTab === "cancelled" && (isAr ? "لا توجد طلبات ملغاة" : "No cancelled leads")}
           </h3>
           <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto leading-relaxed">
             {activeTab === "unassigned" && (isAr ? "عند قيام أي عميل بحجز سيرة من الموقع العام، ستظهر فوراً في هذا الصندوق مع إشعار فوري لجميع الموظفين." : "When clients book candidates from the public website, they appear here with an alert for all staff.")}
+            {activeTab === "website_inquiries" && (isAr ? "جميع الاستفسارات والرسائل واقتراحات العملاء الواردة من نماذج الموقع تظهر هنا بشكل مستقل." : "All inquiries and suggestions submitted via website forms appear here independently.")}
             {activeTab === "my_leads" && (isAr ? "قم بزيارة تبويب «الصندوق المشترك» واستلم أي طلب جديد ليبدأ التواصل مع العميل ويُحسب باسمك." : "Visit the 'Shared Pool' tab to claim incoming bookings and start follow-up under your name.")}
             {activeTab === "converted" && (isAr ? "الطلبات التي تم اعتماد عقدها في مساند بنجاح." : "Bookings that have been successfully registered on Musaned.")}
             {activeTab === "cancelled" && (isAr ? "الطلبات التي تم فك حجزها وإرجاعها للكتالوج." : "Bookings that were cancelled and released back to catalog.")}
