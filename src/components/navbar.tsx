@@ -5,14 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/i18n/context";
-import {
-  Globe,
-  Menu,
-  X,
-  Sun,
-  Moon,
-  ShieldCheck,
-} from "lucide-react";
+import { Globe, Menu, X, Sun, Moon, ShieldCheck } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
 import { useTheme } from "@/lib/theme/theme-context";
@@ -50,7 +43,10 @@ export function Navbar() {
   const navLinks = [
     { href: "/", label: t.nav.home },
     { href: "/packages", label: t.nav.packages },
-    { href: "/workers", label: locale === "en" ? "Worker CVs" : "السير الذاتية" },
+    {
+      href: "/workers",
+      label: locale === "en" ? "Worker CVs" : "السير الذاتية",
+    },
     { href: "/procedures", label: t.nav.officialSteps },
     { href: "/procedures#faq", label: t.nav.faq },
     { href: "/contact", label: t.nav.contact },
@@ -133,8 +129,14 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={toggleMode}
-                title={isDark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي"}
-                aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                title={
+                  isDark
+                    ? "التبديل إلى الوضع النهاري"
+                    : "التبديل إلى الوضع الليلي"
+                }
+                aria-label={
+                  isDark ? "Switch to Light Mode" : "Switch to Dark Mode"
+                }
                 className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all cursor-pointer ${
                   isScrolled && !isDark
                     ? "hover:bg-white text-slate-700 hover:shadow-xs"
@@ -189,7 +191,11 @@ export function Navbar() {
               }`}
               aria-label={locale === "en" ? "Main Menu" : "القائمة الرئيسية"}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5 text-[#cca04c]" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5 text-[#207281]" />
+              ) : (
+                <Menu className="w-5 h-5" />
+              )}
             </button>
           </div>
         </div>
@@ -215,20 +221,18 @@ export function Navbar() {
                   active
                     ? isScrolled && !isDark
                       ? "text-[#207281] font-black"
-                      : "text-[#cca04c] font-black"
+                      : "text-teal-400 font-black"
                     : isScrolled && !isDark
-                    ? "text-slate-600 hover:text-[#207281]"
-                    : "text-white/80 hover:text-[#cca04c]"
+                      ? "text-slate-600 hover:text-[#207281]"
+                      : "text-white/80 hover:text-teal-300"
                 }`}
               >
                 <span>{item.label}</span>
                 {active ? (
-                  <span className="absolute -bottom-1 inset-x-0 h-[2.5px] rounded-full transition-all duration-300 bg-[#cca04c] shadow-[0_0_10px_rgba(204,160,76,0.9)]" />
+                  <span className="absolute -bottom-1 inset-x-0 h-[2.5px] rounded-full transition-all duration-300 bg-[#207281] shadow-[0_0_10px_rgba(32,114,129,0.9)]" />
                 ) : (
                   <span
-                    className={`absolute -bottom-1 inset-x-0 h-[2px] rounded-full scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center ${
-                      isScrolled && !isDark ? "bg-[#207281]" : "bg-[#cca04c]"
-                    }`}
+                    className="absolute -bottom-1 inset-x-0 h-[2px] rounded-full scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-center bg-[#207281]"
                   />
                 )}
               </Link>
@@ -261,7 +265,7 @@ export function Navbar() {
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700"
               >
-                <Globe className="w-3.5 h-3.5 text-[#cca04c]" />
+                <Globe className="w-3.5 h-3.5 text-[#207281]" />
                 <span>{locale === "ar" ? "English" : "العربية"}</span>
               </button>
 
@@ -296,11 +300,11 @@ export function Navbar() {
                 className={`block px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
                   isActive(item.href)
                     ? isDark
-                      ? "bg-white/10 text-[#cca04c]"
+                      ? "bg-white/10 text-teal-400"
                       : "bg-[#207281]/10 text-[#207281]"
                     : isDark
-                    ? "hover:bg-white/5 text-slate-300 hover:text-white"
-                    : "hover:bg-slate-100 text-slate-700 hover:text-[#207281]"
+                      ? "hover:bg-white/5 text-slate-300 hover:text-white"
+                      : "hover:bg-slate-100 text-slate-700 hover:text-[#207281]"
                 }`}
               >
                 {item.label}
@@ -322,7 +326,11 @@ export function Navbar() {
               className="w-full flex items-center justify-center gap-2 py-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 rounded-xl font-bold text-xs transition-all active:scale-95"
             >
               <WhatsAppIcon className="w-4 h-4 fill-current" />
-              <span>{locale === "ar" ? `محادثة فورية واتساب (${whatsappDisplay})` : "Chat on WhatsApp"}</span>
+              <span>
+                {locale === "ar"
+                  ? `محادثة فورية واتساب (${whatsappDisplay})`
+                  : "Chat on WhatsApp"}
+              </span>
             </a>
           </div>
         </div>

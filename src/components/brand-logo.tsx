@@ -25,9 +25,7 @@ export function BrandLogo({
           viewBox="0 0 86 84"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className={`w-full h-full transition-colors duration-300 drop-shadow-sm ${
-            isLightBackground ? "text-[#207281]" : "text-[#cca04c]"
-          }`}
+          className="w-full h-full transition-colors duration-300 drop-shadow-sm text-[#207281]"
         >
           <g transform="translate(229.369 -13.414)">
             <g transform="translate(-211.725 13.414)" fill="currentColor">
@@ -72,14 +70,10 @@ export function BrandLogo({
           }`}
         >
           <span>شركة </span>
-          <span className="text-[#cca04c]">كفاءة </span>
+          <span>كفاءة </span>
           <span>للإستقدام</span>
         </div>
-        <div
-          className={`text-[7px] xs:text-[7.5px] sm:text-[8.5px] lg:text-[9.5px] font-bold tracking-[0.18em] sm:tracking-[0.24em] uppercase transition-colors duration-300 mt-0.5 sm:mt-1 font-mono ${
-            isLightBackground ? "text-[#837c50]" : "text-[#cca04c]"
-          }`}
-        >
+        <div className="text-[7px] xs:text-[7.5px] sm:text-[8.5px] lg:text-[9.5px] font-bold tracking-[0.18em] sm:tracking-[0.24em] uppercase transition-colors duration-300 mt-0.5 sm:mt-1 font-mono ">
           KAFAA RECRUITMENT COMPANY
         </div>
       </div>

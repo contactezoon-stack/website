@@ -325,11 +325,11 @@ export function HeroImageCropperModal({
               <h4 className="text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                 {isAr ? (
                   <>
-                    شركة <span className="text-[#cca04c]">كفاءة</span> للاستقدام
+                    شركة <span className="text-[#207281]">كفاءة</span> للاستقدام
                   </>
                 ) : (
                   <>
-                    Kafaa <span className="text-[#cca04c]">Recruitment</span> Company
+                    Kafaa <span className="text-[#207281]">Recruitment</span> Company
                   </>
                 )}
               </h4>

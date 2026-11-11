@@ -67,7 +67,7 @@ export function Footer() {
               <div className="font-extrabold text-xl text-[#0a2c3d] dark:text-white">
                 {t.common.brandName}
               </div>
-              <div className="text-[10px] font-mono text-[#837c50] dark:text-[#cca04c] uppercase tracking-wider font-bold">
+              <div className="text-[10px] font-mono text-[#207281] uppercase tracking-wider font-bold">
                 {t.common.brandSubtitle}
               </div>
             </div>
@@ -156,7 +156,7 @@ export function Footer() {
                 </span>
               </li>
               <li className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#837c50] dark:text-[#cca04c] shrink-0" />
+                <FileText className="w-4 h-4 text-[#207281] shrink-0" />
                 <span>{t.common.ministrySupervision}</span>
               </li>
             </ul>
@@ -344,7 +344,7 @@ export function Footer() {
               </div>
 
               <div className="flex items-center gap-2 pt-1 border-t border-[#e8edf0] dark:border-slate-800">
-                <Clock className="w-4 h-4 text-[#837c50] dark:text-[#cca04c] shrink-0" />
+                <Clock className="w-4 h-4 text-[#207281] shrink-0" />
                 <span>{t.home.contact.hours}</span>
               </div>
 

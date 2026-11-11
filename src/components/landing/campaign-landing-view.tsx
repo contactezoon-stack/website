@@ -111,10 +111,25 @@ const COUNTRY_CALLING_CODES = [
 ];
 
 const PROFESSIONS = [
-  { id: "domestic_worker", labelAr: "عاملة منزلية", labelEn: "Domestic Worker", icon: "🧹" },
-  { id: "nanny", labelAr: "مربية أطفال", labelEn: "Nanny / Childcare", icon: "👶" },
+  {
+    id: "domestic_worker",
+    labelAr: "عاملة منزلية",
+    labelEn: "Domestic Worker",
+    icon: "🧹",
+  },
+  {
+    id: "nanny",
+    labelAr: "مربية أطفال",
+    labelEn: "Nanny / Childcare",
+    icon: "👶",
+  },
   { id: "cook", labelAr: "طباخة منزلية", labelEn: "House Cook", icon: "🍳" },
-  { id: "elderly_care", labelAr: "رعاية كبار السن", labelEn: "Elderly Care", icon: "👵" },
+  {
+    id: "elderly_care",
+    labelAr: "رعاية كبار السن",
+    labelEn: "Elderly Care",
+    icon: "👵",
+  },
 ];
 
 const POPULAR_CITIES = [
@@ -315,8 +330,12 @@ export function CampaignLandingView({
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
               </span>
               <WhatsAppIcon className="w-4 h-4 fill-current" />
-              <span className="hidden xs:inline font-mono">{whatsappDisplay}</span>
-              <span className="xs:hidden">{locale === "en" ? "Chat" : "واتساب"}</span>
+              <span className="hidden xs:inline font-mono">
+                {whatsappDisplay}
+              </span>
+              <span className="xs:hidden">
+                {locale === "en" ? "Chat" : "واتساب"}
+              </span>
             </a>
 
             {/* Direct Phone Call Button */}
@@ -393,7 +412,9 @@ export function CampaignLandingView({
                       {locale === "en" ? "90-Day Guarantee" : "ضمان 90 يوماً"}
                     </h4>
                     <p className="text-[11px] text-white/70">
-                      {locale === "en" ? "Replacement or refund" : "استبدال أو استرجاع نظامي"}
+                      {locale === "en"
+                        ? "Replacement or refund"
+                        : "استبدال أو استرجاع نظامي"}
                     </p>
                   </div>
                 </div>
@@ -407,7 +428,9 @@ export function CampaignLandingView({
                       {locale === "en" ? "100% Musaned" : "عقود مساند 100%"}
                     </h4>
                     <p className="text-[11px] text-white/70">
-                      {locale === "en" ? "Official legal protection" : "توثيق رسمي وحماية لحقوقك"}
+                      {locale === "en"
+                        ? "Official legal protection"
+                        : "توثيق رسمي وحماية لحقوقك"}
                     </p>
                   </div>
                 </div>
@@ -421,7 +444,9 @@ export function CampaignLandingView({
                       {locale === "en" ? "Medical Clearance" : "فحص وتأهيل طبي"}
                     </h4>
                     <p className="text-[11px] text-white/70">
-                      {locale === "en" ? "Wafid health screening" : "كشف سريري وتدريب منزلي"}
+                      {locale === "en"
+                        ? "Wafid health screening"
+                        : "كشف سريري وتدريب منزلي"}
                     </p>
                   </div>
                 </div>
@@ -435,7 +460,9 @@ export function CampaignLandingView({
                       {locale === "en" ? "Fast Arrival" : "سرعة في الوصول"}
                     </h4>
                     <p className="text-[11px] text-white/70">
-                      {locale === "en" ? "Daily flight follow-up" : "متابعة يومية حتى المطار"}
+                      {locale === "en"
+                        ? "Daily flight follow-up"
+                        : "متابعة يومية حتى المطار"}
                     </p>
                   </div>
                 </div>
@@ -450,10 +477,14 @@ export function CampaignLandingView({
                   <div>
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f0f8f9] text-[#207281] text-[11px] font-bold">
                       <Sparkles className="w-3.5 h-3.5" />
-                      {locale === "en" ? "Limited Seasonal Offer" : "عرض موسمي حصري"}
+                      {locale === "en"
+                        ? "Limited Seasonal Offer"
+                        : "عرض موسمي حصري"}
                     </span>
                     <h3 className="text-lg font-black text-[#0a2c3d] mt-1">
-                      {locale === "en" ? "Claim Your Special Offer" : "احجز عرضك الآن"}
+                      {locale === "en"
+                        ? "Claim Your Special Offer"
+                        : "احجز عرضك الآن"}
                     </h3>
                   </div>
                   <div className="text-end">
@@ -494,11 +525,21 @@ export function CampaignLandingView({
                         </span>
                         <button
                           type="button"
-                          onClick={() => handleCopyTrackingCode(createdTrackingCode)}
+                          onClick={() =>
+                            handleCopyTrackingCode(createdTrackingCode)
+                          }
                           className="text-[#207281] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Copy className="w-3.5 h-3.5" />
-                          <span>{copiedCode ? (locale === "en" ? "Copied" : "تم النسخ") : (locale === "en" ? "Copy" : "نسخ")}</span>
+                          <span>
+                            {copiedCode
+                              ? locale === "en"
+                                ? "Copied"
+                                : "تم النسخ"
+                              : locale === "en"
+                                ? "Copy"
+                                : "نسخ"}
+                          </span>
                         </button>
                       </div>
                     )}
@@ -513,7 +554,11 @@ export function CampaignLandingView({
                         className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition"
                       >
                         <WhatsAppIcon className="w-4 h-4 fill-white" />
-                        <span>{locale === "en" ? "Follow up on WhatsApp" : "متابعة فورية عبر الواتساب"}</span>
+                        <span>
+                          {locale === "en"
+                            ? "Follow up on WhatsApp"
+                            : "متابعة فورية عبر الواتساب"}
+                        </span>
                       </a>
                       <button
                         type="button"
@@ -524,7 +569,9 @@ export function CampaignLandingView({
                         }}
                         className="text-xs text-slate-400 hover:text-slate-600 underline py-1"
                       >
-                        {locale === "en" ? "Submit another request" : "تقديم طلب جديد"}
+                        {locale === "en"
+                          ? "Submit another request"
+                          : "تقديم طلب جديد"}
                       </button>
                     </div>
                   </div>
@@ -563,14 +610,18 @@ export function CampaignLandingView({
                     {/* Phone Number */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        {locale === "en" ? "Mobile Number (WhatsApp) *" : "رقم الجوال (مع الواتساب) *"}
+                        {locale === "en"
+                          ? "Mobile Number (WhatsApp) *"
+                          : "رقم الجوال (مع الواتساب) *"}
                       </label>
                       <div className="flex gap-2">
                         {/* Calling Code Selector */}
                         <div className="relative">
                           <button
                             type="button"
-                            onClick={() => setIsCallingCodeOpen(!isCallingCodeOpen)}
+                            onClick={() =>
+                              setIsCallingCodeOpen(!isCallingCodeOpen)
+                            }
                             className="h-10 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-700 flex items-center gap-1 hover:border-slate-300 transition"
                           >
                             <span>{selectedCallingCodeObj.flag}</span>
@@ -592,7 +643,9 @@ export function CampaignLandingView({
                                   <span className="flex items-center gap-1.5">
                                     <span>{c.flag}</span>
                                     <span className="font-medium text-slate-700">
-                                      {locale === "en" ? c.shortNameEn : c.shortNameAr}
+                                      {locale === "en"
+                                        ? c.shortNameEn
+                                        : c.shortNameAr}
                                     </span>
                                   </span>
                                   <span className="font-mono text-slate-400 font-bold text-[11px]">
@@ -632,7 +685,10 @@ export function CampaignLandingView({
                           className="w-full text-xs font-medium py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#207281] outline-hidden transition"
                         >
                           {packagesList.map((pkg, idx) => {
-                            const cName = locale === "en" ? pkg.countryEn || pkg.countryAr : pkg.countryAr;
+                            const cName =
+                              locale === "en"
+                                ? pkg.countryEn || pkg.countryAr
+                                : pkg.countryAr;
                             return (
                               <option key={idx} value={pkg.countryAr}>
                                 {pkg.flag} {cName}
@@ -663,7 +719,9 @@ export function CampaignLandingView({
                     {/* City Selector */}
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                        {locale === "en" ? "City in KSA" : "المدينة داخل المملكة"}
+                        {locale === "en"
+                          ? "City in KSA"
+                          : "المدينة داخل المملكة"}
                       </label>
                       <select
                         value={city}
@@ -687,12 +745,20 @@ export function CampaignLandingView({
                       {isSubmitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>{locale === "en" ? "Submitting..." : "جاري تسجيل الطلب..."}</span>
+                          <span>
+                            {locale === "en"
+                              ? "Submitting..."
+                              : "جاري تسجيل الطلب..."}
+                          </span>
                         </>
                       ) : (
                         <>
                           <Send className="w-4 h-4" />
-                          <span>{locale === "en" ? "Claim Offer & Request CVs" : "تأكيد وتثبيت العرض الآن"}</span>
+                          <span>
+                            {locale === "en"
+                              ? "Claim Offer & Request CVs"
+                              : "تأكيد وتثبيت العرض الآن"}
+                          </span>
                         </>
                       )}
                     </button>
@@ -722,10 +788,12 @@ export function CampaignLandingView({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
               <div className="text-3xl sm:text-4xl font-black text-[#cca04c] font-mono">
-                +4,800
+                +1000
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 font-bold">
-                {locale === "en" ? "Verified Contracts" : "عقد استقدام موثق بنجاح"}
+                {locale === "en"
+                  ? "Verified Contracts"
+                  : "عقد استقدام موثق بنجاح"}
               </p>
             </div>
             <div>
@@ -733,7 +801,9 @@ export function CampaignLandingView({
                 {locale === "en" ? "90 Days" : "90 يوماً"}
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 font-bold">
-                {locale === "en" ? "Official Guarantee & Replacement" : "ضمان شامل معتمد واستبدال"}
+                {locale === "en"
+                  ? "Official Guarantee & Replacement"
+                  : "ضمان شامل معتمد واستبدال"}
               </p>
             </div>
             <div>
@@ -741,16 +811,20 @@ export function CampaignLandingView({
                 98.7%
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 font-bold">
-                {locale === "en" ? "Arrival Schedule Commitment" : "نسبة الالتزام بمدد الوصول"}
+                {locale === "en"
+                  ? "Arrival Schedule Commitment"
+                  : "نسبة الالتزام بمدد الوصول"}
               </p>
             </div>
             <div>
               <div className="text-3xl sm:text-4xl font-black text-white font-mono flex items-center justify-center gap-1">
-                <span>4.9</span>
+                <span>4.4</span>
                 <Star className="w-5 h-5 text-amber-400 fill-amber-400 inline" />
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 font-bold">
-                {locale === "en" ? "Musaned Client Satisfaction" : "تقييم رضا العملاء على مساند"}
+                {locale === "en"
+                  ? "Musaned Client Satisfaction"
+                  : "تقييم رضا العملاء على مساند"}
               </p>
             </div>
           </div>
@@ -761,7 +835,9 @@ export function CampaignLandingView({
       <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-10 space-y-2">
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-            {locale === "en" ? "Frequently Asked Questions" : "الأسئلة الأكثر شيوعاً"}
+            {locale === "en"
+              ? "Frequently Asked Questions"
+              : "الأسئلة الأكثر شيوعاً"}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 font-medium">
             {locale === "en"
@@ -834,7 +910,9 @@ export function CampaignLandingView({
             <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
           </span>
           <WhatsAppIcon className="w-4 h-4 fill-current" />
-          <span>{locale === "en" ? "Instant WhatsApp" : "محادثة واتساب فورية"}</span>
+          <span>
+            {locale === "en" ? "Instant WhatsApp" : "محادثة واتساب فورية"}
+          </span>
         </a>
 
         <button

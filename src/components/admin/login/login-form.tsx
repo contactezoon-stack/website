@@ -64,7 +64,7 @@ export function LoginForm() {
         {/* Subtle Brand Watermark & Ambient Radial Glow */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(32,114,129,0.07)_0%,transparent_70%)] pointer-events-none" />
         <div className="absolute -top-24 -start-24 w-96 h-96 bg-[#207281]/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -end-24 w-96 h-96 bg-[#cca04c]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -end-24 w-96 h-96 bg-[#207281]/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Centered Logo Presentation */}
         <div className="relative z-10 flex flex-col items-center text-center max-w-md">
@@ -74,7 +74,7 @@ export function LoginForm() {
               viewBox="0 0 86 84"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
-              className="w-full h-full text-[#207281] dark:text-[#cca04c]"
+              className="w-full h-full text-[#207281]"
             >
               <g transform="translate(229.369 -13.414)">
                 <g transform="translate(-211.725 13.414)" fill="currentColor">
@@ -115,10 +115,10 @@ export function LoginForm() {
           <div className="space-y-2">
             <h2 className="text-3xl xl:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
               <span>مكتب </span>
-              <span className="text-[#cca04c]">كفاءة </span>
+              <span className="text-[#207281]">كفاءة </span>
               <span>للإستقدام</span>
             </h2>
-            <p className="text-xs xl:text-sm font-bold tracking-[0.24em] text-[#837c50] dark:text-[#cca04c] uppercase font-mono">
+            <p className="text-xs xl:text-sm font-bold tracking-[0.24em] text-[#207281] uppercase font-mono">
               KAFAA RECRUITMENT OFFICE
             </p>
           </div>

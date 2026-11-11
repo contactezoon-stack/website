@@ -1656,11 +1656,11 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                 <h4 className="text-xl sm:text-3xl font-black text-white drop-shadow-lg tracking-tight">
                   {isAr ? (
                     <>
-                      شركة <span className="text-[#cca04c]">كفاءة</span> للاستقدام
+                      شركة <span className="text-[#207281]">كفاءة</span> للاستقدام
                     </>
                   ) : (
                     <>
-                      Kafaa <span className="text-[#cca04c]">Recruitment</span> Company
+                      Kafaa <span className="text-[#207281]">Recruitment</span> Company
                     </>
                   )}
                 </h4>
