@@ -839,8 +839,8 @@ export function BookingsView({
                         </button>
                       </div>
 
-                      {/* National ID & Hijri Birth Date */}
-                      {lead.client.nationalId && (
+                      {/* National ID & Hijri Birth Date (Hidden for generic website inquiries) */}
+                      {lead.client.nationalId && !lead.isWebsiteInquiry && (
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/80 font-mono font-bold text-slate-700">
                           <span className="text-slate-400 font-sans">{isAr ? "رقم الهوية:" : "National ID:"}</span>
                           <span>{lead.client.nationalId}</span>
@@ -868,8 +868,8 @@ export function BookingsView({
                         </div>
                       )}
 
-                      {/* City */}
-                      {lead.client.city && (
+                      {/* City (Only if explicitly specified and not generic inquiry) */}
+                      {lead.client.city && !lead.isWebsiteInquiry && (
                         <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-200/80 font-bold text-slate-700">
                           <MapPin className="w-3.5 h-3.5 text-slate-400" />
                           <span>{lead.client.city}</span>
@@ -878,8 +878,8 @@ export function BookingsView({
 
                     </div>
 
-                    {/* Client Note Bubble */}
-                    {lead.notes && (
+                    {/* Client Note Bubble (Hidden for website inquiry as it is shown in the dedicated panel) */}
+                    {lead.notes && !lead.isWebsiteInquiry && (
                       <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/60 text-amber-900 text-xs leading-relaxed">
                         <span className="font-bold ml-1">{isAr ? "💬 ملاحظة العميل:" : "💬 Client Note:"}</span>
                         <span>{lead.notes}</span>
@@ -901,55 +901,93 @@ export function BookingsView({
 
                   </div>
 
-                  {/* Right: Reserved Worker Preview Panel (5 Cols) */}
-                  <div className="lg:col-span-5 bg-slate-50/90 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-3.5">
-                    
-                    {/* Worker Photo */}
-                    <div className="relative w-16 h-20 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-300/80 shadow-xs">
-                      <Image
-                        src={lead.worker.personalPhotoUrl}
-                        alt={lead.worker.fullNameAr || lead.worker.fullNameEn}
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
-                      <div className="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-white text-center font-bold py-0.5 truncate px-1">
-                        {isAr ? lead.worker.nationalityAr : (lead.worker.nationality || lead.worker.nationalityAr)}
-                      </div>
-                    </div>
+                  {/* Right: If Website Inquiry, show Inquiry Box. If CV booking, show Worker Preview */}
+                  {lead.isWebsiteInquiry ? (
+                    <div className="lg:col-span-5 bg-gradient-to-br from-[#f0f8f9] to-[#e6f4f6] dark:from-teal-950/40 dark:to-slate-900 rounded-2xl p-4 sm:p-5 border border-[#207281]/30 flex flex-col justify-between shadow-2xs">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2.5">
+                          <span className="text-[11px] font-bold text-[#207281] dark:text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <MessageSquare className="w-4 h-4 text-[#207281]" />
+                            <span>{isAr ? "استفسار وارد من الموقع" : "Website Inquiry"}</span>
+                          </span>
+                          <span className="text-xs font-black px-3 py-1 rounded-full bg-[#207281] text-white shadow-2xs">
+                            {lead.inquiryTopic || (isAr ? "خدمة العملاء واقتراحات" : "Customer Service")}
+                          </span>
+                        </div>
 
-                    {/* Worker Info */}
-                    <div className="text-xs space-y-1 min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded-md border border-slate-200 font-black text-[#207281]">
-                          [{lead.worker.referenceCode}]
+                        <div className="bg-white/95 dark:bg-slate-900/95 p-3.5 rounded-xl border border-teal-100 dark:border-teal-900/50 shadow-2xs space-y-1 mt-2">
+                          <div className="text-[10px] font-bold text-slate-400">
+                            {isAr ? "نص رسالة أو ملاحظة العميل:" : "Client Message:"}
+                          </div>
+                          <p className="whitespace-pre-line text-xs font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+                            {lead.inquiryMessage || lead.notes || (isAr ? "بدون تفاصيل إضافية" : "No additional text")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 mt-3 border-t border-[#207281]/15 flex items-center justify-between text-xs">
+                        <span className="text-[11px] text-slate-600 flex items-center gap-1.5">
+                          <span>{isAr ? "وسيلة التواصل المفضلة:" : "Preferred Contact:"}</span>
+                          <span className="font-bold text-[#207281] dark:text-teal-300">
+                            {lead.contactPreference === "phone"
+                              ? (isAr ? "اتصال هاتفي" : "Phone Call")
+                              : (isAr ? "واتساب (المفضل)" : "WhatsApp (Preferred)")}
+                          </span>
                         </span>
-                        <span className="text-[10px] text-slate-400 font-bold">{isAr ? "العاملة المحجوزة" : "Reserved Candidate"}</span>
+                        <span className="text-[10px] font-bold text-slate-400 bg-white/70 dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200/60">
+                          {isAr ? "غير مرتبط بعاملة" : "General Inquiry"}
+                        </span>
                       </div>
-
-                      <h4 className="font-black text-slate-900 text-sm truncate">
-                        {isAr ? (lead.worker.fullNameAr || lead.worker.fullNameEn) : (lead.worker.fullNameEn || lead.worker.fullNameAr)}
-                      </h4>
-
-                      <div className="text-slate-500 text-[11px]">
-                        {isAr ? lead.worker.professionAr : (lead.worker.profession || lead.worker.professionAr)} • {isAr ? lead.worker.nationalityAr : (lead.worker.nationality || lead.worker.nationalityAr)}
-                      </div>
-
-                      <div className="text-xs font-black text-[#207281] font-mono pt-0.5">
-                        {lead.worker.recruitmentPrice} {isAr ? "ر.س" : "SAR"} <span className="font-sans text-[10px] text-slate-400 font-normal">{isAr ? "عبر مساند" : "via Musaned"}</span>
-                      </div>
-
-                      <Link
-                        href={`/workers/${lead.worker.id}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#207281] hover:underline pt-1"
-                      >
-                        <span>{isAr ? "عرض السيرة الكاملة" : "View Full Profile"}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </Link>
                     </div>
+                  ) : (
+                    /* Right: Reserved Worker Preview Panel (5 Cols) */
+                    <div className="lg:col-span-5 bg-slate-50/90 rounded-2xl p-4 border border-slate-200/80 flex items-center gap-3.5">
+                      {/* Worker Photo */}
+                      <div className="relative w-16 h-20 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-300/80 shadow-xs">
+                        <Image
+                          src={lead.worker.personalPhotoUrl}
+                          alt={lead.worker.fullNameAr || lead.worker.fullNameEn}
+                          fill
+                          className="object-cover"
+                          unoptimized
+                        />
+                        <div className="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-white text-center font-bold py-0.5 truncate px-1">
+                          {isAr ? lead.worker.nationalityAr : (lead.worker.nationality || lead.worker.nationalityAr)}
+                        </div>
+                      </div>
 
-                  </div>
+                      {/* Worker Info */}
+                      <div className="text-xs space-y-1 min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded-md border border-slate-200 font-black text-[#207281]">
+                            [{lead.worker.referenceCode}]
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-bold">{isAr ? "العاملة المحجوزة" : "Reserved Candidate"}</span>
+                        </div>
+
+                        <h4 className="font-black text-slate-900 text-sm truncate">
+                          {isAr ? (lead.worker.fullNameAr || lead.worker.fullNameEn) : (lead.worker.fullNameEn || lead.worker.fullNameAr)}
+                        </h4>
+
+                        <div className="text-slate-500 text-[11px]">
+                          {isAr ? lead.worker.professionAr : (lead.worker.profession || lead.worker.professionAr)} • {isAr ? lead.worker.nationalityAr : (lead.worker.nationality || lead.worker.nationalityAr)}
+                        </div>
+
+                        <div className="text-xs font-black text-[#207281] font-mono pt-0.5">
+                          {lead.worker.recruitmentPrice} {isAr ? "ر.س" : "SAR"} <span className="font-sans text-[10px] text-slate-400 font-normal">{isAr ? "عبر مساند" : "via Musaned"}</span>
+                        </div>
+
+                        <Link
+                          href={`/workers/${lead.worker.id}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#207281] hover:underline pt-1"
+                        >
+                          <span>{isAr ? "عرض السيرة الكاملة" : "View Full Profile"}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                      </div>
+                    </div>
+                  )}
 
                 </div>
 
