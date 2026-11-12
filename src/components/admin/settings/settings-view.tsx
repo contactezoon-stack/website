@@ -354,11 +354,11 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           onClick={() => setActiveTab("hero")}
           className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
             activeTab === "hero"
-              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#cca04c]/40"
+              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#207281]/40"
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800"
           }`}
         >
-          <ImageIcon className="w-4 h-4 text-[#ffe082]" />
+          <ImageIcon className="w-4 h-4 text-teal-300" />
           <span>{isAr ? "بانر واجهة الهيرو (السلايدر)" : "Hero Banner Slider"}</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono">
             {heroImages.length > 0 ? `${heroImages.length}/5` : (isAr ? "افتراضي" : "Default")}
@@ -370,11 +370,11 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           onClick={() => setActiveTab("themes")}
           className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
             activeTab === "themes"
-              ? "bg-gradient-to-r from-[#207281] via-[#837c50] to-[#cca04c] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#cca04c]/40"
+              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#207281]/40"
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800"
           }`}
         >
-          <Palette className="w-4 h-4 text-[#ffe082]" />
+          <Palette className="w-4 h-4 text-teal-300" />
           <span>{isAr ? "ثيمات وهوية الألوان" : "Themes & Brand Colors"}</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono uppercase">
             {settings.brandTheme || "teal"}
@@ -386,11 +386,11 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           onClick={() => setActiveTab("pixels")}
           className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all cursor-pointer ${
             activeTab === "pixels"
-              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#cca04c]/40"
+              ? "bg-[#207281] text-white shadow-md shadow-[#207281]/25 ring-2 ring-[#207281]/40"
               : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800"
           }`}
         >
-          <Target className="w-4 h-4 text-[#ffe082]" />
+          <Target className="w-4 h-4 text-teal-300" />
           <span>{isAr ? "البكسلات والتتبع الإعلاني" : "Tracking Pixels & Ads"}</span>
           <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 font-mono">
             {settings.isTrackingEnabled !== false ? (isAr ? "مفعل" : "Active") : (isAr ? "معطل" : "Off")}
@@ -1426,7 +1426,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                 </p>
                 <div className="w-64 max-w-full mx-auto h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#207281] to-[#cca04c] transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-[#207281] to-[#288596] transition-all duration-300"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -1533,7 +1533,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                         onClick={() => setPreviewSlideIdx(idx)}
                         className={`absolute bottom-2 end-2 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md transition-colors cursor-pointer ${
                           previewSlideIdx === idx
-                            ? "bg-[#cca04c] text-black font-black"
+                            ? "bg-[#207281] text-white font-black"
                             : "bg-white/75 text-slate-800 hover:bg-white"
                         }`}
                       >
@@ -1624,7 +1624,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
           <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#cca04c]" />
+                <Sparkles className="w-4 h-4 text-[#207281]" />
                 <span>{isAr ? "معاينة حية لواجهة الهيرو في الموقع" : "Live Mockup Preview of Home Hero"}</span>
               </h3>
               <span className="text-xs text-slate-400">
@@ -1670,7 +1670,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                   <div className="px-3.5 py-1.5 rounded-xl bg-white text-[#0b3140] text-[11px] sm:text-xs font-black shadow-md">
                     {isAr ? "طلب استقدام (تصفح السير)" : "Browse CVs"}
                   </div>
-                  <div className="px-3.5 py-1.5 rounded-xl bg-[#cb9f4c] text-black text-[11px] sm:text-xs font-bold shadow-md">
+                  <div className="px-3.5 py-1.5 rounded-xl bg-[#207281] text-white text-[11px] sm:text-xs font-bold shadow-md">
                     {isAr ? "تتبع الطلب (تأشيرة / مساند)" : "Track Order"}
                   </div>
                   <div className="px-3.5 py-1.5 rounded-xl bg-[#061f2b]/80 border border-white/25 text-white text-[11px] sm:text-xs font-bold backdrop-blur-md">
@@ -1688,7 +1688,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                         onClick={() => setPreviewSlideIdx(idx)}
                         className={`h-2 rounded-full transition-all cursor-pointer ${
                           previewSlideIdx === idx
-                            ? "w-6 bg-[#cca04c]"
+                            ? "w-6 bg-[#207281]"
                             : "w-2 bg-white/40 hover:bg-white/70"
                         }`}
                       />

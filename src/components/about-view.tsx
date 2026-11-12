@@ -61,8 +61,8 @@ export function AboutView() {
     },
     {
       icon: Award,
-      color: "#837c50",
-      accentBg: "bg-[#837c50]/15 text-[#837c50]",
+      color: "#207281",
+      accentBg: "bg-[#207281]/15 text-[#207281]",
       titleAr: "ضمان نظامي شامل 90 يوماً",
       titleEn: "Official 90-Day Full Warranty",
       descAr:
@@ -154,29 +154,29 @@ export function AboutView() {
         <section className="bg-gradient-to-b from-[#071f2b] via-[#0a2c3d] to-[#164e63] text-white pt-28 sm:pt-36 pb-16 sm:pb-24 relative overflow-hidden">
           {/* Subtle Glowing Radial Mesh */}
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#207281]/30 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#837c50]/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#207281]/20 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] [background-size:28px_28px] opacity-35 pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             {/* Breadcrumb Chip */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-white/90 text-xs font-mono mb-5 backdrop-blur-md border border-white/15 shadow-inner">
-              <Link href="/" className="hover:text-[#ffe082] transition-colors">
+              <Link href="/" className="hover:text-teal-300 transition-colors">
                 {t.nav.home}
               </Link>
               <span className="text-white/40">/</span>
-              <span className="text-[#ffe082] font-bold">{t.nav.about}</span>
+              <span className="text-teal-300 font-bold">{t.nav.about}</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight max-w-4xl mx-auto">
               {locale === "en" ? (
                 <>
                   Pioneering Recruitment with{" "}
-                  <span className="text-[#ffe082]">Trust & Excellence</span>
+                  <span className="text-teal-300">Trust & Excellence</span>
                 </>
               ) : (
                 <>
                   ريادة وموثوقية في استقدام{" "}
-                  <span className="text-[#ffe082]">العمالة المنزلية</span>
+                  <span className="text-teal-300">العمالة المنزلية</span>
                 </>
               )}
             </h1>
@@ -190,11 +190,11 @@ export function AboutView() {
             {/* Official Accreditation Badges */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs font-bold">
               <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 border border-white/20 backdrop-blur-md text-white shadow-xs">
-                <ShieldCheck className="w-4 h-4 text-[#ffe082]" />
+                <ShieldCheck className="w-4 h-4 text-teal-300" />
                 <span>{t.common.musanedLicense} 4027836</span>
               </span>
               <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 border border-white/20 backdrop-blur-md text-white shadow-xs">
-                <Building2 className="w-4 h-4 text-[#ffe082]" />
+                <Building2 className="w-4 h-4 text-teal-300" />
                 <span>
                   {locale === "en"
                     ? "Headquarters: Unaizah, Al-Qassim"
@@ -202,7 +202,7 @@ export function AboutView() {
                 </span>
               </span>
               <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 border border-white/20 backdrop-blur-md text-white shadow-xs">
-                <FileCheck2 className="w-4 h-4 text-[#ffe082]" />
+                <FileCheck2 className="w-4 h-4 text-teal-300" />
                 <span>
                   {locale === "en"
                     ? "100% Musaned Electronic Contracts"
@@ -227,7 +227,7 @@ export function AboutView() {
                   </div>
 
                   <div className="pt-2 md:pt-0">
-                    <div className="font-mono text-3xl sm:text-4xl lg:text-5xl font-black text-[#ffe082] tracking-tight">
+                    <div className="font-mono text-3xl sm:text-4xl lg:text-5xl font-black text-teal-300 tracking-tight">
                       98.4%
                     </div>
                     <p className="text-xs text-white/80 font-bold mt-2">
@@ -268,7 +268,7 @@ export function AboutView() {
               {/* Left Column: Visual Identity & Trust Card Composition */}
               <div className="lg:col-span-5 flex justify-center">
                 <div className="relative w-full max-w-[460px] bg-gradient-to-br from-[#0a2c3d] via-[#103d52] to-[#207281] rounded-3xl p-8 sm:p-10 text-white shadow-2xl overflow-hidden border border-slate-100">
-                  <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#ffe082]/15 rounded-full blur-2xl pointer-events-none" />
+                  <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#207281]/25 rounded-full blur-2xl pointer-events-none" />
                   <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-[#207281]/40 rounded-full blur-2xl pointer-events-none" />
 
                   {/* Logo Container */}
@@ -277,12 +277,12 @@ export function AboutView() {
                       <h4 className="font-extrabold text-xl sm:text-2xl text-white">
                         {t.common.brandName}
                       </h4>
-                      <p className="text-xs font-mono text-[#ffe082] uppercase tracking-wider font-bold mt-0.5">
+                      <p className="text-xs font-mono text-teal-300 uppercase tracking-wider font-bold mt-0.5">
                         {t.common.brandSubtitle}
                       </p>
                     </div>
                     <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center">
-                      <ShieldCheck className="w-6 h-6 text-[#ffe082]" />
+                      <ShieldCheck className="w-6 h-6 text-teal-300" />
                     </div>
                   </div>
 
@@ -303,7 +303,7 @@ export function AboutView() {
                       <span className="text-white/70">
                         {locale === "en" ? "Musaned Platform" : "منصة مساند"}
                       </span>
-                      <span className="font-bold text-[#ffe082] flex items-center gap-1">
+                      <span className="font-bold text-teal-300 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>
                           {locale === "en"
@@ -393,7 +393,7 @@ export function AboutView() {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#f8fafb] border border-slate-200/80">
-                    <div className="w-8 h-8 rounded-lg bg-[#837c50]/15 text-[#837c50] flex items-center justify-center mb-2">
+                    <div className="w-8 h-8 rounded-lg bg-[#207281]/15 text-[#207281] flex items-center justify-center mb-2">
                       <Award className="w-4 h-4" />
                     </div>
                     <h4 className="font-bold text-xs sm:text-sm text-[#0a2c3d]">
@@ -539,7 +539,7 @@ export function AboutView() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="bg-gradient-to-r from-[#0a2c3d] via-[#103d52] to-[#207281] rounded-3xl p-8 sm:p-12 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
               <div className="space-y-2 text-center md:text-start relative z-10">
-                <span className="text-xs font-mono font-bold text-[#ffe082] uppercase tracking-wider block">
+                <span className="text-xs font-mono font-bold text-teal-300 uppercase tracking-wider block">
                   {locale === "en"
                     ? "CERTIFIED DOMESTIC TALENT"
                     : "استقدام موثوق وبدون تعقيد"}
@@ -559,7 +559,7 @@ export function AboutView() {
               <div className="relative z-10 shrink-0 flex flex-wrap gap-3 justify-center">
                 <Link
                   href="/workers"
-                  className="px-8 py-4 rounded-2xl bg-white hover:bg-[#ffe082] text-[#0a2c3d] font-black text-xs sm:text-sm transition-all duration-300 shadow-lg hover:scale-105 active:scale-95 flex items-center gap-2"
+                  className="px-8 py-4 rounded-2xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-xs sm:text-sm transition-all duration-300 shadow-lg hover:scale-105 active:scale-95 flex items-center gap-2"
                 >
                   <span>
                     {locale === "en"

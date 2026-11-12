@@ -92,7 +92,7 @@ export function TrackView() {
       <main className="flex-1">
         {/* 1. Header Banner */}
         <section className="relative pt-28 sm:pt-32 pb-16 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#cca04c]/10 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#207281]/10 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#288596]/20 blur-3xl pointer-events-none" />
 
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-1">
@@ -193,33 +193,33 @@ export function TrackView() {
             <div className="space-y-8">
               {/* Airport Reception Alert Scheduled Banner (تنبيه فوري عند جدولة الاستقبال بالمطار) */}
               {selectedOrder.isAirportReceptionScheduled && (
-                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500 via-[#cca04c] to-amber-600 text-slate-900 p-6 sm:p-7 shadow-lg border-2 border-amber-300 animate-in fade-in slide-in-from-top-4 duration-500">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/15 rounded-full blur-2xl pointer-events-none" />
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0a2c3d] via-[#103d52] to-[#207281] text-white p-6 sm:p-7 shadow-lg border-2 border-[#207281]/40 animate-in fade-in slide-in-from-top-4 duration-500">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
 
                   <div className="relative z-1 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                     <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center shrink-0 shadow-md">
+                      <div className="w-12 h-12 rounded-2xl bg-white/15 text-teal-300 flex items-center justify-center shrink-0 shadow-md">
                         <BellRing className="w-6 h-6 animate-bounce" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="bg-slate-900 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                          <span className="bg-white/20 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                             {locale === "en"
                               ? "Urgent Official Alert"
                               : "تنبيه رسمي مباشر"}
                           </span>
-                          <span className="text-xs font-bold text-slate-900/80 font-mono">
+                          <span className="text-xs font-bold text-white/80 font-mono">
                             {locale === "en"
                               ? "Scheduled Reception"
                               : "تمت جدولة الاستقبال في المطار"}
                           </span>
                         </div>
-                        <h3 className="text-lg sm:text-xl font-black text-slate-950">
+                        <h3 className="text-lg sm:text-xl font-black text-white">
                           {locale === "en"
                             ? `Worker Arrival Scheduled at ${selectedOrder.arrivalAirportEn}`
                             : `تمت جدولة استقبال العاملة بمطار ${selectedOrder.arrivalAirportAr}`}
                         </h3>
-                        <p className="text-xs sm:text-sm text-slate-900/90 mt-1 font-medium leading-relaxed max-w-2xl">
+                        <p className="text-xs sm:text-sm text-white/90 mt-1 font-medium leading-relaxed max-w-2xl">
                           {locale === "en"
                             ? `Arrival Date: ${selectedOrder.estimatedArrivalDate} ${selectedOrder.arrivalTime ? `at ${selectedOrder.arrivalTime}` : ""}. Kafaa field airport team will be stationed to welcome the worker, complete procedures, and handle handover.`
                             : `موعد الوصول المؤكد: ${selectedOrder.estimatedArrivalDate} ${selectedOrder.arrivalTime ? `في تمام الساعة ${selectedOrder.arrivalTime}` : ""}. فريق كفاءة الميداني بالمطار سيكون في انتظار وصول العاملة لإنهاء الإجراءات والتسليم الفوري.`}
@@ -236,9 +236,9 @@ export function TrackView() {
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 md:flex-initial px-4 py-2.5 bg-slate-950 hover:bg-slate-900 text-amber-300 rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-transform hover:scale-105"
+                        className="flex-1 md:flex-initial px-4 py-2.5 bg-white hover:bg-slate-100 text-[#0a2c3d] rounded-xl text-xs font-black shadow-md flex items-center justify-center gap-2 transition-transform hover:scale-105"
                       >
-                        <WhatsAppIcon className="w-4 h-4 fill-amber-300 text-amber-300" />
+                        <WhatsAppIcon className="w-4 h-4 fill-[#25D366] text-[#25D366]" />
                         <span>
                           {locale === "en"
                             ? "Coordinate Reception"
@@ -353,7 +353,7 @@ export function TrackView() {
                 <div className="py-6 border-b border-slate-100">
                   <div className="mb-3 flex items-center justify-between">
                     <span className="text-xs font-black text-[#0a2c3d] flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#cca04c]" />
+                      <Sparkles className="w-4 h-4 text-[#207281]" />
                       {locale === "en"
                         ? "Instant Live Inquiries & Real-time Progress"
                         : "لوحة الاستعلام الفوري عن الأسئلة الجوهرية للطلب"}
@@ -867,8 +867,8 @@ export function TrackView() {
                 <Phone className="w-4 h-4" />
                 <span>
                   {locale === "en"
-                    ? "Call Unified Line: 0163637171"
-                    : "اتصال بالهاتف الموحد: 0163637171"}
+                    ? `Call Unified Line: ${contactPhone}`
+                    : `اتصال بالهاتف الموحد: ${contactPhone}`}
                 </span>
               </a>
             </div>

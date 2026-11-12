@@ -138,7 +138,7 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
       <main className="flex-1">
         {/* 1. Hero Banner */}
         <section className="relative pt-28 sm:pt-32 pb-16 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#cca04c]/15 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#207281]/25 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#288596]/20 blur-3xl pointer-events-none" />
 
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-1">
@@ -154,8 +154,8 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
             </nav>
 
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffe082] text-xs font-mono font-bold mb-4 backdrop-blur-md shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-teal-300 text-xs font-mono font-bold mb-4 backdrop-blur-md shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-teal-300" />
                 <span>
                   {locale === "en"
                     ? "CERTIFIED RECRUITMENT PACKAGES & PRICING | MUSANED LICENSE 4027836"
@@ -177,15 +177,15 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
 
               <div className="flex flex-wrap items-center gap-3 mt-6 pt-6 border-t border-white/15 text-xs text-white/90">
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#ffe082]" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-300" />
                   <span>{locale === "en" ? "90-Day Official Warranty" : "ضمان 90 يوماً معتمد"}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-                  <FileCheck2 className="w-3.5 h-3.5 text-[#ffe082]" />
+                  <FileCheck2 className="w-3.5 h-3.5 text-teal-300" />
                   <span>{locale === "en" ? "100% Musaned Contracts" : "عقود مساند الموثقة 100%"}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#ffe082]" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-teal-300" />
                   <span>{locale === "en" ? "Fixed Official Pricing" : "أسعار رسمية سقف مساند"}</span>
                 </span>
               </div>
@@ -308,7 +308,7 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
               <div className="max-w-2xl text-center lg:text-start">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-mono font-bold mb-3 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-teal-300 text-xs font-mono font-bold mb-3 backdrop-blur-xs">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{locale === "en" ? "OFFICIAL RECRUITMENT PARTNER" : "شريكك المعتمد لاستقدام آمن وموثوق"}</span>
                 </span>
@@ -341,7 +341,7 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
 
                 <Link
                   href="/workers"
-                  className="py-3 px-5 rounded-xl bg-[#ffe082] hover:bg-[#ffd54f] text-[#0a2c3d] font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md"
+                  className="py-3 px-5 rounded-xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md"
                 >
                   <span>{locale === "en" ? "Explore Available CVs" : "تصفح كتالوج السير الذاتية"}</span>
                   <ArrowIcon className="w-4 h-4" />

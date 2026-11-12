@@ -246,8 +246,8 @@ export const WorkerCard = React.memo(function WorkerCard({
                 />
 
                 <div className="relative z-1 w-full flex flex-col items-center">
-                  {/* Portrait Photo in Gold Border */}
-                  <div className="relative w-16 h-20 sm:w-20 sm:h-24 rounded-xl p-0.5 bg-gradient-to-b from-[#e5c378] via-[#c59b27] to-[#966f33] shadow-md mb-2">
+                  {/* Portrait Photo in Elegant Border */}
+                  <div className="relative w-16 h-20 sm:w-20 sm:h-24 rounded-xl p-0.5 bg-gradient-to-b from-[#288596] via-[#207281] to-[#0a2c3d] shadow-md mb-2">
                     <div className="relative w-full h-full rounded-lg overflow-hidden bg-slate-900 border border-white/50">
                       <Image
                         src={worker.personalPhotoUrl}
@@ -264,7 +264,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                     <span className="text-[7.5px] sm:text-[8px] text-white/80 font-bold block mb-0.5">
                       {locale === "en" ? "Monthly Salary" : "الراتب الشهري"}
                     </span>
-                    <div className="text-[11px] sm:text-xs font-black text-[#ffe082] leading-tight font-sans whitespace-nowrap">
+                    <div className="text-[11px] sm:text-xs font-black text-teal-300 leading-tight font-sans whitespace-nowrap">
                       {worker.monthlySalary
                         ? worker.monthlySalary.toLocaleString()
                         : "1,500"}{" "}
@@ -336,7 +336,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                         {worker.fullNameEn}
                       </h4>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="text-[8.5px] sm:text-[9px] font-extrabold text-[#966f33]">
+                        <span className="text-[8.5px] sm:text-[9px] font-extrabold text-[#207281]">
                           {locale === "en"
                             ? (worker.professionEn || "Domestic Worker")
                             : (worker.professionAr || "عاملة منزلية")}
@@ -356,7 +356,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                   {/* Section 1: البيانات الشخصية */}
                   <div className="mb-2">
                     <div className="flex items-center gap-1 mb-1">
-                      <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
+                      <div className="w-1 h-2.5 bg-[#207281] rounded-full" />
                       <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
                         {locale === "en" ? "Personal Information" : "البيانات الشخصية"}
                       </span>
@@ -419,7 +419,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                   {/* Section 2: وثيقة السفر */}
                   <div className="mb-2">
                     <div className="flex items-center gap-1 mb-1">
-                      <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
+                      <div className="w-1 h-2.5 bg-[#207281] rounded-full" />
                       <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
                         {locale === "en" ? "Travel Document" : "وثيقة السفر"}
                       </span>
@@ -450,7 +450,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                   {/* Section 3: المهارات */}
                   <div className="mb-1">
                     <div className="flex items-center gap-1 mb-1">
-                      <div className="w-1 h-2.5 bg-[#966f33] rounded-full" />
+                      <div className="w-1 h-2.5 bg-[#207281] rounded-full" />
                       <span className="text-[8.5px] sm:text-[9px] font-black text-slate-800">
                         {locale === "en" ? "Core Skills" : "المهارات الأساسية"}
                       </span>
@@ -525,7 +525,7 @@ export const WorkerCard = React.memo(function WorkerCard({
               {/* Title Tag of the Slide */}
               <div className="absolute bottom-2.5 inset-x-2.5 z-10 flex items-center justify-between bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg text-white text-[10px] font-bold">
                 <span>{slides[currentSlide]?.title}</span>
-                <span className="font-mono text-[9px] text-[#ffe082]">
+                <span className="font-mono text-[9px] text-teal-300">
                   {currentSlide + 1} / {slides.length}
                 </span>
               </div>
@@ -625,7 +625,7 @@ export const WorkerCard = React.memo(function WorkerCard({
               </>
             ) : (
               <>
-                <FileCheck2 className="w-4 h-4 text-amber-300" />
+                <FileCheck2 className="w-4 h-4 text-teal-300" />
                 <span>{locale === "en" ? "Reserve Now" : "حجز"}</span>
               </>
             )}
@@ -695,15 +695,15 @@ export const WorkerCard = React.memo(function WorkerCard({
           </div>
 
           {/* Nationality Pill */}
-          <div className="flex items-center gap-1.5 text-[#6c5633] bg-[#faf8f5] px-2.5 py-1 rounded-xl text-[11px] font-bold border border-[#966f33]/25 shrink-0">
+          <div className="flex items-center gap-1.5 text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200/80 shrink-0">
             {worker.flag ? (
               <img
                 src={worker.flag}
                 alt={displayNationality}
-                className="w-4 h-3 rounded-xs object-cover border border-[#966f33]/30 shrink-0"
+                className="w-4 h-3 rounded-xs object-cover border border-slate-300 shrink-0"
               />
             ) : (
-              <Globe className="w-3.5 h-3.5 text-[#6c5633] shrink-0" />
+              <Globe className="w-3.5 h-3.5 text-slate-600 shrink-0" />
             )}
             <span>{displayNationality}</span>
           </div>
@@ -733,7 +733,7 @@ export const WorkerCard = React.memo(function WorkerCard({
           <div className="relative w-full max-w-2xl bg-slate-900 rounded-3xl overflow-hidden border border-white/20 shadow-2xl">
             <div className="p-4 bg-slate-800 text-white flex items-center justify-between border-b border-slate-700">
               <div className="flex items-center gap-2">
-                <Play className="w-4 h-4 text-[#ffe082] fill-[#ffe082]" />
+                <Play className="w-4 h-4 text-teal-400 fill-teal-400" />
                 <span className="font-bold text-sm">
                   {locale === "en"
                     ? `Interview & Skills Video - ${displayName}`

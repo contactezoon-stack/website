@@ -54,7 +54,7 @@ export function HomeFaq() {
     <section id="faq" className="py-20 sm:py-24 bg-[#f8fafb] relative overflow-hidden">
       {/* Background Decorative Blobs */}
       <div className="absolute top-1/4 -start-32 w-96 h-96 bg-[#288596]/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 -end-32 w-96 h-96 bg-[#837c50]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 -end-32 w-96 h-96 bg-[#288596]/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
@@ -222,7 +222,7 @@ export function HomeFaq() {
 
           <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="text-center md:text-start space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-bold backdrop-blur-xs border border-white/15">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-teal-300 text-xs font-bold backdrop-blur-xs border border-white/15">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{faqData.supportTitle}</span>
               </div>
@@ -255,7 +255,7 @@ export function HomeFaq() {
                 href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                 className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs sm:text-sm font-bold shadow-2xs hover:scale-[1.02] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Phone className="w-4 h-4 text-[#ffe082]" />
+                <Phone className="w-4 h-4 text-teal-300" />
                 <span>{faqData.btnCall}</span>
               </a>
             </div>

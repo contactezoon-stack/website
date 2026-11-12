@@ -32,10 +32,10 @@ export function TermsView() {
       <main className="flex-1">
         {/* Hero Banner */}
         <section className="relative pt-28 sm:pt-36 pb-16 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#cca04c]/10 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#207281]/15 blur-3xl pointer-events-none" />
           <div className="max-w-4xl mx-auto px-4 sm:px-6 relative z-1 text-center">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffe082] text-xs font-mono font-bold mb-4 backdrop-blur-md">
-              <Scale className="w-3.5 h-3.5 text-[#ffe082]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-teal-300 text-xs font-mono font-bold mb-4 backdrop-blur-md">
+              <Scale className="w-3.5 h-3.5 text-teal-300" />
               <span>
                 {locale === "en"
                   ? "Approved Contracts via Musaned Government Platform"

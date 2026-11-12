@@ -14,10 +14,10 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
       className={`relative ${className} shrink-0 mx-auto select-none group-hover:scale-105 transition-transform duration-300`}
     >
       {/* Outer ambient glow */}
-      <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#207281]/15 to-[#cca04c]/20 blur-md scale-95 pointer-events-none group-hover:scale-110 transition-transform" />
+      <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#207281]/15 to-[#2ba0b5]/20 blur-md scale-95 pointer-events-none group-hover:scale-110 transition-transform" />
 
       {/* Luxury Gradient Ring */}
-      <div className="relative w-full h-full rounded-full p-[2.5px] bg-gradient-to-tr from-[#207281] via-[#2ba0b5] to-[#cca04c] shadow-[0_6px_20px_rgba(32,114,129,0.12)]">
+      <div className="relative w-full h-full rounded-full p-[2.5px] bg-gradient-to-tr from-[#207281] via-[#2ba0b5] to-[#0a2c3d] shadow-[0_6px_20px_rgba(32,114,129,0.12)]">
         {/* Inner Badge Container with pristine, elegant background */}
         <div className="w-full h-full rounded-full bg-gradient-to-br from-[#f4fafb] via-white to-[#e8f5f7] flex items-center justify-center relative overflow-hidden border border-white">
           {/* Subtle background radial tint */}
@@ -37,14 +37,14 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
               strokeWidth="2.8"
               strokeLinecap="round"
             />
-            {/* Ear Cushions in Warm Gold */}
+            {/* Ear Cushions */}
             <rect
               x="9.5"
               y="21"
               width="5"
               height="9.5"
               rx="2.2"
-              fill="#cca04c"
+              fill="#207281"
             />
             <rect
               x="33.5"
@@ -52,7 +52,7 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
               width="5"
               height="9.5"
               rx="2.2"
-              fill="#cca04c"
+              fill="#207281"
             />
 
             {/* Microphone Boom */}
@@ -62,7 +62,7 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
               strokeWidth="2.4"
               strokeLinecap="round"
             />
-            <circle cx="24" cy="37" r="2.2" fill="#cca04c" />
+            <circle cx="24" cy="37" r="2.2" fill="#207281" />
 
             {/* Central Support Chat Bubble */}
             <g filter="drop-shadow(0 1px 3px rgba(32,114,129,0.12))">
@@ -70,7 +70,7 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
                 d="M19 17 H29 C31.2 17 33 18.8 33 21 V23 C33 25.2 31.2 27 29 27 H26 L22 30 V27 H19 C16.8 27 15 25.2 15 23 V21 C15 18.8 16.8 17 19 17 Z"
                 fill="#207281"
               />
-              {/* Inner soundwave lines in white & gold */}
+              {/* Inner soundwave lines */}
               <rect
                 x="18"
                 y="20.5"
@@ -85,7 +85,7 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
                 width="5.5"
                 height="1.8"
                 rx="0.9"
-                fill="#cca04c"
+                fill="#8ae6f5"
               />
             </g>
           </svg>
@@ -134,7 +134,7 @@ export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}
     >
       {/* Subtle brand ambient accents in background */}
       <div className="absolute top-1/2 -right-40 w-96 h-96 rounded-full bg-[#207281]/4 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 -left-40 w-96 h-96 rounded-full bg-[#cca04c]/4 blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 -left-40 w-96 h-96 rounded-full bg-[#207281]/4 blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-1">
         {/* Section Header with Kafaa Brand Identity */}

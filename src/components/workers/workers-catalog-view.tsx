@@ -253,7 +253,7 @@ export function WorkersCatalogView({
         {/* 1. Hero Banner */}
         <section className="relative pt-28 sm:pt-32 pb-16 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
           {/* Subtle Ambient Background Elements */}
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#cca04c]/10 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#207281]/20 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#288596]/20 blur-3xl pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-1">
@@ -272,8 +272,8 @@ export function WorkersCatalogView({
 
             <div className="max-w-3xl">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffe082] text-xs font-mono font-bold mb-4 backdrop-blur-md shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-teal-300 text-xs font-mono font-bold mb-4 backdrop-blur-md shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-teal-300" />
                 <span>
                   {locale === "en"
                     ? "CERTIFIED DOMESTIC WORKERS CATALOG"
@@ -298,7 +298,7 @@ export function WorkersCatalogView({
               {/* Quick Trust Highlights */}
               <div className="flex flex-wrap items-center gap-3 mt-6 pt-6 border-t border-white/15 text-xs text-white/90">
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#ffe082]" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "90-Day Official Warranty"
@@ -306,7 +306,7 @@ export function WorkersCatalogView({
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-                  <FileCheck2 className="w-3.5 h-3.5 text-[#ffe082]" />
+                  <FileCheck2 className="w-3.5 h-3.5 text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "100% Musaned Electronic Contracts"
@@ -314,7 +314,7 @@ export function WorkersCatalogView({
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full backdrop-blur-xs">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#ffe082]" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "GCC Wafid Medical Clearance"
@@ -754,7 +754,7 @@ export function WorkersCatalogView({
               </div>
 
               <div className="bg-[#f8fafb] rounded-2xl p-6 border border-slate-200/80">
-                <div className="w-12 h-12 rounded-xl bg-amber-50 text-[#cca04c] flex items-center justify-center font-bold mb-4">
+                <div className="w-12 h-12 rounded-xl bg-[#207281]/10 text-[#207281] flex items-center justify-center font-bold mb-4">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <h4 className="font-extrabold text-base text-[#0a2c3d] mb-1.5">

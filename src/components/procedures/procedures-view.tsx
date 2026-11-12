@@ -263,7 +263,7 @@ export function ProceduresView({
         =========================================== */}
         <section className="relative pt-28 sm:pt-32 pb-20 bg-gradient-to-b from-[#0a2c3d] via-[#103d52] to-[#207281] text-white overflow-hidden">
           {/* Ambient Glows */}
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#cca04c]/15 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#207281]/25 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#288596]/20 blur-3xl pointer-events-none" />
 
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-1">
@@ -286,8 +286,8 @@ export function ProceduresView({
 
             <div className="max-w-4xl">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffe082] text-xs font-mono font-bold mb-4 backdrop-blur-md shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-teal-300 text-xs font-mono font-bold mb-4 backdrop-blur-md shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-teal-300" />
                 <span>
                   {locale === "en"
                     ? "OFFICIAL SAUDI RECRUITMENT MANUAL | MUSANED LICENSE 4027836"
@@ -312,7 +312,7 @@ export function ProceduresView({
               {/* Key Trust Highlights Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8 pt-6 border-t border-white/15">
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                  <div className="text-teal-300 font-black text-xl mb-0.5">
                     2,000 ر.س
                   </div>
                   <div className="text-[11px] text-white/80 font-semibold">
@@ -322,7 +322,7 @@ export function ProceduresView({
                   </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                  <div className="text-teal-300 font-black text-xl mb-0.5">
                     90 يوماً
                   </div>
                   <div className="text-[11px] text-white/80 font-semibold">
@@ -330,7 +330,7 @@ export function ProceduresView({
                   </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                  <div className="text-teal-300 font-black text-xl mb-0.5">
                     100% مساند
                   </div>
                   <div className="text-[11px] text-white/80 font-semibold">
@@ -340,7 +340,7 @@ export function ProceduresView({
                   </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                  <div className="text-[#ffe082] font-black text-xl mb-0.5">
+                  <div className="text-teal-300 font-black text-xl mb-0.5">
                     Wafid
                   </div>
                   <div className="text-[11px] text-white/80 font-semibold">
@@ -582,16 +582,16 @@ export function ProceduresView({
 
                 {/* Step 3 */}
                 <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
-                  <div className="absolute top-0 inset-x-0 h-1.5 bg-[#cca04c]" />
+                  <div className="absolute top-0 inset-x-0 h-1.5 bg-[#207281]" />
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-2xl bg-[#fdf9f0] text-[#cca04c] font-black text-lg flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-2xl bg-[#207281]/10 text-[#207281] font-black text-lg flex items-center justify-center">
                       03
                     </span>
                     <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
                       {locale === "en" ? "24 Hours" : "خلال 24 ساعة"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#cca04c] transition-colors mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
                     {locale === "en"
                       ? "Musaned Electronic Contract & Payment"
                       : "توثيق العقد الإلكتروني عبر منصة مساند"}
@@ -602,7 +602,7 @@ export function ProceduresView({
                       : "ربط التأشيرة مع مكتب كفاءة (ترخيص 4027836) وتوقيع العقد الموحد إلكترونياً. تُحفظ قيمة الاستقدام في حساب مساند الضامن لحماية حقوقك 100%."}
                   </p>
                   <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
-                    <div className="flex items-center gap-1.5 font-bold text-[#cca04c]">
+                    <div className="flex items-center gap-1.5 font-bold text-[#207281]">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en"
@@ -734,7 +734,7 @@ export function ProceduresView({
                 {/* Direct Action Card */}
                 <div className="bg-gradient-to-br from-[#0a2c3d] to-[#207281] text-white rounded-3xl p-6 sm:p-7 shadow-lg flex flex-col justify-between">
                   <div>
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-mono font-bold mb-3 backdrop-blur-xs">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 text-teal-300 text-xs font-mono font-bold mb-3 backdrop-blur-xs">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en"
@@ -756,7 +756,7 @@ export function ProceduresView({
                   <div className="space-y-2">
                     <Link
                       href="/workers"
-                      className="w-full py-3 px-4 rounded-xl bg-[#ffe082] hover:bg-[#ffd54f] text-[#0a2c3d] font-black text-xs sm:text-sm text-center transition-all flex items-center justify-center gap-2 shadow-sm"
+                      className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-xs sm:text-sm text-center transition-all flex items-center justify-center gap-2 shadow-sm"
                     >
                       <span>
                         {locale === "en"
@@ -953,7 +953,7 @@ export function ProceduresView({
 
                 {/* 3. Special Needs & Disabled */}
                 <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-[#fdf9f0] text-[#cca04c] flex items-center justify-center mb-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[#207281]/10 text-[#207281] flex items-center justify-center mb-4">
                     <HeartHandshake className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
@@ -961,14 +961,14 @@ export function ProceduresView({
                       ? "Special Needs & Elderly"
                       : "لذوي الإعاقة وكبار السن"}
                   </h3>
-                  <span className="text-[11px] font-bold text-[#cca04c] block mb-4">
+                  <span className="text-[11px] font-bold text-[#207281] block mb-4">
                     {locale === "en"
                       ? "Exemptions & Priority"
                       : "إعفاءات وتسهيلات حكومية"}
                   </span>
                   <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
                       <span>
                         <strong>
                           {locale === "en"
@@ -981,7 +981,7 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
                       <span>
                         <strong>
                           {locale === "en"
@@ -994,7 +994,7 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
                       <span>
                         <strong>
                           {locale === "en"
@@ -1007,7 +1007,7 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#cca04c] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
                       <span>
                         <strong>
                           {locale === "en"
@@ -1326,7 +1326,7 @@ export function ProceduresView({
                       </td>
                     </tr>
                     <tr className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#cca04c]">
+                      <td className="py-3.5 px-4 font-bold text-[#207281]">
                         {locale === "en"
                           ? "4th Visa & Above"
                           : "التأشيرة الرابعة فأكثر"}
@@ -1771,7 +1771,7 @@ export function ProceduresView({
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
               <div className="max-w-2xl text-center lg:text-start">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-mono font-bold mb-3 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-teal-300 text-xs font-mono font-bold mb-3 backdrop-blur-xs">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>
                     {locale === "en"
@@ -1820,7 +1820,7 @@ export function ProceduresView({
 
                 <Link
                   href="/workers"
-                  className="py-3 px-5 rounded-xl bg-[#ffe082] hover:bg-[#ffd54f] text-[#0a2c3d] font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md"
+                  className="py-3 px-5 rounded-xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-xs sm:text-sm transition-all flex items-center gap-2 shadow-md"
                 >
                   <span>
                     {locale === "en" ? "Explore CVs" : "تصفح السير الذاتية"}

@@ -148,7 +148,7 @@ export function HomeAbout() {
 
               {/* Stat 3: 90 Days */}
               <div className="pt-3 md:pt-0">
-                <div className="font-mono text-2xl sm:text-3xl lg:text-4xl font-black text-[#837c50] tracking-tight">
+                <div className="font-mono text-2xl sm:text-3xl lg:text-4xl font-black text-[#207281] tracking-tight">
                   90 <span className="text-xs font-bold font-sans text-slate-500">{locale === "en" ? "Days" : "يوماً"}</span>
                 </div>
                 <p className="text-xs text-[#5c727d] font-bold mt-1.5">

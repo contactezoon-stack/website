@@ -37,7 +37,7 @@ export function BrandThemeSelector({
               : "Select the primary color scheme. Changes apply instantly across all buttons, badges, and accents."}
           </p>
         </div>
-        <span className="text-xs font-bold text-[#cca04c] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-1 rounded-full flex items-center gap-1.5 w-fit">
+        <span className="text-xs font-bold text-[#207281] bg-[#207281]/10 border border-[#207281]/25 px-3 py-1 rounded-full flex items-center gap-1.5 w-fit">
           <Sparkles className="w-3.5 h-3.5" />
           <span>{isAr ? "4 ثيمات فاخرة معتمدة" : "4 Curated Luxury Palettes"}</span>
         </span>
@@ -70,11 +70,11 @@ export function BrandThemeSelector({
                     >
                       ★
                     </div>
-                    {/* Accent Gold Circle */}
+                    {/* Accent Color Circle */}
                     <div
                       className="w-7 h-7 rounded-xl shadow-xs border border-white/40"
                       style={{ backgroundColor: theme.accentColor }}
-                      title="اللون الذهبي الثانوي (Accent)"
+                      title={isAr ? "اللون الثانوي (Accent)" : "Accent Color"}
                     />
                     {/* Dark Surface Circle */}
                     <div
@@ -128,10 +128,10 @@ export function BrandThemeSelector({
                   className="px-2 py-0.5 rounded-md text-[10px] font-black"
                   style={{
                     backgroundColor: theme.accentColor,
-                    color: "#000",
+                    color: "#ffffff",
                   }}
                 >
-                  {isAr ? "ذهبي معتمد" : "Gold Accent"}
+                  {isAr ? "اللون الثانوي" : "Accent"}
                 </span>
               </div>
             </button>

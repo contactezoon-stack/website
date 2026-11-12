@@ -7,6 +7,7 @@ import { WhatsAppIcon } from "@/components/ui/social-icons";
 import Image from "next/image";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import { REPS, type CustomerRep } from "@/data/customer-reps";
 import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
 import { CustomerCareIcon } from "@/components/home-customer-service";
@@ -23,6 +24,7 @@ export function ConsultantsModal({
   onClose,
 }: ConsultantsModalProps) {
   const { locale, direction } = useTranslation();
+  const { contactPhone } = useSystemSettings();
   const isAr = locale === "ar";
   const [repsList, setRepsList] = React.useState<CustomerRep[]>([]);
 
@@ -64,15 +66,15 @@ export function ConsultantsModal({
         className="bg-white rounded-3xl max-w-4xl w-full my-auto max-h-[92vh] overflow-y-auto shadow-2xl shadow-[#0a2c3d]/25 border border-slate-100 relative animate-in fade-in zoom-in-95 duration-150 scrollbar-thin flex flex-col transform-gpu will-change-transform"
         dir={direction}
       >
-        {/* Luxury Gold & Teal Brand Accent Strip */}
-        <div className="h-2 w-full bg-gradient-to-r from-[#207281] via-[#cca04c] to-[#0a2c3d] shrink-0 rounded-t-3xl" />
+        {/* Brand Accent Strip */}
+        <div className="h-2 w-full bg-gradient-to-r from-[#207281] via-[#288596] to-[#0a2c3d] shrink-0 rounded-t-3xl" />
 
         <div className="p-5 sm:p-7 flex-1 flex flex-col">
           {/* Header Row */}
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-black border border-[#207281]/25 shadow-2xs">
-                <Headphones className="w-3.5 h-3.5 text-[#cca04c]" />
+                <Headphones className="w-3.5 h-3.5 text-[#207281]" />
                 <span>
                   {isAr
                     ? "استشارات وخدمة عملاء فورية"
@@ -110,9 +112,9 @@ export function ConsultantsModal({
             </p>
 
             {/* Selected Worker Context Ribbon */}
-            <div className="mt-3 p-3 rounded-2xl bg-gradient-to-r from-[#0a2c3d] via-[#103d4c] to-[#1a5b68] text-white flex items-center justify-between gap-3 shadow-sm border border-[#cca04c]/30">
+            <div className="mt-3 p-3 rounded-2xl bg-gradient-to-r from-[#0a2c3d] via-[#103d4c] to-[#1a5b68] text-white flex items-center justify-between gap-3 shadow-sm border border-[#207281]/40">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-12 h-12 rounded-xl overflow-hidden ring-2 ring-[#cca04c]/50 bg-slate-800 shrink-0">
+                <div className="relative w-12 h-12 rounded-xl overflow-hidden ring-2 ring-teal-400/50 bg-slate-800 shrink-0">
                   <Image
                     src={worker.personalPhotoUrl}
                     alt={worker.fullNameAr || worker.fullNameEn}
@@ -123,7 +125,7 @@ export function ConsultantsModal({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#cca04c]/20 text-[#ffe082] border border-[#cca04c]/30">
+                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-teal-400/20 text-teal-300 border border-teal-400/30">
                       [{worker.referenceCode}]
                     </span>
                     <span className="font-bold text-xs truncate">
@@ -132,7 +134,7 @@ export function ConsultantsModal({
                   </div>
                   <div className="text-[11px] text-white/80 mt-0.5 truncate">
                     {worker.nationalityAr} • {worker.professionAr} •{" "}
-                    <span className="font-mono font-bold text-[#ffe082]">
+                    <span className="font-mono font-bold text-teal-300">
                       {worker.monthlySalary} ر.س / شهرياً
                     </span>
                   </div>
@@ -143,7 +145,7 @@ export function ConsultantsModal({
                 <div className="text-[10px] text-white/70">
                   {isAr ? "تكلفة الاستقدام" : "Price"}
                 </div>
-                <div className="text-sm font-black text-[#ffe082] font-mono">
+                <div className="text-sm font-black text-teal-300 font-mono">
                   {worker.recruitmentPrice.toLocaleString()} ر.س
                 </div>
               </div>
@@ -267,7 +269,7 @@ export function ConsultantsModal({
           {/* Footer Assistance Banner */}
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#cca04c]" />
+              <Clock className="w-4 h-4 text-[#207281]" />
               <span>
                 {isAr
                   ? "أوقات الدوام: السبت إلى الخميس (9:00 ص - 10:00 م)"
@@ -278,8 +280,8 @@ export function ConsultantsModal({
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span>
                 {isAr
-                  ? "هاتف المكتب الموحد: 0163637171"
-                  : "Office Tel: 0163637171"}
+                  ? `هاتف المكتب الموحد: ${contactPhone}`
+                  : `Office Tel: ${contactPhone}`}
               </span>
             </div>
           </div>

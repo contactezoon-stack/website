@@ -59,7 +59,7 @@ export function HomeJourneyHub() {
     >
       {/* Decorative Background Accents */}
       <div className="absolute top-10 -start-20 w-80 h-80 bg-[#288596]/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 -end-20 w-80 h-80 bg-[#cca04c]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 -end-20 w-80 h-80 bg-[#207281]/5 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
@@ -223,7 +223,7 @@ export function HomeJourneyHub() {
           <div className="bg-gradient-to-r from-[#0a2c3d] to-[#207281] rounded-2xl p-5 sm:p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm mt-8">
             <div className="flex items-center gap-3 text-center sm:text-start">
               <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5 text-[#ffe082]" />
+                <Sparkles className="w-5 h-5 text-teal-400" />
               </div>
               <div>
                 <h4 className="text-xs sm:text-sm font-bold">

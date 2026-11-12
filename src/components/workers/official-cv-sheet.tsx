@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 
 interface OfficialCvSheetProps {
   worker: WorkerCV;
@@ -35,6 +36,7 @@ export function OfficialCvSheet({
   const [copied, setCopied] = useState(false);
   const cvRef = useRef<HTMLDivElement>(null);
   const { locale } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
 
   // Absolute CV URL for QR Code and sharing
   const origin =
@@ -151,9 +153,7 @@ export function OfficialCvSheet({
     locale === "en"
       ? `Hello Kafaa Recruitment, I would like to inquire about and book the candidate (${worker.fullNameEn || worker.fullNameAr}) with reference code [${worker.referenceCode}] from (${worker.nationalityEn || worker.nationalityAr}). Link: ${cvUrl}`
       : `السلام عليكم مكتب كفاءة للإستقدام، أود الاستفسار وحجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود المرجعي [${worker.referenceCode}] من جنسية (${worker.nationalityAr}). الرابط: ${cvUrl}`;
-  const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
-    whatsappMessage
-  )}`;
+  const whatsappUrl = getWhatsAppUrl(whatsappMessage);
 
   // Religion formatted
   const religionDisplay =
@@ -241,7 +241,7 @@ export function OfficialCvSheet({
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#0a2c3d] via-[#103d52] to-[#207281] hover:brightness-110 text-white text-xs font-bold transition-all shadow-xs cursor-pointer ring-1 ring-white/20 hover:scale-[1.02]"
               title={locale === "en" ? "Print or Save as Official PDF" : "طباعة أو حفظ كملف PDF رسمي معتمد"}
             >
-              <FileDown className="w-4 h-4 text-[#ffe082]" />
+              <FileDown className="w-4 h-4 text-teal-300" />
               <span>{locale === "en" ? "Download / Print PDF" : "تحميل / طباعة السيرة PDF"}</span>
             </button>
 
@@ -338,8 +338,8 @@ export function OfficialCvSheet({
           />
 
           <div className="relative z-10 w-full flex flex-col items-center">
-            {/* Worker Portrait in Golden Oval/Curved Frame */}
-            <div className="relative w-40 h-48 sm:w-44 sm:h-52 rounded-2xl p-1 bg-gradient-to-b from-[#e5c378] via-[#c59b27] to-[#966f33] shadow-2xl mb-6 print:w-36 print:h-44 print:mb-2.5">
+            {/* Worker Portrait in Elegant Frame */}
+            <div className="relative w-40 h-48 sm:w-44 sm:h-52 rounded-2xl p-1 bg-gradient-to-b from-[#288596] via-[#207281] to-[#0a2c3d] shadow-2xl mb-6 print:w-36 print:h-44 print:mb-2.5">
               <div className="relative w-full h-full rounded-xl overflow-hidden bg-slate-900 border-2 border-white/50">
                 <Image
                   src={worker.personalPhotoUrl}
@@ -467,7 +467,7 @@ export function OfficialCvSheet({
                   {worker.fullNameEn}
                 </h1>
                 <div className="flex items-center gap-3 mt-1.5 print:mt-0.5">
-                  <span className="text-base font-extrabold text-[#966f33] print:text-xs">
+                  <span className="text-base font-extrabold text-[#207281] print:text-xs">
                     {worker.professionAr || "عاملة منزلية"}
                   </span>
                   {worker.fullNameAr && (
@@ -487,7 +487,7 @@ export function OfficialCvSheet({
             {/* ========================================================== */}
             <div className="mb-6 print:mb-2">
               <div className="flex items-center gap-2 mb-3 print:mb-1">
-                <div className="w-1.5 h-4 bg-[#966f33] rounded-full print:h-3" />
+                <div className="w-1.5 h-4 bg-[#207281] rounded-full print:h-3" />
                 <h3 className="text-sm font-black text-slate-900 print:text-xs">
                   البيانات الشخصية
                 </h3>
@@ -604,7 +604,7 @@ export function OfficialCvSheet({
             {/* ========================================================== */}
             <div className="mb-6 print:mb-2">
               <div className="flex items-center gap-2 mb-3 print:mb-1">
-                <div className="w-1.5 h-4 bg-[#966f33] rounded-full print:h-3" />
+                <div className="w-1.5 h-4 bg-[#207281] rounded-full print:h-3" />
                 <h3 className="text-sm font-black text-slate-900 print:text-xs">
                   تفاصيل وثيقة السفر والهوية
                 </h3>
@@ -655,7 +655,7 @@ export function OfficialCvSheet({
             {/* ========================================================== */}
             <div className="mb-6 print:mb-2">
               <div className="flex items-center gap-2 mb-3 print:mb-1">
-                <div className="w-1.5 h-4 bg-[#966f33] rounded-full print:h-3" />
+                <div className="w-1.5 h-4 bg-[#207281] rounded-full print:h-3" />
                 <h3 className="text-sm font-black text-slate-900 print:text-xs">
                   المهارات والقدرات الفعلية المسجلة
                 </h3>
@@ -697,7 +697,7 @@ export function OfficialCvSheet({
             {/* ========================================================== */}
             <div className="mb-4 print:mb-1.5">
               <div className="flex items-center gap-2 mb-3 print:mb-1">
-                <div className="w-1.5 h-4 bg-[#966f33] rounded-full print:h-3" />
+                <div className="w-1.5 h-4 bg-[#207281] rounded-full print:h-3" />
                 <h3 className="text-sm font-black text-slate-900 print:text-xs">
                   الخبرة العملية السابقة
                 </h3>

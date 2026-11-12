@@ -292,7 +292,7 @@ export function BookingsView({
       <div className="relative rounded-3xl overflow-hidden bg-[#0a2c3d] text-white p-6 sm:p-8 shadow-xl border border-[#207281]/30">
         {/* Subtle Ambient Radial Lighting */}
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#207281]/25 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 left-10 w-72 h-72 bg-[#c59b27]/15 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-10 left-10 w-72 h-72 bg-[#288596]/15 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-3xl">

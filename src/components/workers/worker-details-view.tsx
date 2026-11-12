@@ -53,7 +53,7 @@ interface WorkerDetailsViewProps {
 
 export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
   const { locale, direction } = useTranslation();
-  const { getWhatsAppUrl } = useSystemSettings();
+  const { getWhatsAppUrl, contactPhone } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [activeTab, setActiveTab] = useState<"photo" | "video">("photo");
@@ -211,7 +211,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#0a2c3d] to-[#207281] hover:brightness-110 text-white text-xs font-bold transition-all shadow-2xs cursor-pointer ring-1 ring-[#207281]/30 hover:scale-[1.02]"
                 title={locale === "en" ? "Download Official Certified CV PDF" : "تحميل السيرة الذاتية الرسمية المعتمدة PDF"}
               >
-                <FileDown className="w-3.5 h-3.5 text-[#ffe082]" />
+                <FileDown className="w-3.5 h-3.5 text-teal-300" />
                 <span>{locale === "en" ? "Official CV PDF" : "تحميل السيرة PDF (معتمدة)"}</span>
               </button>
 
@@ -237,13 +237,13 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <FileText className="w-4 h-4 text-[#ffe082]" />
+                <FileText className="w-4 h-4 text-teal-300" />
                 <span>
                   {locale === "en"
                     ? "Certified Official CV (Musaned)"
                     : "نموذج السيرة الرسمية المعتمدة (مساند)"}
                 </span>
-                <span className="hidden sm:inline-block bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
+                <span className="hidden sm:inline-block bg-[#207281] text-white text-[10px] px-1.5 py-0.5 rounded-md font-bold">
                   {locale === "en" ? "Official A4" : "A4 الرسمي"}
                 </span>
               </button>
@@ -522,14 +522,14 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                   </button>
 
                   <a
-                    href="tel:0163637171"
+                    href={`tel:${contactPhone.replace(/\s+/g, "")}`}
                     className="w-full py-3 px-4 rounded-2xl bg-[#f8fafb] hover:bg-slate-100 text-[#0a2c3d] text-xs font-bold transition-all border border-slate-200 flex items-center justify-center gap-2"
                   >
                     <Phone className="w-3.5 h-3.5 text-[#207281]" />
                     <span>
                       {locale === "en"
-                        ? "Call Unified Office Line: 0163637171"
-                        : "اتصال بالهاتف الموحد: 0163637171"}
+                        ? `Call Unified Office Line: ${contactPhone}`
+                        : `اتصال بالهاتف الموحد: ${contactPhone}`}
                     </span>
                   </a>
                 </div>

@@ -18,6 +18,7 @@ import { NATIONALITIES_LIST, PROFESSIONS_LIST, MOCK_WORKERS } from "@/data/worke
 import { canonicalizeNationality } from "@/lib/utils/nationality";
 import { matchesProfession } from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 
 interface WorkersFiltersProps {
   filters: WorkerFilterState;
@@ -37,6 +38,7 @@ export function WorkersFilters({
   workers,
 }: WorkersFiltersProps) {
   const { locale } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const activeFiltersCount = [
@@ -383,7 +385,7 @@ export function WorkersFilters({
         <div className="pt-4 border-t border-slate-100">
           <div className="p-4 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] border border-[#207281]/20 text-center">
             <div className="w-9 h-9 rounded-xl bg-[#207281] text-white flex items-center justify-center mx-auto mb-2 shadow-2xs">
-              <Sparkles className="w-4 h-4 text-[#ffe082]" />
+              <Sparkles className="w-4 h-4 text-teal-300" />
             </div>
             <h4 className="font-extrabold text-xs text-[#0a2c3d]">
               {locale === "en" ? "Need Help Selecting?" : "تحتاج مساعدة في الاختيار؟"}
@@ -394,11 +396,11 @@ export function WorkersFilters({
                 : "مستشارنا يساعدك باقتراح أفضل سيرة ذاتية مناسبة لاحتياج أسرتك."}
             </p>
             <a
-              href={`https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(
+              href={getWhatsAppUrl(
                 locale === "en"
                   ? "Hello Kafaa Recruitment, I need assistance choosing the best domestic worker from the catalog."
                   : "السلام عليكم، أحتاج مساعدة في اختيار عاملة منزلية من الكتالوج"
-              )}`}
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 w-full py-2 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[11px] font-black rounded-xl shadow-xs transition-transform hover:scale-[1.02]"

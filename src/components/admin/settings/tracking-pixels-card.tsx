@@ -40,7 +40,7 @@ export function TrackingPixelsCard({
       <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#207281]/20 to-[#cca04c]/20 flex items-center justify-center text-[#207281] dark:text-[#ffe082] shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#207281]/20 to-[#288596]/20 flex items-center justify-center text-[#207281] dark:text-teal-400 shadow-xs">
               <Target className="w-6 h-6" />
             </div>
             <div>
@@ -277,7 +277,7 @@ export function TrackingPixelsCard({
       {/* 2. Dedicated Landing Page Direct Link & Actions */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-[#061f2b] via-[#0a2c3d] to-[#207281] text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center sm:text-start">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-[#ffe082]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-teal-300">
             <Megaphone className="w-3.5 h-3.5" />
             <span>
               {isAr

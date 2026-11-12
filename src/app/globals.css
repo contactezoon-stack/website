@@ -22,10 +22,10 @@ html, body {
   --navy: #0a2c3d;             /* Used for titles, headings, and bold elements in kfr.sa */
   --navy-dark: #071e2a;
 
-  /* Logo Gold / Bronze from kfr.sa SVG */
-  --bronze: #837c50;           /* Exact SVG text color */
-  --bronze-dark: #655f3c;
-  --bronze-light: #f7f6f0;
+  /* Brand Accent Token: Unified with Petroleum Teal #207281 */
+  --bronze: #207281;
+  --bronze-dark: #16525d;
+  --bronze-light: #eff7f8;
 
   /* Neutrals & Surfaces from kfr.sa */
   --background: #ffffff;

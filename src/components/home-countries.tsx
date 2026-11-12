@@ -361,7 +361,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
                   onClick={() => trackViewCandidateOrPackage(`Package - ${pkg.countryAr}`)}
                   className="w-full py-3.5 px-4 rounded-xl bg-[#0a2c3d] dark:bg-slate-800 hover:bg-[#207281] dark:hover:bg-[#207281] text-white text-xs sm:text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-xs hover:shadow-md hover:scale-[1.01]"
                 >
-                  <Users className="w-4 h-4 text-[#ffe082]" />
+                  <Users className="w-4 h-4 text-teal-400" />
                   <span>{locale === "en" ? `Browse ${pkg.countryEn} CVs` : `تصفح سير ${pkg.countryAr} واطلب`}</span>
                 </Link>
               </motion.div>
@@ -416,12 +416,12 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
         <div className="mt-8 sm:mt-12 bg-gradient-to-r from-[#0a2c3d] via-[#124255] to-[#207281] text-white rounded-3xl p-6 sm:p-9 shadow-lg border border-[#207281]/30 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
           {/* Subtle decorative glow */}
           <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#207281] rounded-full blur-3xl opacity-40 pointer-events-none" />
-          <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#ffe082] rounded-full blur-3xl opacity-20 pointer-events-none" />
+          <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#207281] rounded-full blur-3xl opacity-20 pointer-events-none" />
 
           {/* Left Text / Info */}
           <div className="space-y-1.5 text-center md:text-start relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#ffe082] text-xs font-bold border border-white/15 mb-1 backdrop-blur-xs">
-              <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-teal-300 text-xs font-bold border border-white/15 mb-1 backdrop-blur-xs">
+              <Sparkles className="w-3.5 h-3.5 text-teal-300" />
               <span>{locale === "en" ? "Over 150 Verified CVs Ready" : "أكثر من 150 سيرة ذاتية مفحوصة ومحدثة"}</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
@@ -438,7 +438,7 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
           <div className="relative z-10 shrink-0 w-full md:w-auto">
             <Link
               href="/workers"
-              className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-4.5 rounded-2xl bg-white hover:bg-[#ffe082] text-[#0a2c3d] font-black text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 group"
+              className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-4.5 rounded-2xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-3 shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 group"
             >
               <Users className="w-5 h-5 text-[#207281] group-hover:scale-110 transition-transform" />
               <span>{t.home.countries.browseCvs}</span>

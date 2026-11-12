@@ -112,8 +112,8 @@ export function HomeVideo() {
             </div>
 
             <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3 text-right">
-              <div className="w-10 h-10 rounded-xl bg-[#c5a059]/10 flex items-center justify-center text-[#c5a059] shrink-0">
-                <ShieldCheck className="w-5 h-5 text-[#c5a059]" />
+              <div className="w-10 h-10 rounded-xl bg-[#207281]/10 flex items-center justify-center text-[#207281] shrink-0">
+                <ShieldCheck className="w-5 h-5 text-[#207281]" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#0a2c3d]">ضمان استبدال رسمي</h4>

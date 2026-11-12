@@ -379,7 +379,7 @@ export function HomeContact() {
                 {/* Morning Shift */}
                 <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-slate-200">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#837c50]" />
+                    <Clock className="w-4 h-4 text-[#207281]" />
                     <span>
                       {locale === "en"
                         ? "Morning Shift (Sat - Thu)"
@@ -394,7 +394,7 @@ export function HomeContact() {
                 {/* Evening Shift */}
                 <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-slate-200 pt-2 border-t border-slate-200/60 dark:border-slate-800">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#837c50]" />
+                    <Clock className="w-4 h-4 text-[#207281]" />
                     <span>
                       {locale === "en"
                         ? "Evening Shift (Sat - Thu)"

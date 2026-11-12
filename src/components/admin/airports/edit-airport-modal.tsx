@@ -120,7 +120,7 @@ export function EditAirportModal({
     { key: "teal", label: isAr ? "بترولي كفاءة" : "Kafaa Teal", class: "bg-[#207281]" },
     { key: "blue", label: isAr ? "أزرق ملكي" : "Royal Blue", class: "bg-blue-600" },
     { key: "indigo", label: isAr ? "نيلي" : "Indigo", class: "bg-indigo-600" },
-    { key: "amber", label: isAr ? "ذهبي / عنبري" : "Amber / Gold", class: "bg-amber-600" },
+    { key: "amber", label: isAr ? "عنبري" : "Amber", class: "bg-amber-600" },
     { key: "emerald", label: isAr ? "زمردي" : "Emerald", class: "bg-emerald-600" },
     { key: "purple", label: isAr ? "بنفسجي" : "Purple", class: "bg-purple-600" },
     { key: "cyan", label: isAr ? "سماوي" : "Cyan", class: "bg-cyan-600" },
@@ -138,7 +138,7 @@ export function EditAirportModal({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[#e2dfda] dark:border-[#283438]">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[#f9f7f3] dark:bg-[#23201a] text-[#6c5633]">
+            <div className="p-2.5 rounded-xl bg-[#207281]/10 text-[#207281]">
               <Edit3 className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div>

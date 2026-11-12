@@ -59,7 +59,7 @@ export const HERO_POSTERS: HeroPosterItem[] = [
       subAr: "معتمد وفق منصة مساند",
       labelEn: "90 Days Official Warranty",
       subEn: "Musaned Platform Certified",
-      color: "#ffe082",
+      color: "#2dd4bf",
     },
     badge2: {
       icon: Star,
@@ -137,7 +137,7 @@ export const HERO_POSTERS: HeroPosterItem[] = [
       subAr: "شركة كفاءة المعتمدة رسمياً",
       labelEn: "License: 4027836",
       subEn: "Official Accredited Agency",
-      color: "#ffe082",
+      color: "#2dd4bf",
     },
     badge2: {
       icon: Sparkles,
@@ -207,8 +207,8 @@ export function HomeHeroProSlider({
     <div className="relative w-full max-w-[430px] sm:max-w-[460px] flex flex-col items-center select-none">
       {/* 1. Main Visual Frame Container */}
       <div className="relative w-full aspect-square flex items-center justify-center">
-        {/* Warm Golden Circular Aura Behind Poster */}
-        <div className="absolute w-[300px] sm:w-[360px] h-[300px] sm:h-[360px] rounded-full bg-gradient-to-tr from-[#cca04c] via-[#e5a83b] to-[#f59e0b] shadow-[0_20px_60px_rgba(204,160,76,0.35)] -z-0 opacity-90 transition-all duration-700" />
+        {/* Petrol Teal Circular Aura Behind Poster */}
+        <div className="absolute w-[300px] sm:w-[360px] h-[300px] sm:h-[360px] rounded-full bg-gradient-to-tr from-[#207281] via-[#2ba0b5] to-[#14532d] shadow-[0_20px_60px_rgba(32,114,129,0.35)] -z-0 opacity-90 transition-all duration-700" />
 
         {/* Outer Ring Border */}
         <div className="absolute w-[330px] sm:w-[400px] h-[330px] sm:h-[400px] rounded-full border-2 border-white/20 -z-0 pointer-events-none" />
@@ -300,7 +300,7 @@ export function HomeHeroProSlider({
             transition={{ duration: 0.25 }}
             className="absolute bottom-5 start-7 bg-[#061f2b]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-full border border-white/20 text-[11px] font-bold z-20 flex items-center gap-1.5 shadow-lg"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#ffe082]" />
+            <Sparkles className="w-3.5 h-3.5 text-teal-400" />
             <span>{locale === "en" ? slide.pillTextEn : slide.pillTextAr}</span>
           </motion.div>
         </AnimatePresence>
@@ -347,7 +347,7 @@ export function HomeHeroProSlider({
                     initial={{ width: "0%" }}
                     animate={{ width: "100%" }}
                     transition={{ duration: slideDuration / 1000, ease: "linear" }}
-                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#cca04c]"
+                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#207281]"
                   />
                 )}
               </button>

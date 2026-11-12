@@ -144,7 +144,7 @@ export function Navbar() {
                 }`}
               >
                 {isDark ? (
-                  <Sun className="w-4 h-4 text-[#ffe082] animate-in spin-in-180 duration-300" />
+                  <Sun className="w-4 h-4 text-teal-400 animate-in spin-in-180 duration-300" />
                 ) : (
                   <Moon className="w-4 h-4 animate-in spin-in-180 duration-300" />
                 )}
@@ -277,7 +277,7 @@ export function Navbar() {
               >
                 {isDark ? (
                   <>
-                    <Sun className="w-3.5 h-3.5 text-[#ffe082]" />
+                    <Sun className="w-3.5 h-3.5 text-teal-400" />
                     <span>نهاري</span>
                   </>
                 ) : (

@@ -147,7 +147,7 @@ export function HomeInstagram() {
 
                 {/* Bottom Content */}
                 <div className="absolute bottom-0 inset-x-0 p-5 space-y-2 text-white">
-                  <h3 className="font-extrabold text-sm sm:text-base leading-snug line-clamp-2 drop-shadow-sm group-hover:text-[#ffe082] transition-colors">
+                  <h3 className="font-extrabold text-sm sm:text-base leading-snug line-clamp-2 drop-shadow-sm group-hover:text-teal-300 transition-colors">
                     {post.title}
                   </h3>
 

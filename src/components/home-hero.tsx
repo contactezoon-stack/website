@@ -93,15 +93,15 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
         {/* Sophisticated Vertical Gradient Veil: Keeps photography visible while ensuring 100% text contrast & subduing background flyer text */}
 
-        {/* Ambient Warm Golden & Teal Glows */}
+        {/* Ambient Teal Glows */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(32,114,129,0.25)_0%,transparent_55%)] z-2" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_80%,rgba(204,160,76,0.22)_0%,transparent_55%)] z-2" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_80%,rgba(40,133,150,0.18)_0%,transparent_55%)] z-2" />
       </div>
 
       {/* 2. Hero Center Content: Royal Badge, Title & 3 Solid Luxury Buttons */}
       <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 z-10 w-full text-center my-auto">
         <div className="space-y-5 sm:space-y-8 flex flex-col items-center">
-          {/* Main Title: شركة كفاءة للاستقدام (With Golden Radiance) */}
+          {/* Main Title: شركة كفاءة للاستقدام */}
           <h1 className="text-3xl sm:text-5xl lg:text-7xl xl:text-8xl font-black text-white leading-[1.18] drop-shadow-[0_4px_35px_rgba(0,0,0,0.95)] tracking-tight">
             {locale === "en" ? (
               <>Kafaa Recruitment Company</>
@@ -124,7 +124,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
               <ArrowIcon className="w-4 h-4 text-white group-hover:text-[#207281] group-hover:translate-x-[-3px] rtl:group-hover:translate-x-[-3px] transition-transform" />
             </Link>
 
-            {/* Button 2: Track Order (Solid Warm Gold Gradient - No Border) */}
+            {/* Button 2: Track Order */}
             <Link
               href="/track"
               className="w-full sm:w-auto justify-center px-6 sm:px-9 py-3.5 sm:py-4.5 bg-[#207281] rounded-2xl text-white hover:bg-white hover:text-[#207281] text-sm sm:text-base font-black  hover:scale-105 active:scale-95 transition-all flex items-center gap-2.5 cursor-pointer group"

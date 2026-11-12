@@ -241,7 +241,7 @@ export function HomeHeroSlider() {
 
       {/* Clean Floating Badge under card */}
       <div className="mt-3 flex items-center justify-center gap-2 text-white/90 text-xs font-medium">
-        <ShieldCheck className="w-4 h-4 text-[#ffe082]" />
+        <ShieldCheck className="w-4 h-4 text-teal-400" />
         <span>
           {locale === "en"
             ? "All campaigns and posters are certified and accredited via Musaned"

@@ -256,7 +256,7 @@ export function HomeReviews() {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 pb-4 border-b border-[#edf2f4]">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#837c50] text-xs font-mono font-bold mb-2 border border-[#288596]/20">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#288596] text-xs font-mono font-bold mb-2 border border-[#288596]/20">
               <GoogleIcon className="w-4 h-4 shrink-0" />
               <span>{t.home.reviews.badge}</span>
             </div>
@@ -274,9 +274,9 @@ export function HomeReviews() {
               title={locale === "en" ? "Open reviews on Google Maps" : "فتح صفحة التقييمات في خرائط جوجل"}
             >
               <GoogleIcon className="w-4 h-4 shrink-0" />
-              <div className="flex text-[#837c50]">
+              <div className="flex text-[#288596]">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-[#837c50]" />
+                  <Star key={i} className="w-3.5 h-3.5 fill-[#288596]" />
                 ))}
               </div>
               <div className="flex items-center gap-1.5 font-mono text-xs">
@@ -315,7 +315,7 @@ export function HomeReviews() {
 
         {/* Header Sub-bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-          <div className="text-xs font-bold text-[#837c50] uppercase tracking-wider font-mono">
+          <div className="text-xs font-bold text-[#288596] uppercase tracking-wider font-mono">
             {t.home.reviews.latestReviews}
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#288596] font-semibold">
@@ -353,16 +353,16 @@ export function HomeReviews() {
                 {/* Top Badge for Prominent Center Card */}
                 {isCenter && (
                   <div className={`absolute -top-3 ${direction === "rtl" ? "right-6" : "left-6"} bg-[#288596] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-sm flex items-center gap-1`}>
-                    <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                    <Star className="w-3 h-3 fill-white text-white" />
                     <span>{locale === "en" ? "Featured Experience" : "تجربة مميزة"}</span>
                   </div>
                 )}
 
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex text-[#837c50]">
+                    <div className="flex text-[#288596]">
                       {[...Array(r.rating || 5)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-[#837c50]" />
+                        <Star key={i} className="w-3.5 h-3.5 fill-[#288596]" />
                       ))}
                     </div>
                     <span className="text-[11px] text-[#868e96] font-mono">

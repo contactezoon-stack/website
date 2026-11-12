@@ -337,7 +337,7 @@ export function HeroImageCropperModal({
                 <span className="px-2.5 py-1 rounded-lg bg-white text-[#0b3140] text-[10px] font-black">
                   {isAr ? "طلب استقدام" : "Browse CVs"}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#cb9f4c] text-black text-[10px] font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#207281] text-white text-[10px] font-bold">
                   {isAr ? "تتبع الطلب" : "Track Order"}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-[#061f2b]/80 border border-white/30 text-white text-[10px] font-bold">
@@ -348,7 +348,7 @@ export function HeroImageCropperModal({
 
             {/* Drag Hint Pill */}
             <div className="absolute bottom-3 start-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 pointer-events-none">
-              <Move className="w-3.5 h-3.5 text-[#ffe082]" />
+              <Move className="w-3.5 h-3.5 text-teal-300" />
               <span>{isAr ? "انقر واسحب لتحريك الصورة" : "Click & drag to reposition"}</span>
             </div>
 

@@ -32,6 +32,7 @@ import Image from "next/image";
 import { HijriDatePicker } from "@/components/ui/hijri-date-picker";
 import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import { submitPublicBookingAction } from "@/lib/actions/bookings";
 import { publicBookingSchema } from "@/lib/validations/booking";
 import { getDynamicAirportOptionsAction } from "@/lib/actions/airports";
@@ -653,6 +654,7 @@ export function BookingModal({
   onSuccess,
 }: BookingModalProps) {
   const { locale, direction } = useTranslation();
+  const { getWhatsAppUrl } = useSystemSettings();
   const isAr = locale === "ar";
 
   // Form states
@@ -922,7 +924,7 @@ export function BookingModal({
   const visaText = visaNumber ? `، ورقم التأشيرة (${visaNumber})` : "";
   const cityText = clientCity ? `، مدينة الوصول: (${clientCity})` : "";
   const whatsappMsg = `السلام عليكم مكتب كفاءة للإستقدام،\nقمت بطلب حجز العاملة (${worker.fullNameAr || worker.fullNameEn}) بالكود [${worker.referenceCode}] برقم الطلب [${trackingCode}].\nاسم العميل: (${clientName})${visaText}${cityText}.\nأرجو تأكيد الحجز وإرسال العقد عبر منصة مساند الرسمية.`;
-  const whatsappUrl = `https://api.whatsapp.com/send?phone=966532986666&text=${encodeURIComponent(whatsappMsg)}`;
+  const whatsappUrl = getWhatsAppUrl(whatsappMsg);
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] bg-[#061822]/85 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
@@ -930,8 +932,8 @@ export function BookingModal({
         className="bg-white rounded-3xl max-w-xl w-full my-auto max-h-[92vh] overflow-y-auto shadow-2xl shadow-[#0a2c3d]/25 border border-slate-100 relative animate-in fade-in zoom-in-95 duration-150 scrollbar-thin flex flex-col transform-gpu will-change-transform"
         dir={direction}
       >
-        {/* Luxury Gold & Teal Brand Accent Strip */}
-        <div className="h-2 w-full bg-gradient-to-r from-[#207281] via-[#cca04c] to-[#0a2c3d] shrink-0 rounded-t-3xl" />
+        {/* Brand Accent Strip */}
+        <div className="h-2 w-full bg-gradient-to-r from-[#207281] via-[#288596] to-[#0a2c3d] shrink-0 rounded-t-3xl" />
 
         {/* Modal Inner Container */}
         <div className="p-5 sm:p-6 flex-1 flex flex-col">
@@ -939,7 +941,7 @@ export function BookingModal({
           <div className="flex items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-black border border-[#207281]/25 shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#cca04c]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#207281]" />
                 <span>
                   {isAr ? "حجز إلكتروني فوري ومؤكد" : "Instant Verified Booking"}
                 </span>
@@ -976,14 +978,14 @@ export function BookingModal({
                     : "Complete the details to put the candidate on 24h hold and prepare your Musaned contract"}
                 </p>
 
-                {/* VIP Worker Candidate Showcase Card */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#082a38] via-[#0d3b4d] to-[#1a5f70] p-3.5 sm:p-4 text-white shadow-lg shadow-[#0a2c3d]/20 mt-3 border border-[#cca04c]/30">
-                  {/* Subtle golden ambient background glow */}
-                  <div className="absolute -top-12 -end-12 w-32 h-32 rounded-full bg-[#cca04c]/15 blur-2xl pointer-events-none" />
+                {/* Candidate Showcase Card */}
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#082a38] via-[#0d3b4d] to-[#1a5f70] p-3.5 sm:p-4 text-white shadow-lg shadow-[#0a2c3d]/20 mt-3 border border-[#207281]/40">
+                  {/* Subtle ambient background glow */}
+                  <div className="absolute -top-12 -end-12 w-32 h-32 rounded-full bg-[#207281]/25 blur-2xl pointer-events-none" />
                   
                   <div className="relative z-10 flex items-center gap-3.5">
-                    {/* Worker Photo with Verified Gold Rim & Live Status */}
-                    <div className="relative w-15 h-15 sm:w-16 sm:h-16 rounded-2xl overflow-hidden ring-2 ring-[#cca04c]/50 shadow-md shrink-0 bg-slate-800">
+                    {/* Worker Photo with Verified Rim & Live Status */}
+                    <div className="relative w-15 h-15 sm:w-16 sm:h-16 rounded-2xl overflow-hidden ring-2 ring-teal-400/50 shadow-md shrink-0 bg-slate-800">
                       <Image
                         src={worker.personalPhotoUrl}
                         alt={worker.fullNameAr || worker.fullNameEn}
@@ -1000,7 +1002,7 @@ export function BookingModal({
                     {/* Candidate Details */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md bg-[#cca04c]/20 text-[#ffe082] border border-[#cca04c]/40">
+                        <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md bg-teal-400/20 text-teal-300 border border-teal-400/40">
                           [{worker.referenceCode}]
                         </span>
                         <span className="text-xs text-white/90 font-bold truncate">
@@ -1022,12 +1024,12 @@ export function BookingModal({
                       <div className="text-[10px] text-white/70 font-medium">
                         {isAr ? "تكلفة الاستقدام الإجمالية" : "Total Recruitment Fee"}
                       </div>
-                      <div className="text-base sm:text-lg font-black text-[#ffe082] font-mono leading-tight">
+                      <div className="text-base sm:text-lg font-black text-teal-300 font-mono leading-tight">
                         {totalRecruitmentPrice.toLocaleString()}{" "}
                         <span className="text-[10px] font-sans font-bold">ر.س</span>
                       </div>
                       {airportAdditionalFee > 0 ? (
-                        <div className="text-[9px] text-[#ffe082] font-semibold mt-0.5">
+                        <div className="text-[9px] text-teal-300 font-semibold mt-0.5">
                           {worker.recruitmentPrice.toLocaleString()} + {airportAdditionalFee.toLocaleString()} (مطار {selectedAirport?.cityNameAr})
                         </div>
                       ) : (
@@ -1213,7 +1215,7 @@ export function BookingModal({
                 <div className="p-4 rounded-2xl bg-gradient-to-b from-[#f8fafb] to-white border border-slate-200/90 shadow-2xs space-y-3.5">
                   <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-[#cca04c]/15 text-[#b38634] flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-lg bg-[#207281]/15 text-[#207281] flex items-center justify-center">
                         <ShieldCheck className="w-3.5 h-3.5" />
                       </div>
                       <div>
@@ -1552,7 +1554,7 @@ export function BookingModal({
                       </>
                     ) : (
                       <>
-                        <FileCheck2 className="w-4 h-4 text-[#ffe082]" />
+                        <FileCheck2 className="w-4 h-4 text-teal-300" />
                         <span>
                           {isAr
                             ? "تأكيد حجز السيرة وإرسال الطلب"

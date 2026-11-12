@@ -478,7 +478,7 @@ export function WorkerDrawer({
                 onClick={() => setShowCvSheetModal(true)}
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#0a2c3d] to-[#207281] hover:brightness-110 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-2xs cursor-pointer ring-1 ring-white/10"
               >
-                <FileDown className="w-4 h-4 text-[#ffe082]" />
+                <FileDown className="w-4 h-4 text-teal-300" />
                 <span>{isAr ? "تحميل / طباعة السيرة PDF (معتمدة)" : "Official CV (PDF)"}</span>
               </button>
 

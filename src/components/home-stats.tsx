@@ -161,7 +161,7 @@ export function HomeStats() {
 
             {/* Stat 4: 90 Days */}
             <div className="pt-4 md:pt-0">
-              <div className="font-mono text-3xl sm:text-4xl lg:text-5xl font-black text-[#837c50] tracking-tight">
+              <div className="font-mono text-3xl sm:text-4xl lg:text-5xl font-black text-[#207281] tracking-tight">
                 <AnimatedNumber
                   end={90}
                   duration={1200}

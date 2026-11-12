@@ -87,9 +87,9 @@ export function HomeView({ initialPackages, initialSupportStaff, heroBannerImage
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#061822] text-slate-900 dark:text-slate-100 selection:bg-[#207281]/20 selection:text-[#207281] font-sans relative transition-colors duration-300">
-      {/* Dynamic Scroll Progress Bar in Brand Teal & Gold */}
+      {/* Dynamic Scroll Progress Bar in Brand Teal */}
       <motion.div
-        className="fixed top-0 left-0 right-0 h-[3.5px] bg-gradient-to-l from-[#207281] via-[#2ba0b5] to-[#f59e0b] origin-right z-60 pointer-events-none shadow-xs"
+        className="fixed top-0 left-0 right-0 h-[3.5px] bg-gradient-to-l from-[#207281] via-[#2ba0b5] to-[#0a2c3d] origin-right z-60 pointer-events-none shadow-xs"
         style={{ scaleX }}
       />
 

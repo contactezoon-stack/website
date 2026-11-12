@@ -33,7 +33,13 @@ import { submitCampaignLeadAction } from "@/lib/actions/campaign-leads";
 
 export function ContactView() {
   const { t, locale, direction } = useTranslation();
-  const { getWhatsAppUrl, whatsappDisplay, contactPhone } = useSystemSettings();
+  const {
+    getWhatsAppUrl,
+    whatsappDisplay,
+    contactPhone,
+    contactEmail,
+    officeAddress,
+  } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [submitted, setSubmitted] = useState(false);
@@ -101,8 +107,8 @@ export function ContactView() {
     {
       qAr: "ما هي أرقام وقنوات التواصل الرسمية المعتمدة لشركة كفاءة؟",
       qEn: "What are the official communication channels for Kafaa Recruitment Company?",
-      aAr: "الهاتف الموحد: 0163637171 | واتساب المبيعات: 0532986666 | البريد الإلكتروني: info@kfr.sa | المقر: طريق زامل السليم، عنيزة، منطقة القصيم.",
-      aEn: "Landline: 0163637171 | Sales WhatsApp: 053 298 6666 | Email: info@kfr.sa | Headquarters: Zamel Al-Sulaim Rd, Unaizah, Al-Qassim.",
+      aAr: `الهاتف الموحد: ${contactPhone} | واتساب المبيعات: ${whatsappDisplay} | البريد الإلكتروني: ${contactEmail} | المقر: ${officeAddress}.`,
+      aEn: `Landline: ${contactPhone} | Sales WhatsApp: ${whatsappDisplay} | Email: ${contactEmail} | Headquarters: ${officeAddress}.`,
     },
   ];
 
@@ -125,23 +131,23 @@ export function ContactView() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             {/* Breadcrumb Chip */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-white/90 text-xs font-mono mb-5 backdrop-blur-md border border-white/15 shadow-inner">
-              <Link href="/" className="hover:text-[#ffe082] transition-colors">
+              <Link href="/" className="hover:text-teal-300 transition-colors">
                 {t.nav.home}
               </Link>
               <span className="text-white/40">/</span>
-              <span className="text-[#ffe082] font-bold">{t.nav.contact}</span>
+              <span className="text-teal-300 font-bold">{t.nav.contact}</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight max-w-3xl mx-auto">
               {locale === "en" ? (
                 <>
                   Connect with{" "}
-                  <span className="text-[#ffe082]">Kafaa Recruitment</span>
+                  <span className="text-teal-300">Kafaa Recruitment</span>
                 </>
               ) : (
                 <>
                   تواصل مع مكتب{" "}
-                  <span className="text-[#ffe082]">كفاءة للإستقدام</span>
+                  <span className="text-teal-300">كفاءة للإستقدام</span>
                 </>
               )}
             </h1>
@@ -259,30 +265,28 @@ export function ContactView() {
               </div>
 
               {/* Card 3: Headquarters Visit */}
-              <div className="bg-white border border-slate-200/90 hover:border-[#837c50] rounded-3xl p-7 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+              <div className="bg-white border border-slate-200/90 hover:border-[#207281] rounded-3xl p-7 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
                 <div>
                   <div className="flex items-center justify-between gap-4 mb-4">
-                    <div className="w-13 h-13 rounded-2xl bg-[#fdfbf7] text-[#837c50] flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
-                      <MapPin className="w-6 h-6 text-[#837c50]" />
+                    <div className="w-13 h-13 rounded-2xl bg-[#eff7f8] text-[#207281] flex items-center justify-center shadow-2xs group-hover:scale-110 transition-transform">
+                      <MapPin className="w-6 h-6 text-[#207281]" />
                     </div>
-                    <span className="text-[10px] font-bold text-[#837c50] bg-[#fdfbf7] border border-[#837c50]/20 px-2.5 py-1 rounded-full">
+                    <span className="text-[10px] font-bold text-[#207281] bg-[#eff7f8] border border-[#207281]/20 px-2.5 py-1 rounded-full">
                       {locale === "en" ? "Main Office" : "المقر الرئيسي"}
                     </span>
                   </div>
 
-                  <h3 className="text-base font-extrabold text-[#0a2c3d] group-hover:text-[#837c50] transition-colors">
+                  <h3 className="text-base font-extrabold text-[#0a2c3d] group-hover:text-[#207281] transition-colors">
                     {locale === "en"
                       ? "Company Headquarters"
                       : "مقر الشركة بعنيزة"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                    {locale === "en"
-                      ? "Zamel Al-Sulaim Rd, Unaizah, Al-Qassim Province, Saudi Arabia"
-                      : "طريق زامل السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية"}
+                    {officeAddress}
                   </p>
 
                   <div className="mt-4 text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Building2 className="w-4 h-4 text-[#837c50]" />
+                    <Building2 className="w-4 h-4 text-[#207281]" />
                     <span>
                       {locale === "en"
                         ? "Easy access & parking available"
@@ -295,9 +299,9 @@ export function ContactView() {
                   href="https://maps.google.com/?q=مكتب+كفاءة+للاستقدام+عنيزة"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-6 w-full py-3.5 px-4 bg-white hover:bg-slate-50 text-[#0a2c3d] hover:text-[#837c50] border border-slate-200 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-2xs hover:scale-[1.02] active:scale-95"
+                  className="mt-6 w-full py-3.5 px-4 bg-white hover:bg-slate-50 text-[#0a2c3d] hover:text-[#207281] border border-slate-200 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-2xs hover:scale-[1.02] active:scale-95"
                 >
-                  <MapPin className="w-4 h-4 text-[#837c50]" />
+                  <MapPin className="w-4 h-4 text-[#207281]" />
                   <span>
                     {locale === "en"
                       ? "Open in Google Maps"
@@ -579,9 +583,7 @@ export function ContactView() {
                   <p className="text-xs text-slate-500 mb-5 leading-relaxed flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-[#207281] shrink-0" />
                     <span>
-                      {locale === "en"
-                        ? "Zamel Al-Sulaim Rd, Unaizah, Al-Qassim Province, KSA"
-                        : "طريق زامل السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية"}
+                      {officeAddress}
                     </span>
                   </p>
 
@@ -604,7 +606,7 @@ export function ContactView() {
                   <div className="mt-5 p-4 rounded-2xl bg-[#f8fafb] border border-slate-200/80 space-y-2 text-xs">
                     <div className="flex items-center justify-between font-bold text-[#0a2c3d]">
                       <span className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#837c50]" />
+                        <Clock className="w-4 h-4 text-[#207281]" />
                         <span>
                           {locale === "en"
                             ? "Morning Shift"
@@ -618,7 +620,7 @@ export function ContactView() {
 
                     <div className="flex items-center justify-between font-bold text-[#0a2c3d] pt-2 border-t border-slate-200/60">
                       <span className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#837c50]" />
+                        <Clock className="w-4 h-4 text-[#207281]" />
                         <span>
                           {locale === "en"
                             ? "Evening Shift"

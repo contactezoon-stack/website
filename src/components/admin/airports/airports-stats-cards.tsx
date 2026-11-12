@@ -35,8 +35,8 @@ export function AirportsStatsCards({ stats }: AirportsStatsCardsProps) {
       subLabel: isAr ? "مهيأة لاستقبال رحلات الاستقدام المباشرة" : "Ready for direct overseas flights",
       value: stats.international,
       icon: Globe2,
-      color: "text-[#6c5633]",
-      bgColor: "bg-[#f9f7f3]",
+      color: "text-[#207281]",
+      bgColor: "bg-[#207281]/10",
     },
     {
       label: isAr ? "عقود مساند المرتبطة" : "Linked Musaned Contracts",

@@ -60,7 +60,7 @@ export function HomeTracker() {
                   className="w-full bg-[#fbfcfc] border border-[#e8edf0] rounded-xl py-3.5 px-4 pr-11 text-xs sm:text-sm text-[#0a2c3d] font-bold placeholder:text-[#868e96] focus:outline-hidden focus:border-[#288596] focus:ring-2 focus:ring-[#288596]/15 transition-all font-mono"
                   dir="rtl"
                 />
-                <Search className="w-4 h-4 text-[#837c50] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#288596] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
 
               <button

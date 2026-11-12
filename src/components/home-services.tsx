@@ -87,8 +87,8 @@ export function HomeServices() {
       linkText: t.home.services.s4.linkText,
       linkUrl: "/track",
       icon: HeartHandshake,
-      accentColor: "#837c50",
-      accentBg: "bg-[#837c50]/15 text-[#837c50]",
+      accentColor: "#207281",
+      accentBg: "bg-[#207281]/15 text-[#207281]",
       tagsAr: ["استقبال من المطار", "توصيل للعميل", "ضمان 90 يوماً"],
       tagsEn: ["Airport Welcome", "Direct Delivery", "90-Day Warranty"],
     },
@@ -201,7 +201,7 @@ export function HomeServices() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#837c50] dark:text-amber-400" />
+            <Sparkles className="w-4 h-4 text-[#207281] dark:text-teal-400" />
             <span>{locale === "en" ? "90-Day Official Replacement Warranty" : "ضمان نظامي معتمد لمدة 90 يوماً"}</span>
           </div>
         </div>
