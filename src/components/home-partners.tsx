@@ -69,14 +69,17 @@ export function HomePartners() {
 
   return (
     <section
-      className="relative py-10 sm:py-12 bg-[#e8f0ee] dark:bg-[#071a24] border-y border-[#d8e6e8] dark:border-slate-800 transition-colors duration-300"
+      className="relative z-20 -mt-16 sm:-mt-24 lg:-mt-28 pt-10 pb-12 sm:pt-14 sm:pb-16 bg-[#e8f0ee] dark:bg-[#071a24] rounded-t-[2.5rem] sm:rounded-t-[3.5rem] lg:rounded-t-[4rem] border-t-2 border-[#207281]/30 dark:border-[#207281]/40 shadow-[0_-25px_60px_rgba(0,0,0,0.35)] transition-colors duration-300"
       id="partners"
       dir={direction}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-8">
+        {/* Decorative Top Accent Handle */}
+        <div className="w-12 sm:w-16 h-1 sm:h-1.5 bg-[#207281]/30 dark:bg-slate-700 rounded-full mx-auto mb-5 sm:mb-6" />
+
         {/* Header Label */}
         <div className="text-center mb-6 sm:mb-8">
-          <div className="inline-flex items-center justify-center gap-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xs px-4 py-1.5 rounded-full border border-[#288596]/20 dark:border-slate-700 shadow-xs mb-2">
+          <div className="inline-flex items-center justify-center gap-2 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xs px-4 py-1.5 rounded-full border border-[#288596]/30 dark:border-slate-700 shadow-sm mb-2">
             <ShieldCheck className="w-5 h-5 text-[#288596]" />
             <span className="text-xs sm:text-base font-bold text-[#0a2c3d] dark:text-white tracking-wide">
               {locale === "en"
@@ -96,7 +99,7 @@ export function HomePartners() {
           {partners.map((partner) => (
             <div
               key={partner.id}
-              className="bg-white dark:bg-[#0b2535] rounded-2xl p-5 sm:p-6 border border-[#d8e6e8] dark:border-slate-700/60 shadow-[0_4px_16px_-4px_rgba(10,44,61,0.06)] hover:shadow-md hover:border-[#288596]/40 dark:hover:border-[#288596] transition-all duration-300 flex flex-col items-center justify-between group"
+              className="bg-white dark:bg-[#0b2535] rounded-2xl p-5 sm:p-6 border border-[#d8e6e8] border-t-2 border-t-[#207281]/30 dark:border-slate-700/60 dark:border-t-[#207281]/50 shadow-[0_4px_16px_-4px_rgba(10,44,61,0.06)] hover:shadow-lg hover:border-[#288596]/60 hover:border-t-[#207281] dark:hover:border-[#288596] transition-all duration-300 flex flex-col items-center justify-between group"
             >
               {/* Logo Container */}
               <div className="h-20 sm:h-24 md:h-28 w-full flex items-center justify-center p-2 bg-white/70 dark:bg-white/90 rounded-xl">

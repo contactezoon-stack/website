@@ -77,7 +77,11 @@ interface HomeViewProps {
   heroBannerImages?: string[];
 }
 
-export function HomeView({ initialPackages, initialSupportStaff, heroBannerImages = [] }: HomeViewProps = {}) {
+export function HomeView({
+  initialPackages,
+  initialSupportStaff,
+  heroBannerImages = [],
+}: HomeViewProps = {}) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -100,15 +104,10 @@ export function HomeView({ initialPackages, initialSupportStaff, heroBannerImage
         {/* 2. Grand Hero Section */}
         <HomeHero heroBannerImages={heroBannerImages} />
 
-        {/* 3. Official Platform Accreditations Strip (Fade Up) */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-40px" }}
-          variants={fadeUpVariants}
-        >
+        {/* 3. Official Platform Accreditations Strip (Curved Overlapping Sheet) */}
+        <div className="relative z-20">
           <HomePartners />
-        </motion.div>
+        </div>
 
         {/* 5. Domestic Labor Packages & Authorized Countries (Mobile Touch Carousel Slider) */}
         <motion.div

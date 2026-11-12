@@ -59,9 +59,9 @@ export function Navbar() {
       className={`w-full fixed top-0 inset-x-0 z-50 font-sans transition-all duration-300 select-none ${
         isScrolled
           ? isDark
-            ? "bg-[#061f2b]/98 backdrop-blur-xl shadow-[0_10px_35px_rgba(0,0,0,0.45)] text-white"
-            : "bg-white/98 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.07)] text-slate-800"
-          : "bg-[#061f2b]/92 sm:bg-[#061f2b]/85 backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.35)] text-white"
+            ? "bg-[#061f2b]/95 backdrop-blur-xl shadow-[0_10px_35px_rgba(0,0,0,0.45)] text-white"
+            : "bg-white/95 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.07)] text-slate-800"
+          : "bg-[#061f2b]/35 sm:bg-[#061f2b]/30 backdrop-blur-md text-white border-b border-white/10"
       }`}
     >
       {/* TIER 1: Brand Logo & Executive Actions (هيدر الشعار والأيقونات) */}
@@ -72,7 +72,7 @@ export function Navbar() {
             : "border-white/10 dark:border-slate-800/80"
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 h-14 sm:h-16">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-14 sm:h-16">
           {/* Right (RTL): Brand Logo with Official BigVesta Font Typography */}
           <Link
             href="/"
@@ -82,7 +82,7 @@ export function Navbar() {
           </Link>
 
           {/* Left (RTL): Actions & Icons (Desktop Full Suite, Mobile Clean Touch) */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Desktop WhatsApp Live Customer Care */}
             <a
               href={getWhatsAppUrl()}
@@ -151,30 +151,14 @@ export function Navbar() {
               </button>
             </div>
 
-            {/* Mobile Only: WhatsApp Touch Button */}
-            <a
-              href={getWhatsAppUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackContactWhatsApp("navbar_mobile")}
-              title="محادثة مباشرة مع خدمة العملاء"
-              className="lg:hidden inline-flex items-center justify-center w-8.5 h-8.5 rounded-xl text-xs font-bold transition-all duration-300 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 dark:text-emerald-300 backdrop-blur-md active:scale-95"
-            >
-              <span className="relative flex h-2 w-2 mr-0.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-              </span>
-              <WhatsAppIcon className="w-4 h-4 fill-current" />
-            </a>
-
             {/* Mobile Only: Quick Language Switcher */}
             <button
               type="button"
               onClick={toggleLocale}
-              className={`lg:hidden px-2.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              className={`lg:hidden px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 isScrolled && !isDark
                   ? "bg-slate-100 text-slate-800 hover:bg-slate-200"
-                  : "bg-white/12 text-white hover:bg-white/20 backdrop-blur-md"
+                  : "bg-white/15 text-white hover:bg-white/25 backdrop-blur-md"
               }`}
             >
               {locale === "ar" ? "EN" : "عربي"}
@@ -187,7 +171,7 @@ export function Navbar() {
               className={`lg:hidden p-2 rounded-xl transition-all cursor-pointer ${
                 isScrolled && !isDark
                   ? "bg-slate-100 text-slate-800 hover:bg-slate-200"
-                  : "bg-white/12 text-white hover:bg-white/20 backdrop-blur-md"
+                  : "bg-white/15 text-white hover:bg-white/25 backdrop-blur-md"
               }`}
               aria-label={locale === "en" ? "Main Menu" : "القائمة الرئيسية"}
             >

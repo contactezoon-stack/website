@@ -260,22 +260,31 @@ html, body {
 /* Seamlessly connects brand utilities to custom variables  */
 /* ======================================================== */
 .bg-\[\#207281\] {
-  background-color: var(--primary) !important;
+  background-color: var(--primary);
 }
 .text-\[\#207281\] {
-  color: var(--primary) !important;
+  color: var(--primary);
 }
 .border-\[\#207281\] {
-  border-color: var(--primary) !important;
+  border-color: var(--primary);
 }
 .bg-\[\#0a2c3d\] {
-  background-color: var(--navy) !important;
+  background-color: var(--navy);
 }
 .text-\[\#0a2c3d\] {
-  color: var(--navy) !important;
+  color: var(--navy);
 }
 .border-\[\#0a2c3d\] {
-  border-color: var(--navy) !important;
+  border-color: var(--navy);
+}
+
+/* Ensure hover inversion on brand buttons works flawlessly across all browsers */
+.hover\:\!bg-white:hover {
+  background-color: #ffffff !important;
+}
+.hover\:\!text-\[\#207281\]:hover,
+.group:hover .group-hover\:\!text-\[\#207281\] {
+  color: var(--primary, #207281) !important;
 }
 
 /* Dynamic background & section canvas bindings */

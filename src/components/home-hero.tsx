@@ -67,7 +67,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
   return (
     <section
-      className="relative overflow-hidden bg-[#061f2b] text-white w-full min-h-[580px] sm:min-h-[640px] md:aspect-[16/9] md:min-h-0 flex items-center justify-center pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20"
+      className="relative overflow-hidden bg-[#061f2b] text-white w-full h-[100dvh] min-h-[560px] flex items-center justify-center pt-20 pb-10 sm:pt-24 sm:pb-12"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -91,8 +91,6 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
           </div>
         ))}
 
-        {/* Sophisticated Vertical Gradient Veil: Keeps photography visible while ensuring 100% text contrast & subduing background flyer text */}
-
         {/* Ambient Teal Glows */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(32,114,129,0.25)_0%,transparent_55%)] z-2" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_80%,rgba(40,133,150,0.18)_0%,transparent_55%)] z-2" />
@@ -100,9 +98,9 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
       {/* 2. Hero Center Content: Royal Badge, Title & 3 Solid Luxury Buttons */}
       <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 z-10 w-full text-center my-auto">
-        <div className="space-y-5 sm:space-y-8 flex flex-col items-center">
+        <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
           {/* Main Title: شركة كفاءة للاستقدام */}
-          <h1 className="text-3xl sm:text-5xl lg:text-7xl xl:text-8xl font-black text-white leading-[1.18] drop-shadow-[0_4px_35px_rgba(0,0,0,0.95)] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight drop-shadow-[0_4px_35px_rgba(0,0,0,0.9)] tracking-tight">
             {locale === "en" ? (
               <>Kafaa Recruitment Company</>
             ) : (
@@ -110,27 +108,27 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
             )}
           </h1>
 
-          {/* 3 High-Impact Solid Action Buttons (NO UGLY WIRE BORDERS - Mobile Uniform Width) */}
+          {/* 3 High-Impact Solid Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 pt-2 w-full max-w-sm sm:max-w-none">
-            {/* Button 1: Browse CVs / Request Worker (Pure Solid White Fill) */}
+            {/* Button 1: Browse CVs / Request Worker */}
             <Link
               href="/workers"
-              className="w-full sm:w-auto justify-center px-6 sm:px-10 py-3.5 sm:py-4.5 rounded-2xl bg-[#207281] hover:bg-white hover:text-[#207281] text-sm sm:text-base font-black shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2.5 cursor-pointer group"
+              className="w-full sm:w-auto justify-center px-6 sm:px-9 py-3.5 sm:py-4 rounded-2xl bg-[#207281] text-white hover:!bg-white hover:!text-[#207281] text-sm sm:text-base font-black shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2.5 cursor-pointer group"
             >
-              <span>
+              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300">
                 {t.home.hero.btnRequest ||
                   (locale === "en" ? "Browse CVs" : "طلب استقدام (تصفح السير)")}
               </span>
-              <ArrowIcon className="w-4 h-4 text-white group-hover:text-[#207281] group-hover:translate-x-[-3px] rtl:group-hover:translate-x-[-3px] transition-transform" />
+              <ArrowIcon className="w-4 h-4 text-white group-hover:!text-[#207281] group-hover:translate-x-[-3px] rtl:group-hover:translate-x-[-3px] transition-all duration-300" />
             </Link>
 
             {/* Button 2: Track Order */}
             <Link
               href="/track"
-              className="w-full sm:w-auto justify-center px-6 sm:px-9 py-3.5 sm:py-4.5 bg-[#207281] rounded-2xl text-white hover:bg-white hover:text-[#207281] text-sm sm:text-base font-black  hover:scale-105 active:scale-95 transition-all flex items-center gap-2.5 cursor-pointer group"
+              className="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-2xl bg-[#207281] text-white hover:!bg-white hover:!text-[#207281] text-sm sm:text-base font-black shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2.5 cursor-pointer group"
             >
-              <Search className="w-4 h-4 text-white stroke-[2.5] group-hover:text-[#207281]" />
-              <span>
+              <Search className="w-4 h-4 text-white stroke-[2.5] group-hover:!text-[#207281] transition-colors duration-300" />
+              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300">
                 {t.home.hero.btnTrack ||
                   (locale === "en"
                     ? "Track Order (Visa / Musaned)"
@@ -138,7 +136,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
               </span>
             </Link>
 
-            {/* Button 3: Instant Consultation (Frosted Ambient Glass - No Harsh Wire Border) */}
+            {/* Button 3: Instant Consultation */}
             <button
               type="button"
               onClick={() => {
@@ -147,10 +145,10 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
                   section.scrollIntoView({ behavior: "smooth" });
                 }
               }}
-              className="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4.5 rounded-2xl bg-[#207281] text-white hover:bg-white hover:text-[#207281] text-sm sm:text-base font-bold backdrop-blur-xl transition-all hover:scale-105 active:scale-95 flex items-center gap-2.5 s cursor-pointer group"
+              className="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-2xl bg-[#207281] text-white hover:!bg-white hover:!text-[#207281] text-sm sm:text-base font-bold shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2.5 cursor-pointer group"
             >
-              <Headphones className="w-4 h-4 text-white group-hover:text-[#207281]" />
-              <span>
+              <Headphones className="w-4 h-4 text-white group-hover:!text-[#207281] transition-colors duration-300" />
+              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300">
                 {locale === "en" ? "Instant Consultation" : "استشارة فورية"}
               </span>
             </button>
@@ -166,7 +164,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
                   onClick={() => setCurrentSlide(idx)}
                   className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
                     currentSlide === idx
-                      ? "w-9 bg-[#207281] "
+                      ? "w-9 bg-[#207281]"
                       : "w-2.5 bg-white/40 hover:bg-white/75"
                   }`}
                   aria-label={
