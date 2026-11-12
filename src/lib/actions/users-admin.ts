@@ -14,6 +14,7 @@ import type {
 import { getDefaultPermissionsForRole, UserCustomPermissions } from "@/lib/auth/roles";
 import { type CustomerRep } from "@/data/customer-reps";
 import { cleanDigits, formatWhatsAppNumber, formatDisplayPhone } from "@/lib/utils";
+import { transliterateArabicNameToEn } from "@/lib/utils/arabic-transliteration";
 
 // ==========================================
 // 1. Fetch All Users, Team Members & Stats
@@ -450,8 +451,7 @@ export async function getPublicSupportStaffAction(): Promise<CustomerRep[]> {
       const rawWa = u.whatsapp || u.phone || "";
       let resolvedNameEn = u.nameEn;
       if (!resolvedNameEn || /[\u0600-\u06FF]/.test(resolvedNameEn)) {
-        if (u.name === "أحمد علي") resolvedNameEn = "Ahmed Ali";
-        else resolvedNameEn = u.name;
+        resolvedNameEn = transliterateArabicNameToEn(u.name);
       }
       return {
         id: u.id,

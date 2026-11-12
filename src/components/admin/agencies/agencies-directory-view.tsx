@@ -41,6 +41,7 @@ import type {
 import {
   clearAllDemoAgenciesAction,
   toggleAgencyBlockAction,
+  deleteAgencyAction,
 } from "@/lib/actions/agencies-admin";
 import { AddAgencyModal } from "./add-agency-modal";
 import { EditAgencyModal } from "./edit-agency-modal";
@@ -90,7 +91,29 @@ export function AgenciesDirectoryView({
   const [trainingAgency, setTrainingAgency] = useState<AdminAgencyItem | null>(null);
   const [credentialsAgency, setCredentialsAgency] = useState<AdminAgencyItem | null>(null);
   const [blockingAgency, setBlockingAgency] = useState<AdminAgencyItem | null>(null);
+  const [deletingAgency, setDeletingAgency] = useState<AdminAgencyItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isClearingDemo, setIsClearingDemo] = useState(false);
+
+  const handleDeleteAgency = async () => {
+    if (!deletingAgency) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await deleteAgencyAction(deletingAgency.id);
+      if (res.success) {
+        setAgenciesList((prev) => prev.filter((a) => a.id !== deletingAgency.id));
+        setDeletingAgency(null);
+      } else {
+        setDeleteError(res.error || (isAr ? "تعذر حذف المكتب" : "Failed to delete agency"));
+      }
+    } catch {
+      setDeleteError(isAr ? "حدث خطأ غير متوقع أثناء محاولة حذف المكتب" : "An unexpected error occurred while deleting agency");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // Dynamic filter country buttons
   const filterCountryOptions = useMemo(() => {
@@ -899,12 +922,23 @@ export function AgenciesDirectoryView({
                   ) : (
                     <button
                       onClick={() => setBlockingAgency(agency)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      className="p-2 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
                       title={isAr ? "حظر وإيقاف التعامل مع هذا المكتب" : "Block agency transactions"}
                     >
                       <Ban className="w-4 h-4" />
                     </button>
                   )}
+
+                  <button
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeletingAgency(agency);
+                    }}
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    title={isAr ? "حذف المكتب نهائياً" : "Delete agency permanently"}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             );
@@ -1097,12 +1131,23 @@ export function AgenciesDirectoryView({
                           ) : (
                             <button
                               onClick={() => setBlockingAgency(agency)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
                               title={isAr ? "حظر وإيقاف التعامل مع المكتب" : "Block agency"}
                             >
                               <Ban className="w-4 h-4" />
                             </button>
                           )}
+
+                          <button
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeletingAgency(agency);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            title={isAr ? "حذف المكتب نهائياً" : "Delete agency permanently"}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1169,6 +1214,80 @@ export function AgenciesDirectoryView({
             window.location.reload();
           }}
         />
+      )}
+
+      {/* Delete Agency Confirmation Modal */}
+      {deletingAgency && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-center relative animate-in zoom-in-95 duration-200">
+            <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4 border border-rose-100 dark:border-rose-900/50 shadow-xs">
+              <Trash2 className="w-8 h-8" />
+            </div>
+
+            <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">
+              {isAr ? "تأكيد حذف المكتب" : "Confirm Agency Deletion"}
+            </h3>
+
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+              {isAr ? (
+                <>
+                  هل أنت متأكد من رغبتك في حذف مكتب{" "}
+                  <strong className="text-slate-900 dark:text-white font-black">
+                    &quot;{deletingAgency.nameAr || deletingAgency.nameEn}&quot;
+                  </strong>{" "}
+                  نهائياً؟ سيتم حذف بيانات المكتب وحسابه المرتبط ولن تتمكن من التراجع عن هذه الخطوة.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to permanently delete{" "}
+                  <strong className="text-slate-900 dark:text-white font-black">
+                    &quot;{deletingAgency.nameEn || deletingAgency.nameAr}&quot;
+                  </strong>
+                  ? This will remove all agency records and credentials.
+                </>
+              )}
+            </p>
+
+            {deleteError && (
+              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold text-center">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeletingAgency(null);
+                  setDeleteError(null);
+                }}
+                disabled={isDeleting}
+                className="flex-1 py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isAr ? "إلغاء" : "Cancel"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeleteAgency}
+                disabled={isDeleting}
+                className="flex-1 py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+              >
+                {isDeleting ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>{isAr ? "جاري الحذف..." : "Deleting..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    <span>{isAr ? "نعم، احذف المكتب" : "Yes, Delete"}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -43,13 +43,13 @@ export function AdminShell({ user, children }: AdminShellProps) {
 
   return (
     <div 
-      className="min-h-screen bg-[#f8fafc] flex text-slate-900" 
+      className="h-screen w-full bg-[#f8fafc] flex text-slate-900 overflow-hidden" 
       dir={direction}
       suppressHydrationWarning
     >
       
       {/* 1. Desktop Sidebar */}
-      <div className="hidden lg:block flex-shrink-0">
+      <div className="hidden lg:flex lg:flex-shrink-0 h-full">
         <AdminSidebar
           user={user}
           locale={locale}
@@ -79,7 +79,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
       )}
 
       {/* 3. Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         <AdminHeader
           user={user}
           locale={locale}
@@ -88,7 +88,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main id="admin-main-scroll" className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="w-full max-w-[1650px] mx-auto">
             {children}
           </div>

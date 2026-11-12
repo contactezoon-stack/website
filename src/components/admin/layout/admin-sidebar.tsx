@@ -226,7 +226,7 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`h-screen sticky top-0 flex flex-col bg-white text-slate-800 border-e border-slate-200/80 transition-all duration-300 select-none shadow-xs z-20 ${
+      className={`h-full flex flex-col bg-white text-slate-800 border-e border-slate-200/80 transition-all duration-300 select-none shadow-xs z-20 ${
         isCollapsed ? "w-20" : "w-72 xl:w-[295px]"
       }`}
     >

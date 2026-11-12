@@ -652,11 +652,13 @@ export function AddWorkerWizard({
     }
 
     setCurrentStep((prev) => Math.min(prev + 1, 5));
+    document.getElementById("admin-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handlePrev = () => {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
+    document.getElementById("admin-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

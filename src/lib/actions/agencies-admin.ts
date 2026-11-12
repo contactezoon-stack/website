@@ -789,7 +789,11 @@ export async function deleteAgencyAction(agencyId: string): Promise<{ success: b
     return { success: true };
   } catch (error: any) {
     console.error("Failed to delete agency:", error);
-    return { success: false, error: error?.message || "فشل حذف المكتب" };
+    const rawMsg = String(error?.message || "");
+    if (rawMsg.includes("foreign key") || rawMsg.includes("Failed query")) {
+      return { success: false, error: "تعذر حذف المكتب لوجود سجلات أو عقود نشطة مرتبطة به في النظام." };
+    }
+    return { success: false, error: "حدث خطأ غير متوقع أثناء محاولة حذف المكتب، يرجى المحاولة لاحقاً." };
   }
 }
 

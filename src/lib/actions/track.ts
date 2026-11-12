@@ -420,41 +420,7 @@ export async function getTrackOrderByQueryAction(
       return { success: true, data: trackOrder };
     }
 
-    // Fallback for demo samples if user tests with predefined demo IDs
-    const demoFound = MOCK_TRACK_ORDERS.find(
-      (order) =>
-        (order.visaNumber && order.visaNumber === raw) ||
-        (order.visaNumber && cleanDigits && order.visaNumber === cleanDigits) ||
-        order.musanedContractNumber.toLowerCase() === raw.toLowerCase() ||
-        order.musanedContractNumber.toLowerCase().includes(raw.toLowerCase()) ||
-        order.nationalId === raw ||
-        order.orderId.toLowerCase() === raw.toLowerCase() ||
-        order.workerReferenceCode.toLowerCase() === raw.toLowerCase() ||
-        (cleanDigits.length === 10 && order.nationalId === cleanDigits)
-    );
-
-    if (demoFound) {
-      return {
-        success: true,
-        data: {
-          ...demoFound,
-          isLiveDatabase: false,
-          medicalStatus: "fit",
-          medicalStatusAr: "لائق طبياً 100% (معتمد Wafid)",
-          isMedicalFit: true,
-          wekalaStatus: "wekala_done",
-          wekalaStatusAr: "صدرت الوكالة الإلكترونية بنجاح",
-          isWekalaIssued: true,
-          visaStampingStatus: "visa_stamped",
-          visaStampingStatusAr: "تم ختم التأشيرة بنجاح بالسفارة السعودية",
-          isVisaStamped: true,
-          isAirportReceptionScheduled: Boolean(demoFound.arrivalAirportAr && demoFound.estimatedArrivalDate),
-          receptionNotesAr: `تم جدولة استقبال العاملة بمطار ${demoFound.arrivalAirportAr} بتاريخ ${demoFound.estimatedArrivalDate}. فريق كفاءة في المطار سيكون في انتظارها.`,
-          standingPhotoUrl: demoFound.workerPhotoUrl,
-        },
-      };
-    }
-
+    // No live contract found matching query
     return { success: false, data: null, error: "not_found" };
   } catch (error: any) {
     console.error("Error in getTrackOrderByQueryAction:", error);

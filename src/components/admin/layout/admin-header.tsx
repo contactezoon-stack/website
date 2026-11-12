@@ -110,7 +110,7 @@ export function AdminHeader({
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+    <header className="h-16 shrink-0 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between z-30 shadow-2xs">
       
       {/* Left / Start: Toggle button & Breadcrumbs */}
       <div className="flex items-center gap-3">

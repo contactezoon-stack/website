@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import { ChevronLeft, ChevronRight, Headphones, Phone } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 import { REPS, type CustomerRep } from "@/data/customer-reps";
+import { transliterateArabicNameToEn } from "@/lib/utils/arabic-transliteration";
 
 export { REPS, type CustomerRep };
 
@@ -172,20 +173,7 @@ export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}
               if (rep.nameEn && !/[\u0600-\u06FF]/.test(rep.nameEn)) {
                 return rep.nameEn;
               }
-              const knownNames: Record<string, string> = {
-                "أحمد علي": "Ahmed Ali",
-                "أ. محمد": "Mr. Mohammed",
-                "أ. علا": "Ms. Ola",
-                "أ. خديجة": "Ms. Khadijah",
-                "أ. خالد": "Mr. Khaled",
-                "أ. عويض": "Mr. Owaid",
-                "أ. عبدالله": "Mr. Abdullah",
-                "محمد": "Mohammed",
-                "علي": "Ali",
-                "خالد": "Khaled",
-                "سارة": "Sarah",
-              };
-              return knownNames[rep.name.trim()] || (rep.nameEn || rep.name);
+              return transliterateArabicNameToEn(rep.name) || rep.name;
             };
 
             const displayName = getLocalizedRepName();

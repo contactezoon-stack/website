@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { workerCvs, agencies, users, recruitmentCountries, recruitmentContracts } from "@/db/schema";
+import { workerCvs, agencies, users, recruitmentCountries, recruitmentContracts, bookingRequests } from "@/db/schema";
 import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { WorkerCV } from "@/types/worker";
@@ -215,12 +215,8 @@ export async function getWorkersAction(filters?: WorkerFiltersInput): Promise<{
   try {
     const agencyList = await ensureDefaultAgencies();
 
-    // Check if database has 0 workers and seed initial realistic candidates
-    const countCheck = await db.select({ count: sql<number>`count(*)` }).from(workerCvs);
-    const initialCount = Number(countCheck[0]?.count || 0);
-    if (initialCount === 0 && agencyList.length > 0) {
-      await seedInitialWorkers(agencyList);
-    }
+    // Production Mode: Do not auto-seed demo candidates when empty.
+    // If the database has 0 workers, it will remain empty until the admin adds new CVs.
 
     // Determine active session and isolate agency data if external_agency
     const session = await getCurrentSession();
@@ -1133,17 +1129,44 @@ export async function deleteWorkerCvAction(workerId: string): Promise<{ success:
   try {
     const user = await getCurrentSession();
     if (!user || user.role !== "admin") {
-      return { success: false, error: "حذف السيرة الذاتية مقتصر على مدير النظام فقط" };
+      return { success: false, error: "حذف السيرة الذاتية مقتصر على مدير النظام فقط." };
     }
 
+    // 1. Check if linked to an active recruitment contract (Musaned Contract)
+    const linkedContract = await db
+      .select({ id: recruitmentContracts.id, serialNumber: recruitmentContracts.serialNumber })
+      .from(recruitmentContracts)
+      .where(eq(recruitmentContracts.workerCvId, workerId))
+      .limit(1);
+
+    if (linkedContract.length > 0) {
+      return {
+        success: false,
+        error: `لا يمكن حذف هذه السيرة الذاتية لوجود عقد استقدام رسمي مرتبط بها (معاملة رقم ${linkedContract[0].serialNumber}). يرجى أرشفة العقد أولاً أو تعديل حالة السيرة إلى غير متاحة.`,
+      };
+    }
+
+    // 2. Cascade delete any associated booking requests for this worker
+    await db.delete(bookingRequests).where(eq(bookingRequests.workerCvId, workerId));
+
+    // 3. Delete the worker CV
     await db.delete(workerCvs).where(eq(workerCvs.id, workerId));
 
     revalidatePath("/admin/workers");
+    revalidatePath("/admin/bookings");
     revalidatePath("/workers");
+    revalidatePath("/");
     return { success: true };
   } catch (error: any) {
     console.error("Failed to delete worker:", error);
-    return { success: false, error: error?.message || "فشل حذف السيرة الذاتية" };
+    const rawMsg = String(error?.message || "");
+    if (rawMsg.includes("foreign key") || rawMsg.includes("violates foreign key constraint")) {
+      return {
+        success: false,
+        error: "تعذر حذف السيرة الذاتية نظراً لوجود طلبات حجز أو عقود مرتبطة بها في قاعدة البيانات.",
+      };
+    }
+    return { success: false, error: "حدث خطأ غير متوقع أثناء محاولة حذف السيرة الذاتية، يرجى المحاولة مرة أخرى." };
   }
 }
 

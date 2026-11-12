@@ -210,11 +210,7 @@ export async function getBookingsAction(filters?: {
       .leftJoin(users, eq(bookingRequests.assignedEmployeeId, users.id))
       .orderBy(desc(bookingRequests.createdAt));
 
-    // If database has 0 bookings, let's seed realistic initial leads for demonstration
-    if (rows.length === 0) {
-      await seedInitialBookingLeads();
-      return getBookingsAction(filters);
-    }
+    // Production Mode: Do not auto-seed demo booking leads when empty.
 
     // Helper nationality mapping
     const getNatAr = (nat: string) => {
@@ -785,7 +781,11 @@ export async function deleteBookingAction(bookingId: string): Promise<{
     };
   } catch (error: any) {
     console.error("Failed to delete booking:", error);
-    return { success: false, error: error?.message || "حدث خطأ أثناء حذف الطلب" };
+    const rawMsg = String(error?.message || "");
+    if (rawMsg.includes("Failed query") || rawMsg.includes("foreign key")) {
+      return { success: false, error: "تعذر حذف الطلب لوجود سجلات أو عقود مرتبطة به في النظام." };
+    }
+    return { success: false, error: "حدث خطأ أثناء محاولة حذف الطلب، يرجى المحاولة لاحقاً." };
   }
 }
 
