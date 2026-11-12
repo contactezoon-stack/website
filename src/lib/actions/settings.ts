@@ -25,6 +25,18 @@ export async function getSystemSettingsAction(): Promise<{
         sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_theme varchar(50) DEFAULT 'teal';`
       );
       await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_primary_color varchar(50) DEFAULT '#207281';`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_heading_color varchar(50) DEFAULT '#0a2c3d';`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_background_color varchar(50) DEFAULT '#ffffff';`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_text_color varchar(50) DEFAULT '#212529';`
+      );
+      await db.execute(
         sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS is_tracking_enabled boolean DEFAULT true;`
       );
       await db.execute(
@@ -110,6 +122,10 @@ export async function getSystemSettingsAction(): Promise<{
       soundAlertsEnabled: true,
       heroBannerImages: [],
       brandTheme: "teal",
+      brandPrimaryColor: "#207281",
+      brandHeadingColor: "#0a2c3d",
+      brandBackgroundColor: "#ffffff",
+      brandTextColor: "#212529",
       isTrackingEnabled: true,
       snapchatPixelId: null,
       tiktokPixelId: null,

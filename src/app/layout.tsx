@@ -75,7 +75,7 @@ export default async function RootLayout({
 
   const rawBrandTheme = cookieStore.get("KAFAA_BRAND_THEME")?.value as BrandTheme | undefined;
   const initialBrandTheme: BrandTheme =
-    rawBrandTheme && ["teal", "navy", "emerald", "burgundy"].includes(rawBrandTheme)
+    rawBrandTheme && ["teal", "navy", "emerald", "burgundy", "custom"].includes(rawBrandTheme)
       ? rawBrandTheme
       : "teal";
 
@@ -104,10 +104,45 @@ export default async function RootLayout({
                 } else if (mode === 'light') {
                   document.documentElement.classList.remove('dark');
                 }
+                const p = localStorage.getItem('kafaa-brand-primary');
+                const h = localStorage.getItem('kafaa-brand-heading');
+                const b = localStorage.getItem('kafaa-brand-bg');
+                const t = localStorage.getItem('kafaa-brand-text');
+                if (p) {
+                  document.documentElement.style.setProperty('--primary', p);
+                  document.documentElement.style.setProperty('--color-primary', p);
+                }
+                if (h) {
+                  document.documentElement.style.setProperty('--navy', h);
+                  document.documentElement.style.setProperty('--color-navy', h);
+                }
+                if (b) {
+                  document.documentElement.style.setProperty('--background', b);
+                  document.documentElement.style.setProperty('--color-background', b);
+                }
+                if (t) {
+                  document.documentElement.style.setProperty('--foreground', t);
+                  document.documentElement.style.setProperty('--color-foreground', t);
+                }
               } catch (e) {}
             `,
           }}
         />
+        {settings && (
+          <style
+            id="dynamic-brand-styles"
+            dangerouslySetInnerHTML={{
+              __html: `
+                :root {
+                  ${settings.brandPrimaryColor ? `--primary: ${settings.brandPrimaryColor}; --color-primary: ${settings.brandPrimaryColor};` : ""}
+                  ${settings.brandHeadingColor ? `--navy: ${settings.brandHeadingColor}; --color-navy: ${settings.brandHeadingColor};` : ""}
+                  ${settings.brandBackgroundColor ? `--background: ${settings.brandBackgroundColor}; --color-background: ${settings.brandBackgroundColor};` : ""}
+                  ${settings.brandTextColor ? `--foreground: ${settings.brandTextColor}; --color-foreground: ${settings.brandTextColor};` : ""}
+                }
+              `,
+            }}
+          />
+        )}
       </head>
       <body
         className={`${bigVesta.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary transition-colors duration-300`}

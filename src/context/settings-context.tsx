@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useMemo } from "react";
+import React, { createContext, useContext, useMemo, useEffect } from "react";
 import type { SystemSettingsData } from "@/lib/actions/settings";
 
 export interface SettingsContextValue {
@@ -13,6 +13,10 @@ export interface SettingsContextValue {
   officeNameAr: string;
   officeNameEn: string;
   licenseNumber: string;
+  brandPrimaryColor: string;
+  brandHeadingColor: string;
+  brandBackgroundColor: string;
+  brandTextColor: string;
   socialLinks: {
     twitter?: string | null;
     instagram?: string | null;
@@ -97,6 +101,10 @@ const SettingsContext = createContext<SettingsContextValue>({
   officeNameAr: "شركة كفاءة للإستقدام",
   officeNameEn: "Kafaa Recruitment Company",
   licenseNumber: "4027836",
+  brandPrimaryColor: "#207281",
+  brandHeadingColor: "#0a2c3d",
+  brandBackgroundColor: "#ffffff",
+  brandTextColor: "#212529",
   socialLinks: {},
   getWhatsAppUrl: (message?: string) => {
     const base = `https://api.whatsapp.com/send?phone=${DEFAULT_WHATSAPP_RAW}`;
@@ -124,6 +132,11 @@ export function SettingsProvider({
     const officeNameEn = s.officeNameEn?.trim() || "Kafaa Recruitment Company";
     const licenseNumber = s.musanedLicenseNumber?.trim() || "4027836";
 
+    const brandPrimaryColor = s.brandPrimaryColor?.trim() || "#207281";
+    const brandHeadingColor = s.brandHeadingColor?.trim() || "#0a2c3d";
+    const brandBackgroundColor = s.brandBackgroundColor?.trim() || "#ffffff";
+    const brandTextColor = s.brandTextColor?.trim() || "#212529";
+
     return {
       settings: s,
       whatsappNumber: normalized,
@@ -134,6 +147,10 @@ export function SettingsProvider({
       officeNameAr,
       officeNameEn,
       licenseNumber,
+      brandPrimaryColor,
+      brandHeadingColor,
+      brandBackgroundColor,
+      brandTextColor,
       socialLinks: {
         twitter: s.socialTwitter || "https://x.com/rec_kafaa",
         instagram: s.socialInstagram || "https://www.instagram.com/with.kafaa/",
@@ -149,6 +166,32 @@ export function SettingsProvider({
       },
     };
   }, [initialSettings]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (value.brandPrimaryColor) {
+      root.style.setProperty("--primary", value.brandPrimaryColor);
+      root.style.setProperty("--color-primary", value.brandPrimaryColor);
+    }
+    if (value.brandHeadingColor) {
+      root.style.setProperty("--navy", value.brandHeadingColor);
+      root.style.setProperty("--color-navy", value.brandHeadingColor);
+    }
+    if (value.brandBackgroundColor) {
+      root.style.setProperty("--background", value.brandBackgroundColor);
+      root.style.setProperty("--color-background", value.brandBackgroundColor);
+    }
+    if (value.brandTextColor) {
+      root.style.setProperty("--foreground", value.brandTextColor);
+      root.style.setProperty("--color-foreground", value.brandTextColor);
+    }
+  }, [
+    value.brandPrimaryColor,
+    value.brandHeadingColor,
+    value.brandBackgroundColor,
+    value.brandTextColor,
+  ]);
 
   return (
     <SettingsContext.Provider value={value}>

@@ -49,8 +49,12 @@ export const systemSettings = pgTable("system_settings", {
   // 5. صور واجهة الهيرو الرئيسية (Hero Slider Banners)
   heroBannerImages: jsonb("hero_banner_images").$type<string[]>().default([]),
 
-  // 6. ثيم وهوية ألوان الموقع (Brand Identity Theme)
-  brandTheme: varchar("brand_theme", { length: 50 }).default("teal").notNull(), // "teal" | "navy" | "emerald" | "burgundy"
+  // 6. ثيم وهوية ألوان الموقع المخصصة (Custom Brand Identity & Live Colors)
+  brandTheme: varchar("brand_theme", { length: 50 }).default("teal").notNull(), // "teal" | "navy" | "emerald" | "burgundy" | "custom"
+  brandPrimaryColor: varchar("brand_primary_color", { length: 50 }).default("#207281").notNull(),
+  brandHeadingColor: varchar("brand_heading_color", { length: 50 }).default("#0a2c3d").notNull(),
+  brandBackgroundColor: varchar("brand_background_color", { length: 50 }).default("#ffffff").notNull(),
+  brandTextColor: varchar("brand_text_color", { length: 50 }).default("#212529").notNull(),
 
   // 7. البكسلات الإعلانية والتتبع (Advertising & Tracking Pixels)
   isTrackingEnabled: boolean("is_tracking_enabled").default(true).notNull(),

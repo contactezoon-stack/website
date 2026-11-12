@@ -143,7 +143,7 @@ export function AboutView() {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-white font-sans selection:bg-[#207281]/20 selection:text-[#207281]"
+      className="min-h-screen flex flex-col bg-background text-foreground font-sans selection:bg-[#207281]/20 selection:text-[#207281]"
       dir={direction}
     >
       {/* 1. Navbar */}

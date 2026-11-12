@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 
 export type ColorMode = "light" | "dark" | "system";
-export type BrandTheme = "teal" | "navy" | "emerald" | "burgundy";
+export type BrandTheme = "teal" | "navy" | "emerald" | "burgundy" | "custom";
 
 export interface BrandThemeMeta {
   id: BrandTheme;
@@ -94,7 +94,7 @@ export function ThemeProvider({
         setModeState(savedMode);
       }
       const savedTheme = localStorage.getItem("kafaa-brand-theme") as BrandTheme | null;
-      if (savedTheme && ["teal", "navy", "emerald", "burgundy"].includes(savedTheme)) {
+      if (savedTheme && ["teal", "navy", "emerald", "burgundy", "custom"].includes(savedTheme)) {
         setBrandThemeState(savedTheme);
       }
     } catch {

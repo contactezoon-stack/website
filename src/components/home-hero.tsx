@@ -67,7 +67,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
   return (
     <section
-      className="relative overflow-hidden bg-[#061f2b] text-white min-h-[620px] sm:min-h-[75vh] lg:min-h-[84vh] flex items-center justify-center pt-24 pb-16 sm:pt-32 sm:pb-24 lg:pt-44 lg:pb-28"
+      className="relative overflow-hidden bg-[#061f2b] text-white w-full min-h-[580px] sm:min-h-[640px] md:aspect-[16/9] md:min-h-0 flex items-center justify-center pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -86,7 +86,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
               fill
               priority={idx === 0}
               sizes="100vw"
-              className="object-cover object-center"
+              className="object-cover object-center transition-opacity duration-700"
             />
           </div>
         ))}

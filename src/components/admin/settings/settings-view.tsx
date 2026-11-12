@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   Info,
   RotateCcw,
+  Crop,
   Image as ImageIcon,
   UploadCloud,
   Trash2,
@@ -76,7 +77,10 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dimensionWarning, setDimensionWarning] = useState<string | null>(null);
   const [previewSlideIdx, setPreviewSlideIdx] = useState<number>(0);
+  const [isCropperOpen, setIsCropperOpen] = useState<boolean>(false);
   const [selectedCropFile, setSelectedCropFile] = useState<File | null>(null);
+  const [selectedCropUrl, setSelectedCropUrl] = useState<string | null>(null);
+  const [editingHeroIndex, setEditingHeroIndex] = useState<number | null>(null);
   const heroFileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const heroImages: string[] = Array.isArray(settings.heroBannerImages)
@@ -100,13 +104,25 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
     setUploadError(null);
     setDimensionWarning(null);
 
-    // Open Interactive Cropper Modal
+    // Open Interactive Cropper Modal for new file
     setSelectedCropFile(file);
+    setSelectedCropUrl(null);
+    setEditingHeroIndex(null);
+    setIsCropperOpen(true);
     if (heroFileInputRef.current) heroFileInputRef.current.value = "";
   };
 
-  const handleCropComplete = async (fileToUpload: File) => {
+  const handleEditExistingHeroImage = (imgUrl: string, idx: number) => {
+    setUploadError(null);
+    setDimensionWarning(null);
     setSelectedCropFile(null);
+    setSelectedCropUrl(imgUrl);
+    setEditingHeroIndex(idx);
+    setIsCropperOpen(true);
+  };
+
+  const handleCropComplete = async (fileToUpload: File) => {
+    setIsCropperOpen(false);
     setUploadingHero(true);
     setUploadProgress(0);
 
@@ -117,13 +133,30 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
         onProgress: (p) => setUploadProgress(p),
       });
 
-      const updated = [...heroImages, result.publicUrl];
-      handleChange("heroBannerImages", updated);
-      setPreviewSlideIdx(updated.length - 1);
-      setFeedback({
-        type: "success",
-        text: isAr ? "تم تجهيز ورفع صورة الهيرو بنجاح!" : "Hero banner uploaded successfully!",
-      });
+      let updated: string[];
+      if (editingHeroIndex !== null && editingHeroIndex >= 0 && editingHeroIndex < heroImages.length) {
+        // Replace existing image in-place
+        updated = [...heroImages];
+        updated[editingHeroIndex] = result.publicUrl;
+        setPreviewSlideIdx(editingHeroIndex);
+        setFeedback({
+          type: "success",
+          text: isAr
+            ? "تم تحديث وحفظ صورة الهيرو مباشرة على الموقع بنجاح!"
+            : "Hero banner updated and saved live to website successfully!",
+        });
+      } else {
+        // Append as new image
+        updated = [...heroImages, result.publicUrl];
+        setPreviewSlideIdx(updated.length - 1);
+        setFeedback({
+          type: "success",
+          text: isAr ? "تم تجهيز ورفع وحفظ صورة الهيرو مباشرة على الموقع بنجاح!" : "Hero banner uploaded & saved live!",
+        });
+      }
+
+      // Persist immediately to Database & trigger revalidation of the live website
+      await persistHeroImages(updated);
       setTimeout(() => setFeedback(null), 4000);
     } catch (err: any) {
       setUploadError(
@@ -135,29 +168,61 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
     } finally {
       setUploadingHero(false);
       setUploadProgress(0);
+      setEditingHeroIndex(null);
+      setSelectedCropFile(null);
+      setSelectedCropUrl(null);
     }
   };
 
-  const handleDeleteHeroImage = (deleteIndex: number) => {
+  const persistHeroImages = async (updatedImages: string[]) => {
+    setSettings((prev) => ({
+      ...prev,
+      heroBannerImages: updatedImages,
+    }));
+
+    try {
+      const res = await updateSystemSettingsAction({
+        ...settings,
+        heroBannerImages: updatedImages,
+      });
+      if (res.success && res.settings) {
+        setSettings(res.settings);
+      }
+    } catch (err) {
+      console.error("Auto-save hero images error:", err);
+    }
+  };
+
+  const handleDeleteHeroImage = async (deleteIndex: number) => {
     const updated = heroImages.filter((_, idx) => idx !== deleteIndex);
-    handleChange("heroBannerImages", updated);
     if (previewSlideIdx >= updated.length) {
       setPreviewSlideIdx(Math.max(0, updated.length - 1));
     }
+    await persistHeroImages(updated);
+    setFeedback({
+      type: "success",
+      text: isAr ? "تم حذف الصورة وتحديث الموقع مباشرة!" : "Image deleted & updated live!",
+    });
+    setTimeout(() => setFeedback(null), 3000);
   };
 
-  const handleMoveHeroImage = (fromIdx: number, toIdx: number) => {
+  const handleMoveHeroImage = async (fromIdx: number, toIdx: number) => {
     if (toIdx < 0 || toIdx >= heroImages.length) return;
     const updated = [...heroImages];
     const [moved] = updated.splice(fromIdx, 1);
     updated.splice(toIdx, 0, moved);
-    handleChange("heroBannerImages", updated);
     setPreviewSlideIdx(toIdx);
+    await persistHeroImages(updated);
   };
 
-  const handleResetHeroImages = () => {
-    handleChange("heroBannerImages", []);
+  const handleResetHeroImages = async () => {
     setPreviewSlideIdx(0);
+    await persistHeroImages([]);
+    setFeedback({
+      type: "success",
+      text: isAr ? "تمت استعادة صور المكتب الافتراضية وحفظها على الموقع!" : "Reset to default posters live!",
+    });
+    setTimeout(() => setFeedback(null), 3000);
   };
 
   // Live simulation for cooldown demonstration
@@ -1235,11 +1300,21 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
             </div>
           </div>
 
-          {/* 3. Brand Identity Color Palettes */}
+          {/* 3. Brand Identity & Live Custom Colors */}
           <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
             <BrandThemeSelector
-              currentTheme={(settings.brandTheme as BrandTheme) || "teal"}
-              onChange={(newTheme) => handleChange("brandTheme", newTheme)}
+              currentTheme={settings.brandTheme || "teal"}
+              primaryColor={settings.brandPrimaryColor || "#207281"}
+              headingColor={settings.brandHeadingColor || "#0a2c3d"}
+              backgroundColor={settings.brandBackgroundColor || "#ffffff"}
+              textColor={settings.brandTextColor || "#212529"}
+              onThemeChange={(newTheme) => handleChange("brandTheme", newTheme)}
+              onColorChange={(updates) => {
+                setSettings((prev) => ({
+                  ...prev,
+                  ...updates,
+                }));
+              }}
             />
           </div>
 
@@ -1255,24 +1330,38 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                   : "The selected theme will become default for all visitors immediately upon saving."}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isPending}
-              className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-sm shadow-md hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{isAr ? "جاري الحفظ والتطبيق..." : "Saving..."}</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4 text-[#207281]" />
-                  <span>{isAr ? "حفظ وتطبيق الثيم على المنصة" : "Save & Apply Theme"}</span>
-                </>
+            <div className="flex items-center gap-3">
+              {feedback?.type === "success" && (
+                <div className="px-3.5 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 animate-in fade-in shadow-xs">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{feedback.text}</span>
+                </div>
               )}
-            </button>
+              {feedback?.type === "error" && (
+                <div className="px-3.5 py-2 rounded-xl bg-red-500 text-white text-xs font-bold flex items-center gap-1.5 animate-in fade-in shadow-xs">
+                  <AlertCircle className="w-4 h-4" />
+                  <span>{feedback.text}</span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={isPending}
+                className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-[#0a2c3d] font-black text-sm shadow-md hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>{isAr ? "جاري الحفظ والتطبيق..." : "Saving..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4 text-[#207281]" />
+                    <span>{isAr ? "حفظ وتطبيق الثيم على المنصة" : "Save & Apply Theme"}</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1527,22 +1616,33 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                           : `Slide ${idx + 1}`}
                       </div>
 
-                      {/* Direct Preview Button */}
-                      <button
-                        type="button"
-                        onClick={() => setPreviewSlideIdx(idx)}
-                        className={`absolute bottom-2 end-2 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md transition-colors cursor-pointer ${
-                          previewSlideIdx === idx
-                            ? "bg-[#207281] text-white font-black"
-                            : "bg-white/75 text-slate-800 hover:bg-white"
-                        }`}
-                      >
-                        {isAr ? "معاينة بالأسفل" : "Preview"}
-                      </button>
+                      {/* Direct Action Buttons on Image */}
+                      <div className="absolute bottom-2 end-2 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleEditExistingHeroImage(imgUrl, idx)}
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white/85 hover:bg-white text-slate-900 backdrop-blur-md transition-all cursor-pointer flex items-center gap-1 shadow-xs hover:scale-105"
+                          title={isAr ? "تعديل اتجاه الصورة وضبط الكادر والزوم" : "Edit orientation, crop & zoom"}
+                        >
+                          <Crop className="w-3 h-3 text-[#207281]" />
+                          <span>{isAr ? "تعديل وزوم" : "Edit"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewSlideIdx(idx)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md transition-colors cursor-pointer ${
+                            previewSlideIdx === idx
+                              ? "bg-[#207281] text-white font-black"
+                              : "bg-white/75 text-slate-800 hover:bg-white"
+                          }`}
+                        >
+                          {isAr ? "معاينة بالأسفل" : "Preview"}
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Card Actions (Reorder & Delete) */}
-                    <div className="flex items-center justify-between pt-1">
+                    {/* Card Actions (Reorder, Edit & Delete) */}
+                    <div className="flex items-center justify-between pt-1 gap-2">
                       {/* Reorder Buttons */}
                       <div className="flex items-center gap-1">
                         <button
@@ -1573,11 +1673,22 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                         </button>
                       </div>
 
+                      {/* Edit & Orient Button */}
+                      <button
+                        type="button"
+                        onClick={() => handleEditExistingHeroImage(imgUrl, idx)}
+                        className="px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#207281] hover:bg-[#207281] hover:text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border border-[#207281]/25 shadow-2xs hover:shadow-xs"
+                        title={isAr ? "تعديل اتجاه الصورة (تدوير 90°، عكس، زوم وضبط الكادر)" : "Edit orientation, rotate & zoom"}
+                      >
+                        <Crop className="w-3.5 h-3.5" />
+                        <span>{isAr ? "تعديل الاتجاه والزوم" : "Edit & Rotate"}</span>
+                      </button>
+
                       {/* Delete Button */}
                       <button
                         type="button"
                         onClick={() => handleDeleteHeroImage(idx)}
-                        className="px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>{isAr ? "حذف" : "Delete"}</span>
@@ -1633,7 +1744,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
             </div>
 
             {/* Mockup Box */}
-            <div className="relative w-full aspect-[21/9] min-h-[240px] rounded-2xl overflow-hidden bg-[#061f2b] text-white flex flex-col items-center justify-center p-6 border border-slate-700 shadow-2xl">
+            <div className="relative w-full aspect-[16/9] min-h-[240px] rounded-2xl overflow-hidden bg-[#061f2b] text-white flex flex-col items-center justify-center p-6 border border-slate-700 shadow-2xl">
               {/* Background Slide Image */}
               <div className="absolute inset-0 pointer-events-none">
                 <Image
@@ -1748,9 +1859,16 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
 
       {/* Interactive 16:9 Hero Banner Cropper Modal */}
       <HeroImageCropperModal
-        isOpen={Boolean(selectedCropFile)}
+        isOpen={isCropperOpen}
         file={selectedCropFile}
-        onClose={() => setSelectedCropFile(null)}
+        imageUrl={selectedCropUrl}
+        isEditingExisting={editingHeroIndex !== null}
+        onClose={() => {
+          setIsCropperOpen(false);
+          setSelectedCropFile(null);
+          setSelectedCropUrl(null);
+          setEditingHeroIndex(null);
+        }}
         onCropComplete={handleCropComplete}
         targetWidth={1920}
         targetHeight={1080}
