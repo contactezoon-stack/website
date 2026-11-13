@@ -85,6 +85,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
               alt={locale === "en" ? slide.titleEn : slide.titleAr}
               fill
               priority={idx === 0}
+              unoptimized
               sizes="100vw"
               className="object-cover object-center transition-opacity duration-700"
             />

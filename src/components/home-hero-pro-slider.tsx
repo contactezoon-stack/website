@@ -230,6 +230,7 @@ export function HomeHeroProSlider({
                 fill
                 sizes="(max-width: 768px) 300px, 360px"
                 priority
+                unoptimized
                 className="object-cover object-center"
               />
             </motion.div>

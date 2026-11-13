@@ -8,9 +8,30 @@ import { SweetAlertContainer } from "@/components/ui/sweet-alert";
 import { RouteTopLoader } from "@/components/ui/route-top-loader";
 import "./globals.css";
 
-const bigVesta = localFont({
-  src: "../../public/fonts/BigVesta-Arabic-Regular.ttf",
-  variable: "--font-bigvesta",
+const aktivGrotesk = localFont({
+  src: [
+    {
+      path: "../../public/fonts/AktivGrotesk-Regular.otf",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/AktivGrotesk-XBold.otf",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/AktivGrotesk-XBold.otf",
+      weight: "800",
+      style: "normal",
+    },
+    {
+      path: "../../public/fonts/AktivGrotesk-XBold.otf",
+      weight: "900",
+      style: "normal",
+    },
+  ],
+  variable: "--font-aktiv",
   display: "swap",
 });
 
@@ -88,7 +109,7 @@ export default async function RootLayout({
       lang={initialLocale}
       dir={initialDir}
       data-brand-theme={initialBrandTheme}
-      className={`${bigVesta.variable} ${plusJakarta.variable} ${initialThemeMode === "dark" ? "dark" : ""} h-full antialiased`}
+      className={`${aktivGrotesk.variable} ${plusJakarta.variable} ${initialThemeMode === "dark" ? "dark" : ""} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -145,7 +166,7 @@ export default async function RootLayout({
         )}
       </head>
       <body
-        className={`${bigVesta.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary transition-colors duration-300`}
+        className={`${aktivGrotesk.className} min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary transition-colors duration-300`}
       >
         <ThemeProvider initialMode={initialThemeMode} initialBrandTheme={initialBrandTheme}>
           <Suspense fallback={null}>

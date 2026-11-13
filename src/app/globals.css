@@ -95,9 +95,10 @@ html, body {
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
 
-  --font-bigvesta: 'BigVesta', var(--font-bigvesta), sans-serif;
-  --font-heading: 'BigVesta', var(--font-bigvesta), sans-serif;
-  --font-sans: 'BigVesta', var(--font-bigvesta), sans-serif;
+  --font-aktiv: 'Aktiv Grotesk', var(--font-aktiv), sans-serif;
+  --font-bigvesta: 'Aktiv Grotesk', var(--font-aktiv), sans-serif;
+  --font-heading: 'Aktiv Grotesk', var(--font-aktiv), sans-serif;
+  --font-sans: 'Aktiv Grotesk', var(--font-aktiv), sans-serif;
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -306,9 +307,38 @@ section.bg-white {
 }
 
 @font-face {
+  font-family: 'Aktiv Grotesk';
+  src: url('/fonts/AktivGrotesk-Regular.otf') format('opentype'),
+       url('/fonts/AKTIV%20GROTESK%20REGULAR.OTF') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aktiv Grotesk';
+  src: url('/fonts/AktivGrotesk-XBold.otf') format('opentype'),
+       url('/fonts/AKTIV%20GROTESK%20%20XBOLD.OTF') format('opentype');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Fallback & Backward Compatibility mapping for BigVesta */
+@font-face {
   font-family: 'BigVesta';
-  src: url('/fonts/BigVesta-Arabic-Regular.ttf') format('truetype');
-  font-weight: 100 900;
+  src: url('/fonts/AktivGrotesk-Regular.otf') format('opentype'),
+       url('/fonts/AKTIV%20GROTESK%20REGULAR.OTF') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'BigVesta';
+  src: url('/fonts/AktivGrotesk-XBold.otf') format('opentype'),
+       url('/fonts/AKTIV%20GROTESK%20%20XBOLD.OTF') format('opentype');
+  font-weight: 700 900;
   font-style: normal;
   font-display: swap;
 }
@@ -342,7 +372,7 @@ html:not([lang="en"]) textarea,
 html:not([lang="en"]) a,
 html:not([lang="en"]) p,
 html:not([lang="en"]) span {
-  font-family: 'BigVesta', var(--font-bigvesta), sans-serif !important;
+  font-family: 'Aktiv Grotesk', var(--font-aktiv), var(--font-bigvesta), 'BigVesta', sans-serif !important;
 }
 
 html[lang="en"],

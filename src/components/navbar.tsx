@@ -59,9 +59,9 @@ export function Navbar() {
       className={`w-full fixed top-0 inset-x-0 z-50 font-sans transition-all duration-300 select-none ${
         isScrolled
           ? isDark
-            ? "bg-[#061f2b]/95 backdrop-blur-xl shadow-[0_10px_35px_rgba(0,0,0,0.45)] text-white"
-            : "bg-white/95 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.07)] text-slate-800"
-          : "bg-[#061f2b]/35 sm:bg-[#061f2b]/30 backdrop-blur-md text-white border-b border-white/10"
+            ? "bg-[#061f2b] shadow-[0_10px_35px_rgba(0,0,0,0.45)] text-white"
+            : "bg-white shadow-[0_10px_30px_rgba(0,0,0,0.07)] text-slate-800"
+          : "bg-[#061f2b] text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)]"
       }`}
     >
       {/* TIER 1: Brand Logo & Executive Actions (هيدر الشعار والأيقونات) */}
@@ -90,7 +90,7 @@ export function Navbar() {
               rel="noopener noreferrer"
               onClick={() => trackContactWhatsApp("navbar_desktop")}
               title="محادثة مباشرة مع خدمة العملاء"
-              className="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-300 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 dark:text-emerald-300 backdrop-blur-md shadow-xs hover:scale-105 active:scale-95 group"
+              className="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-300 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 dark:text-emerald-300 shadow-xs hover:scale-105 active:scale-95 group"
             >
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -107,7 +107,7 @@ export function Navbar() {
               className={`hidden lg:flex items-center p-1 rounded-xl transition-all duration-300 ${
                 isScrolled && !isDark
                   ? "bg-slate-100 text-slate-700"
-                  : "bg-white/10 text-white backdrop-blur-md"
+                  : "bg-white/10 text-white"
               }`}
             >
               <button
@@ -158,7 +158,7 @@ export function Navbar() {
               className={`lg:hidden px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 isScrolled && !isDark
                   ? "bg-slate-100 text-slate-800 hover:bg-slate-200"
-                  : "bg-white/15 text-white hover:bg-white/25 backdrop-blur-md"
+                  : "bg-white/15 text-white hover:bg-white/25"
               }`}
             >
               {locale === "ar" ? "EN" : "عربي"}
@@ -171,7 +171,7 @@ export function Navbar() {
               className={`lg:hidden p-2 rounded-xl transition-all cursor-pointer ${
                 isScrolled && !isDark
                   ? "bg-slate-100 text-slate-800 hover:bg-slate-200"
-                  : "bg-white/15 text-white hover:bg-white/25 backdrop-blur-md"
+                  : "bg-white/15 text-white hover:bg-white/25"
               }`}
               aria-label={locale === "en" ? "Main Menu" : "القائمة الرئيسية"}
             >
@@ -189,8 +189,8 @@ export function Navbar() {
       <div
         className={`hidden lg:block w-full transition-colors ${
           isScrolled && !isDark
-            ? "bg-slate-100/90 text-slate-800 border-b border-slate-200/70"
-            : "bg-[#061822]/85 backdrop-blur-md text-white border-b border-white/5 dark:border-slate-800/60"
+            ? "bg-slate-100/95 text-slate-800 border-b border-slate-200/70"
+            : "bg-[#04151e] text-white border-b border-white/10"
         }`}
       >
         {/* Desktop View: Centered Navigation Bar */}
@@ -230,8 +230,8 @@ export function Navbar() {
         <div
           className={`lg:hidden border-t px-5 py-5 space-y-3 transition-colors ${
             isDark
-              ? "bg-[#07161d]/98 backdrop-blur-2xl border-slate-800 text-white"
-              : "bg-white/98 backdrop-blur-2xl border-slate-200 text-slate-800 shadow-2xl"
+              ? "bg-[#061f2b] border-slate-800 text-white shadow-2xl"
+              : "bg-white border-slate-200 text-slate-800 shadow-2xl"
           }`}
         >
           {/* Quick Preferences Bar (Language + Theme) */}

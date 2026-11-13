@@ -1599,6 +1599,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                         src={imgUrl}
                         alt={`Hero Slide ${idx + 1}`}
                         fill
+                        unoptimized
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover"
                       />
