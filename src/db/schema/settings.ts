@@ -55,6 +55,9 @@ export const systemSettings = pgTable("system_settings", {
   brandHeadingColor: varchar("brand_heading_color", { length: 50 }).default("#0a2c3d").notNull(),
   brandBackgroundColor: varchar("brand_background_color", { length: 50 }).default("#ffffff").notNull(),
   brandTextColor: varchar("brand_text_color", { length: 50 }).default("#212529").notNull(),
+  brandFont: varchar("brand_font", { length: 50 }).default("aktiv").notNull(), // "aktiv" | "ibm" | "tajawal" | "cairo" | "almarai" | "bigvesta" | "custom"
+  customFontUrl: text("custom_font_url"),
+  customFontName: varchar("custom_font_name", { length: 100 }),
 
   // 7. البكسلات الإعلانية والتتبع (Advertising & Tracking Pixels)
   isTrackingEnabled: boolean("is_tracking_enabled").default(true).notNull(),

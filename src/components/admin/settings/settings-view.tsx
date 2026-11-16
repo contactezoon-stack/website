@@ -40,6 +40,7 @@ import { uploadMediaDirect } from "@/lib/media-upload";
 import { HERO_POSTERS } from "@/components/home-hero-pro-slider";
 import { HeroImageCropperModal } from "./hero-image-cropper-modal";
 import { BrandThemeSelector } from "./brand-theme-selector";
+import { BrandFontSelector } from "./brand-font-selector";
 import { TrackingPixelsCard } from "./tracking-pixels-card";
 import { BrandTheme, useTheme } from "@/lib/theme/theme-context";
 import { SystemSettingsData, updateSystemSettingsAction } from "@/lib/actions/settings";
@@ -1318,7 +1319,25 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
             />
           </div>
 
-          {/* 4. Direct Save Bar */}
+          {/* 4. Brand Typography & Web Fonts Selection */}
+          <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
+            <BrandFontSelector
+              currentFont={settings.brandFont || "aktiv"}
+              customFontUrl={settings.customFontUrl}
+              customFontName={settings.customFontName}
+              onFontChange={(newFont) => handleChange("brandFont", newFont)}
+              onCustomFontChange={(url, name) => {
+                setSettings((prev) => ({
+                  ...prev,
+                  brandFont: "custom",
+                  customFontUrl: url,
+                  customFontName: name,
+                }));
+              }}
+            />
+          </div>
+
+          {/* 5. Direct Save Bar */}
           <div className="bg-gradient-to-r from-[#0a2c3d] via-[#1b626f] to-[#207281] p-6 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-lg">
             <div>
               <h4 className="text-base font-black">

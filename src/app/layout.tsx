@@ -77,6 +77,7 @@ import { defaultLocale, type Locale, localeDirections } from "@/i18n/config";
 import { ThemeProvider, ColorMode, BrandTheme } from "@/lib/theme/theme-context";
 import { getSystemSettingsAction } from "@/lib/actions/settings";
 import { PixelTracker } from "@/components/tracking/pixel-tracker";
+import { getBrandFontById, resolveFontFamilyCss } from "@/lib/theme/fonts-config";
 
 export default async function RootLayout({
   children,
@@ -103,6 +104,8 @@ export default async function RootLayout({
   // Fetch tracking pixels configuration
   const settingsRes = await getSystemSettingsAction().catch(() => null);
   const settings = settingsRes?.settings;
+  const currentFontObj = getBrandFontById(settings?.brandFont);
+  const resolvedFontFamily = resolveFontFamilyCss(settings?.brandFont, settings?.customFontUrl);
 
   return (
     <html
@@ -113,6 +116,13 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {currentFontObj?.googleFontUrl && (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link rel="stylesheet" href={currentFontObj.googleFontUrl} />
+          </>
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -129,6 +139,7 @@ export default async function RootLayout({
                 const h = localStorage.getItem('kafaa-brand-heading');
                 const b = localStorage.getItem('kafaa-brand-bg');
                 const t = localStorage.getItem('kafaa-brand-text');
+                const f = localStorage.getItem('kafaa-brand-font');
                 if (p) {
                   document.documentElement.style.setProperty('--primary', p);
                   document.documentElement.style.setProperty('--color-primary', p);
@@ -145,6 +156,11 @@ export default async function RootLayout({
                   document.documentElement.style.setProperty('--foreground', t);
                   document.documentElement.style.setProperty('--color-foreground', t);
                 }
+                if (f) {
+                  document.documentElement.style.setProperty('--font-brand', f);
+                  document.documentElement.style.setProperty('--font-sans', f);
+                  document.documentElement.style.setProperty('--font-heading', f);
+                }
               } catch (e) {}
             `,
           }}
@@ -154,11 +170,25 @@ export default async function RootLayout({
             id="dynamic-brand-styles"
             dangerouslySetInnerHTML={{
               __html: `
+                ${
+                  settings.brandFont === "custom" && settings.customFontUrl
+                    ? `
+                    @font-face {
+                      font-family: 'KafaaCustomFont';
+                      src: url('${settings.customFontUrl}');
+                      font-display: swap;
+                    }
+                  `
+                    : ""
+                }
                 :root {
                   ${settings.brandPrimaryColor ? `--primary: ${settings.brandPrimaryColor}; --color-primary: ${settings.brandPrimaryColor};` : ""}
                   ${settings.brandHeadingColor ? `--navy: ${settings.brandHeadingColor}; --color-navy: ${settings.brandHeadingColor};` : ""}
                   ${settings.brandBackgroundColor ? `--background: ${settings.brandBackgroundColor}; --color-background: ${settings.brandBackgroundColor};` : ""}
                   ${settings.brandTextColor ? `--foreground: ${settings.brandTextColor}; --color-foreground: ${settings.brandTextColor};` : ""}
+                  --font-brand: ${resolvedFontFamily};
+                  --font-sans: ${resolvedFontFamily};
+                  --font-heading: ${resolvedFontFamily};
                 }
               `,
             }}

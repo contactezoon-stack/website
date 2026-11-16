@@ -54,6 +54,15 @@ export async function getSystemSettingsAction(): Promise<{
       await db.execute(
         sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS twitter_pixel_id varchar(100);`
       );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_font varchar(50) DEFAULT 'aktiv';`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS custom_font_url text;`
+      );
+      await db.execute(
+        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS custom_font_name varchar(100);`
+      );
     } catch {
       // Columns might already exist or handled
     }
@@ -70,6 +79,9 @@ export async function getSystemSettingsAction(): Promise<{
         settings: {
           ...existing,
           brandTheme: existing.brandTheme || "teal",
+          brandFont: existing.brandFont || "aktiv",
+          customFontUrl: existing.customFontUrl || null,
+          customFontName: existing.customFontName || null,
           heroBannerImages: Array.isArray(existing.heroBannerImages)
             ? existing.heroBannerImages
             : [],
@@ -88,6 +100,9 @@ export async function getSystemSettingsAction(): Promise<{
       settings: {
         ...created,
         brandTheme: created.brandTheme || "teal",
+        brandFont: created.brandFont || "aktiv",
+        customFontUrl: created.customFontUrl || null,
+        customFontName: created.customFontName || null,
         heroBannerImages: Array.isArray(created.heroBannerImages)
           ? created.heroBannerImages
           : [],
@@ -126,6 +141,9 @@ export async function getSystemSettingsAction(): Promise<{
       brandHeadingColor: "#0a2c3d",
       brandBackgroundColor: "#ffffff",
       brandTextColor: "#212529",
+      brandFont: "aktiv",
+      customFontUrl: null,
+      customFontName: null,
       isTrackingEnabled: true,
       snapchatPixelId: null,
       tiktokPixelId: null,

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useMemo, useEffect } from "react";
 import type { SystemSettingsData } from "@/lib/actions/settings";
+import { resolveFontFamilyCss, getBrandFontById } from "@/lib/theme/fonts-config";
 
 export interface SettingsContextValue {
   settings: Partial<SystemSettingsData>;
@@ -17,6 +18,9 @@ export interface SettingsContextValue {
   brandHeadingColor: string;
   brandBackgroundColor: string;
   brandTextColor: string;
+  brandFont: string;
+  customFontUrl?: string | null;
+  customFontName?: string | null;
   socialLinks: {
     twitter?: string | null;
     instagram?: string | null;
@@ -105,6 +109,9 @@ const SettingsContext = createContext<SettingsContextValue>({
   brandHeadingColor: "#0a2c3d",
   brandBackgroundColor: "#ffffff",
   brandTextColor: "#212529",
+  brandFont: "aktiv",
+  customFontUrl: null,
+  customFontName: null,
   socialLinks: {},
   getWhatsAppUrl: (message?: string) => {
     const base = `https://api.whatsapp.com/send?phone=${DEFAULT_WHATSAPP_RAW}`;
@@ -136,6 +143,9 @@ export function SettingsProvider({
     const brandHeadingColor = s.brandHeadingColor?.trim() || "#0a2c3d";
     const brandBackgroundColor = s.brandBackgroundColor?.trim() || "#ffffff";
     const brandTextColor = s.brandTextColor?.trim() || "#212529";
+    const brandFont = s.brandFont?.trim() || "aktiv";
+    const customFontUrl = s.customFontUrl || null;
+    const customFontName = s.customFontName || null;
 
     return {
       settings: s,
@@ -151,6 +161,9 @@ export function SettingsProvider({
       brandHeadingColor,
       brandBackgroundColor,
       brandTextColor,
+      brandFont,
+      customFontUrl,
+      customFontName,
       socialLinks: {
         twitter: s.socialTwitter || "https://x.com/rec_kafaa",
         instagram: s.socialInstagram || "https://www.instagram.com/with.kafaa/",
@@ -186,11 +199,35 @@ export function SettingsProvider({
       root.style.setProperty("--foreground", value.brandTextColor);
       root.style.setProperty("--color-foreground", value.brandTextColor);
     }
+
+    // Apply Dynamic Brand Font live
+    const resolvedFont = resolveFontFamilyCss(value.brandFont, value.customFontUrl);
+    root.style.setProperty("--font-brand", resolvedFont);
+    root.style.setProperty("--font-sans", resolvedFont);
+    root.style.setProperty("--font-heading", resolvedFont);
+
+    // Dynamically inject Google Font link if needed
+    const fontObj = getBrandFontById(value.brandFont);
+    if (fontObj?.googleFontUrl) {
+      const linkId = "dynamic-google-font";
+      let existingLink = document.getElementById(linkId) as HTMLLinkElement | null;
+      if (!existingLink) {
+        existingLink = document.createElement("link");
+        existingLink.id = linkId;
+        existingLink.rel = "stylesheet";
+        document.head.appendChild(existingLink);
+      }
+      if (existingLink.href !== fontObj.googleFontUrl) {
+        existingLink.href = fontObj.googleFontUrl;
+      }
+    }
   }, [
     value.brandPrimaryColor,
     value.brandHeadingColor,
     value.brandBackgroundColor,
     value.brandTextColor,
+    value.brandFont,
+    value.customFontUrl,
   ]);
 
   return (

@@ -9,6 +9,7 @@ import {
   Search,
   Headphones,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 import { HERO_POSTERS } from "./home-hero-pro-slider";
@@ -67,7 +68,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
   return (
     <section
-      className="relative overflow-hidden bg-[#061f2b] text-white w-full h-[100dvh] min-h-[560px] flex items-center justify-center pt-20 pb-10 sm:pt-24 sm:pb-12"
+      className="relative overflow-hidden bg-[#061f2b] text-white w-full min-h-[500px] h-[clamp(520px,80vw,920px)] max-h-[100dvh] flex items-center justify-center pt-20 pb-16 sm:pt-24 sm:pb-24 lg:pt-28 lg:pb-28 transition-all duration-300"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -99,9 +100,9 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
       {/* 2. Hero Center Content: Royal Badge, Title & 3 Solid Luxury Buttons */}
       <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 z-10 w-full text-center my-auto">
-        <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
+        <div className="space-y-5 sm:space-y-7 lg:space-y-8 flex flex-col items-center">
           {/* Main Title: شركة كفاءة للاستقدام */}
-          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-white leading-tight drop-shadow-[0_4px_35px_rgba(0,0,0,0.9)] tracking-tight">
+          <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black text-white leading-tight drop-shadow-[0_4px_35px_rgba(0,0,0,0.9)] tracking-tight">
             {locale === "en" ? (
               <>Kafaa Recruitment Company</>
             ) : (
@@ -109,27 +110,28 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
             )}
           </h1>
 
-          {/* 3 High-Impact Solid Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 pt-2 w-full max-w-sm sm:max-w-none">
+          {/* 3 High-Impact Solid Action Buttons (Compact & Sleek on Mobile) */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 lg:gap-5 pt-1 sm:pt-2 w-full max-w-[270px] sm:max-w-none">
             {/* Button 1: Browse CVs / Request Worker */}
             <Link
               href="/workers"
-              className="w-full sm:w-auto justify-center px-6 sm:px-9 py-3.5 sm:py-4 rounded-2xl bg-[#207281] text-white hover:!bg-white hover:!text-[#207281] text-sm sm:text-base font-black shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2.5 cursor-pointer group"
+              className="w-full sm:w-auto justify-center px-3.5 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold sm:font-black shadow-[0_8px_20px_rgba(32,114,129,0.35)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer group "
             >
-              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300">
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white group-hover:!text-[#207281] shrink-0" />
+              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300 whitespace-nowrap">
                 {t.home.hero.btnRequest ||
                   (locale === "en" ? "Browse CVs" : "طلب استقدام (تصفح السير)")}
               </span>
-              <ArrowIcon className="w-4 h-4 text-white group-hover:!text-[#207281] group-hover:translate-x-[-3px] rtl:group-hover:translate-x-[-3px] transition-all duration-300" />
+              <ArrowIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/90 group-hover:!text-[#207281] group-hover:translate-x-[-3px] rtl:group-hover:translate-x-[-3px] transition-all duration-300 shrink-0" />
             </Link>
 
             {/* Button 2: Track Order */}
             <Link
               href="/track"
-              className="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-2xl bg-[#207281] text-white hover:!bg-white hover:!text-[#207281] text-sm sm:text-base font-black shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2.5 cursor-pointer group"
+              className="w-full sm:w-auto justify-center px-3.5 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer group "
             >
-              <Search className="w-4 h-4 text-white stroke-[2.5] group-hover:!text-[#207281] transition-colors duration-300" />
-              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300">
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[2.5] group-hover:!text-[#207281] shrink-0" />
+              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300 whitespace-nowrap">
                 {t.home.hero.btnTrack ||
                   (locale === "en"
                     ? "Track Order (Visa / Musaned)"
@@ -140,16 +142,17 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
             {/* Button 3: Instant Consultation */}
             <button
               type="button"
+              dir={direction}
               onClick={() => {
                 const section = document.getElementById("customer-service");
                 if (section) {
                   section.scrollIntoView({ behavior: "smooth" });
                 }
               }}
-              className="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-2xl bg-[#207281] text-white hover:!bg-white hover:!text-[#207281] text-sm sm:text-base font-bold shadow-[0_15px_35px_rgba(0,0,0,0.45)] hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2.5 cursor-pointer group"
+              className="w-full sm:w-auto justify-center px-3.5 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer group "
             >
-              <Headphones className="w-4 h-4 text-white group-hover:!text-[#207281] transition-colors duration-300" />
-              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300">
+              <Headphones className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white group-hover:!text-[#207281] shrink-0" />
+              <span className="text-white group-hover:!text-[#207281] transition-colors duration-300 whitespace-nowrap">
                 {locale === "en" ? "Instant Consultation" : "استشارة فورية"}
               </span>
             </button>

@@ -372,7 +372,7 @@ html:not([lang="en"]) textarea,
 html:not([lang="en"]) a,
 html:not([lang="en"]) p,
 html:not([lang="en"]) span {
-  font-family: 'Aktiv Grotesk', var(--font-aktiv), var(--font-bigvesta), 'BigVesta', sans-serif !important;
+  font-family: var(--font-brand, 'Aktiv Grotesk', var(--font-aktiv), var(--font-bigvesta), 'BigVesta', sans-serif) !important;
 }
 
 html[lang="en"],
