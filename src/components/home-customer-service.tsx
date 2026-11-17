@@ -20,7 +20,7 @@ export function CustomerCareIcon({ className = "w-20 h-20" }: { className?: stri
       {/* Luxury Gradient Ring */}
       <div className="relative w-full h-full rounded-full p-[2.5px] bg-gradient-to-tr from-[#207281] via-[#2ba0b5] to-[#0a2c3d] shadow-[0_6px_20px_rgba(32,114,129,0.12)]">
         {/* Inner Badge Container with pristine, elegant background */}
-        <div className="w-full h-full rounded-full bg-gradient-to-br from-[#f4fafb] via-white to-[#e8f5f7] flex items-center justify-center relative overflow-hidden border border-white">
+        <div className="w-full h-full rounded-full bg-gradient-to-br from-[#f4fafb] via-white to-[#e8f5f7] dark:from-[#081d29] dark:via-[#0b2535] dark:to-[#071f2d] flex items-center justify-center relative overflow-hidden border border-white dark:border-teal-700/40">
           {/* Subtle background radial tint */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(32,114,129,0.06),transparent_70%)] pointer-events-none" />
 
@@ -247,7 +247,7 @@ export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}
                   {/* Direct Phone Call Button */}
                   <a
                     href={`tel:${rep.phone}`}
-                    className="w-11 h-11 rounded-full bg-[#0a2c3d] dark:bg-slate-800 dark:hover:bg-[#207281] hover:bg-[#207281] text-white flex items-center justify-center transition-all duration-200 shadow-sm hover:shadow-[0_6px_18px_rgba(32,114,129,0.35)] hover:scale-110 active:scale-95 group/btn relative"
+                    className="w-11 h-11 rounded-full bg-[#0a2c3d] dark:bg-[#165662] dark:hover:bg-[#207281] hover:bg-[#207281] text-white flex items-center justify-center transition-all duration-200 shadow-sm hover:shadow-[0_6px_18px_rgba(32,114,129,0.35)] hover:scale-110 active:scale-95 group/btn relative border border-transparent dark:border-teal-400/30"
                     title={`${t.home.customerService.callTooltip}: ${displayName}`}
                     aria-label={`${t.home.customerService.callTooltip}: ${displayName}`}
                   >

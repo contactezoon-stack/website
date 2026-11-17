@@ -140,21 +140,24 @@ export default async function RootLayout({
                 const b = localStorage.getItem('kafaa-brand-bg');
                 const t = localStorage.getItem('kafaa-brand-text');
                 const f = localStorage.getItem('kafaa-brand-font');
+                const isDark = mode === 'dark' || (!mode && window.matchMedia('(prefers-color-scheme: dark)').matches);
                 if (p) {
                   document.documentElement.style.setProperty('--primary', p);
                   document.documentElement.style.setProperty('--color-primary', p);
                 }
-                if (h) {
-                  document.documentElement.style.setProperty('--navy', h);
-                  document.documentElement.style.setProperty('--color-navy', h);
-                }
-                if (b) {
-                  document.documentElement.style.setProperty('--background', b);
-                  document.documentElement.style.setProperty('--color-background', b);
-                }
-                if (t) {
-                  document.documentElement.style.setProperty('--foreground', t);
-                  document.documentElement.style.setProperty('--color-foreground', t);
+                if (!isDark) {
+                  if (h) {
+                    document.documentElement.style.setProperty('--navy', h);
+                    document.documentElement.style.setProperty('--color-navy', h);
+                  }
+                  if (b) {
+                    document.documentElement.style.setProperty('--background', b);
+                    document.documentElement.style.setProperty('--color-background', b);
+                  }
+                  if (t) {
+                    document.documentElement.style.setProperty('--foreground', t);
+                    document.documentElement.style.setProperty('--color-foreground', t);
+                  }
                 }
                 if (f) {
                   document.documentElement.style.setProperty('--font-brand', f);

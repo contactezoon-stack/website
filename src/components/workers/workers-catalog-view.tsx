@@ -244,7 +244,7 @@ export function WorkersCatalogView({
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#f8fafb] text-[#212529]"
+      className="min-h-screen flex flex-col bg-[#f8fafb] dark:bg-[#061822] text-[#212529] dark:text-[#f1fdff]"
       dir={direction}
     >
       <Navbar />
@@ -359,8 +359,8 @@ export function WorkersCatalogView({
 
                 <div className="flex items-center gap-3">
                   {/* Sort By Dropdown */}
-                  <div className="flex items-center gap-1.5 bg-[#f8fafb] border border-slate-200 px-3 py-1.5 rounded-xl">
-                    <ArrowUpDown className="w-3.5 h-3.5 text-[#207281]" />
+                  <div className="flex items-center gap-1.5 bg-[#f8fafb] dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] px-3 py-1.5 rounded-xl">
+                    <ArrowUpDown className="w-3.5 h-3.5 text-[#207281] dark:text-[#2dd4bf]" />
                     <select
                       value={filters.sortBy}
                       onChange={(e) =>
@@ -368,7 +368,7 @@ export function WorkersCatalogView({
                           sortBy: e.target.value as WorkerFilterState["sortBy"],
                         })
                       }
-                      className="bg-transparent text-xs font-bold text-slate-700 focus:outline-hidden cursor-pointer"
+                      className="bg-transparent text-xs font-bold text-slate-700 dark:text-white focus:outline-hidden cursor-pointer"
                     >
                       <option value="featured">
                         {locale === "en" ? "Featured First" : "المميزة أولاً"}
@@ -393,14 +393,14 @@ export function WorkersCatalogView({
                   </div>
 
                   {/* Grid / List / Official Sheet Mode */}
-                  <div className="flex items-center bg-[#f8fafb] border border-slate-200 rounded-xl p-0.5">
+                  <div className="flex items-center bg-[#f8fafb] dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] rounded-xl p-0.5">
                     <button
                       type="button"
                       onClick={() => handleFilterChange({ viewMode: "grid" })}
                       className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                         filters.viewMode === "grid"
                           ? "bg-[#207281] text-white shadow-2xs"
-                          : "text-slate-400 hover:text-slate-700"
+                          : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                       }`}
                       title={locale === "en" ? "Grid View" : "عرض شبكي"}
                     >
@@ -412,7 +412,7 @@ export function WorkersCatalogView({
                       className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                         filters.viewMode === "list"
                           ? "bg-[#207281] text-white shadow-2xs"
-                          : "text-slate-400 hover:text-slate-700"
+                          : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                       }`}
                       title={locale === "en" ? "List View" : "عرض قائمة"}
                     >
@@ -424,7 +424,7 @@ export function WorkersCatalogView({
                       className={`px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                         filters.viewMode === "sheet"
                           ? "bg-[#094e4a] text-white shadow-2xs"
-                          : "text-slate-500 hover:text-slate-800"
+                          : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                       }`}
                       title={locale === "en" ? "Official CV Sheets" : "نماذج السير المعتمدة (مساند)"}
                     >
@@ -445,8 +445,8 @@ export function WorkersCatalogView({
                 filters.maritalStatus !== "all" ||
                 filters.ageRange !== "all" ||
                 filters.searchQuery.trim() !== "") && (
-                <div className="flex flex-wrap items-center gap-2 mb-5 bg-[#f0f8f9]/70 border border-[#207281]/20 p-3 sm:px-4 rounded-2xl shadow-2xs">
-                  <span className="text-xs font-bold text-[#0a2c3d]">
+                <div className="flex flex-wrap items-center gap-2 mb-5 bg-[#f0f8f9]/70 dark:bg-[#071f2d] border border-[#207281]/20 dark:border-[#144358] p-3 sm:px-4 rounded-2xl shadow-2xs">
+                  <span className="text-xs font-bold text-[#0a2c3d] dark:text-white">
                     {locale === "en" ? "Active filters:" : "الفلاتر النشطة:"}
                   </span>
 

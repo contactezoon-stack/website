@@ -211,7 +211,7 @@ export const WorkerCard = React.memo(function WorkerCard({
       {/* ============================================================ */}
       {/* THE CANDIDATE CARD (Matching Rawafid Najd Layout)            */}
       {/* ============================================================ */}
-      <div className="bg-[#fcfdfd] hover:bg-white border border-slate-200/90 hover:border-[#207281]/40 rounded-3xl p-3 sm:p-4 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative select-none">
+      <div className="bg-[#fcfdfd] dark:bg-[#0b2535] hover:bg-white dark:hover:bg-[#0e2f42] border border-slate-200/90 dark:border-[#144358] hover:border-[#207281]/40 dark:hover:border-teal-500/50 rounded-3xl p-3 sm:p-4 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative select-none">
         {/* ========================================================== */}
         {/* 1. Main Viewport: Holds the CV Sheet / Image Slider        */}
         {/* ========================================================== */}
@@ -689,21 +689,21 @@ export const WorkerCard = React.memo(function WorkerCard({
         {/* ========================================================== */}
         <div className="pt-2.5 flex items-center justify-between gap-2 text-xs">
           {/* Profession Pill */}
-          <div className="flex items-center gap-1.5 text-[#207281] bg-[#f0f8f9] px-2.5 py-1 rounded-xl text-[11px] font-bold border border-[#207281]/25 truncate">
-            <Home className="w-3.5 h-3.5 text-[#207281] shrink-0" />
+          <div className="flex items-center gap-1.5 text-[#207281] dark:text-[#2dd4bf] bg-[#f0f8f9] dark:bg-teal-950/50 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-[#207281]/25 dark:border-teal-700/40 truncate">
+            <Home className="w-3.5 h-3.5 text-[#207281] dark:text-[#2dd4bf] shrink-0" />
             <span className="truncate">{displayProfession}</span>
           </div>
 
           {/* Nationality Pill */}
-          <div className="flex items-center gap-1.5 text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200/80 shrink-0">
+          <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-200/80 dark:border-slate-700 shrink-0">
             {worker.flag ? (
               <img
                 src={worker.flag}
                 alt={displayNationality}
-                className="w-4 h-3 rounded-xs object-cover border border-slate-300 shrink-0"
+                className="w-4 h-3 rounded-xs object-cover border border-slate-300 dark:border-slate-600 shrink-0"
               />
             ) : (
-              <Globe className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+              <Globe className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
             )}
             <span>{displayNationality}</span>
           </div>

@@ -130,7 +130,7 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#f8fafb] text-[#212529]"
+      className="min-h-screen flex flex-col bg-[#f8fafb] dark:bg-[#061822] text-[#212529] dark:text-[#f1fdff]"
       dir={direction}
     >
       <Navbar />
@@ -199,23 +199,23 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
         {/* 3. Comprehensive Packages Comparison Table */}
         <section className="py-16 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold border border-[#207281]/20 shadow-2xs mb-3">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#207281] dark:text-[#2dd4bf] text-xs font-bold border border-[#207281]/20 dark:border-teal-700/40 shadow-2xs mb-3">
               {locale === "en" ? "FULL PRICE & DURATION BREAKDOWN" : "جدول المقارنة الشامل لكافة الباقات"}
             </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] dark:text-white">
               {locale === "en" ? "Compare Recruitment Packages by Country" : "مقارنة تفصيلية بين باقات الدول المعتمدة"}
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-slate-500">
+            <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-300">
               {locale === "en"
                 ? "All recruitment fees include Musaned platform processing and VAT, with zero hidden fees."
                 : "جميع الأسعار شاملة الضريبة ورسوم منصة مساند الرسمية، دون أي مبالغ إضافية أو مخفية."}
             </p>
           </div>
 
-          <div className="bg-white rounded-3xl border border-[#e8edf0] shadow-sm overflow-hidden overflow-x-auto">
+          <div className="bg-white dark:bg-[#0b2535] rounded-3xl border border-[#e8edf0] dark:border-[#144358] shadow-sm overflow-hidden overflow-x-auto">
             <table className="w-full text-xs sm:text-sm text-start" dir={direction}>
               <thead>
-                <tr className="bg-[#f0f8f9] text-[#0a2c3d] font-black border-b border-slate-200">
+                <tr className="bg-[#f0f8f9] dark:bg-[#071f2d] text-[#0a2c3d] dark:text-white font-black border-b border-slate-200 dark:border-[#144358]">
                   <th className="py-4 px-5 text-start">{locale === "en" ? "Country" : "دولة الاستقدام"}</th>
                   <th className="py-4 px-5 text-start">{locale === "en" ? "Recruitment Cost" : "تكلفة الاستقدام"}</th>
                   <th className="py-4 px-5 text-start">{locale === "en" ? "Monthly Salary" : "الراتب الشهري"}</th>
@@ -224,13 +224,13 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
                   <th className="py-4 px-5 text-center">{locale === "en" ? "Available CVs" : "السير الذاتية"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#144358] font-medium text-slate-700 dark:text-slate-200">
                 {tableData.map((pkg, idx) => (
-                  <tr key={pkg.code || idx} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-4 px-5 font-bold text-[#0a2c3d]">
+                  <tr key={pkg.code || idx} className="hover:bg-slate-50 dark:hover:bg-[#0f2f42] transition-colors">
+                    <td className="py-4 px-5 font-bold text-[#0a2c3d] dark:text-white">
                       <div className="flex items-center gap-2">
                         {pkg.code ? (
-                          <div className="w-7 h-5 rounded overflow-hidden border border-slate-200 shrink-0 flex items-center justify-center bg-slate-50">
+                          <div className="w-7 h-5 rounded overflow-hidden border border-slate-200 dark:border-[#144358] shrink-0 flex items-center justify-center bg-slate-50 dark:bg-slate-800">
                             <CountryFlag
                               code={pkg.code}
                               format="svg"
@@ -248,10 +248,10 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
                     <td className="py-4 px-5">
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 font-bold">
-                          <span className="text-[10px] text-teal-800 bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded">
+                          <span className="text-[10px] text-teal-800 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-700/50 px-1.5 py-0.5 rounded">
                             {locale === "en" ? "Muslim" : "مسلمة"}
                           </span>
-                          <span className="font-extrabold text-[#0a2c3d] font-mono text-xs sm:text-sm">
+                          <span className="font-extrabold text-[#0a2c3d] dark:text-white font-mono text-xs sm:text-sm">
                             {pkg.priceMuslim || pkg.formattedPrice || pkg.recruitmentPrice}
                             <span className="text-[10px] text-slate-400 font-sans font-bold mr-1">
                               {locale === "en" ? "SAR" : "ر.س"}
@@ -260,10 +260,10 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
                         </div>
 
                         <div className="flex items-center gap-1.5 font-medium">
-                          <span className="text-[10px] text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
+                          <span className="text-[10px] text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 rounded">
                             {locale === "en" ? "Non-Muslim" : "غير مسلمة"}
                           </span>
-                          <span className="font-bold text-slate-700 font-mono text-xs sm:text-sm">
+                          <span className="font-bold text-slate-700 dark:text-slate-200 font-mono text-xs sm:text-sm">
                             {pkg.priceNonMuslim || pkg.formattedPrice || pkg.recruitmentPrice}
                             <span className="text-[10px] text-slate-400 font-sans font-bold mr-1">
                               {locale === "en" ? "SAR" : "ر.س"}
@@ -272,19 +272,19 @@ export function PackagesView({ initialPackages }: PackagesViewProps = {}) {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-5 font-bold text-slate-800">
+                    <td className="py-4 px-5 font-bold text-slate-800 dark:text-white">
                       {pkg.formattedSalary || pkg.salary}{" "}
                       <span className="text-[10px] text-slate-400">
                         {locale === "en" ? "SAR/mo" : "ر.س"}
                       </span>
                     </td>
                     <td className="py-4 px-5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
-                        <Clock className="w-3 h-3 text-[#207281]" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full border border-transparent dark:border-slate-700">
+                        <Clock className="w-3 h-3 text-[#207281] dark:text-[#2dd4bf]" />
                         <span>{locale === "en" ? (pkg.durationEn || pkg.duration) : pkg.duration}</span>
                       </span>
                     </td>
-                    <td className="py-4 px-5 text-slate-600 text-xs">
+                    <td className="py-4 px-5 text-slate-600 dark:text-slate-300 text-xs">
                       {locale === "en" ? (pkg.popularSkillEn || pkg.popularSkill) : pkg.popularSkill}
                     </td>
                     <td className="py-4 px-5 text-center">

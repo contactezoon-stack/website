@@ -250,17 +250,17 @@ export function HomeReviews() {
   };
 
   return (
-    <section className="py-12 sm:py-16 bg-white border-b border-[#e8edf0] overflow-hidden" id="about" dir={direction}>
+    <section className="py-12 sm:py-16 bg-white dark:bg-[#061822] border-b border-[#e8edf0] dark:border-[#144358] overflow-hidden" id="about" dir={direction}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 pb-4 border-b border-[#edf2f4]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 pb-4 border-b border-[#edf2f4] dark:border-[#144358]">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#288596] text-xs font-mono font-bold mb-2 border border-[#288596]/20">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-teal-950/40 text-[#288596] dark:text-teal-300 text-xs font-mono font-bold mb-2 border border-[#288596]/20 dark:border-teal-700/40">
               <GoogleIcon className="w-4 h-4 shrink-0" />
               <span>{t.home.reviews.badge}</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a2c3d] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a2c3d] dark:text-white tracking-tight">
               {t.home.reviews.title}
             </h2>
           </div>
@@ -270,7 +270,7 @@ export function HomeReviews() {
               href={data.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-2.5 bg-[#fbfcfc] hover:bg-[#f0f8f9] px-4 py-2 rounded-xl border border-[#e8edf0] hover:border-[#288596]/30 shadow-2xs shrink-0 transition-all"
+              className="group flex items-center gap-2.5 bg-[#fbfcfc] dark:bg-[#071f2d] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535] px-4 py-2 rounded-xl border border-[#e8edf0] dark:border-[#144358] hover:border-[#288596]/30 dark:hover:border-teal-500/50 shadow-2xs shrink-0 transition-all text-[#0a2c3d] dark:text-white"
               title={locale === "en" ? "Open reviews on Google Maps" : "فتح صفحة التقييمات في خرائط جوجل"}
             >
               <GoogleIcon className="w-4 h-4 shrink-0" />
@@ -280,21 +280,21 @@ export function HomeReviews() {
                 ))}
               </div>
               <div className="flex items-center gap-1.5 font-mono text-xs">
-                <span className="font-extrabold text-[#0a2c3d]">
+                <span className="font-extrabold text-[#0a2c3d] dark:text-white">
                   {data.rating} / 5
                 </span>
-                <span className="text-[#5c727d] font-medium hidden sm:inline">
+                <span className="text-[#5c727d] dark:text-slate-300 font-medium hidden sm:inline">
                   (+{data.totalReviews} {locale === "en" ? "verified reviews" : "تقييم موثق"})
                 </span>
               </div>
-              <ExternalLink className="w-3.5 h-3.5 text-[#5c727d] group-hover:text-[#288596] transition-colors" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#5c727d] dark:text-slate-300 group-hover:text-[#288596] transition-colors" />
             </a>
 
             {/* Slider Navigation Arrows */}
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => scroll("prev")}
-                className="w-10 h-10 rounded-xl bg-white hover:bg-[#f0f8f9] border border-[#e8edf0] hover:border-[#288596]/30 text-[#0a2c3d] hover:text-[#288596] flex items-center justify-center transition-all shadow-2xs active:scale-95 cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white dark:bg-[#071f2d] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535] border border-[#e8edf0] dark:border-[#144358] hover:border-[#288596]/30 text-[#0a2c3d] dark:text-white hover:text-[#288596] flex items-center justify-center transition-all shadow-2xs active:scale-95 cursor-pointer"
                 title={locale === "en" ? "Previous reviews" : "التقييمات السابقة"}
                 aria-label={locale === "en" ? "Previous reviews" : "التقييمات السابقة"}
               >
@@ -344,8 +344,8 @@ export function HomeReviews() {
                 className={`snap-center shrink-0 transition-all duration-300 rounded-2xl flex flex-col justify-between select-none relative cursor-pointer
                   ${
                     isCenter
-                      ? "w-[85vw] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] bg-gradient-to-b from-[#f2f9fa] via-white to-white border-2 border-[#288596] shadow-[0_16px_36px_rgba(40,133,150,0.16)] ring-4 ring-[#288596]/10 lg:scale-[1.04] -translate-y-1.5 z-10"
-                      : "w-[85vw] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] bg-white border border-[#e8edf0] hover:border-[#288596]/40 shadow-xs lg:scale-95 opacity-70 hover:opacity-100 hover:scale-[0.98]"
+                      ? "w-[85vw] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] bg-gradient-to-b from-[#f2f9fa] via-white to-white dark:from-[#0d2a3a] dark:via-[#0b2535] dark:to-[#0b2535] border-2 border-[#288596] dark:border-[#2ba0b5] shadow-[0_16px_36px_rgba(40,133,150,0.16)] ring-4 ring-[#288596]/10 dark:ring-[#2ba0b5]/20 lg:scale-[1.04] -translate-y-1.5 z-10"
+                      : "w-[85vw] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] bg-white dark:bg-[#0b2535] border border-[#e8edf0] dark:border-[#144358] hover:border-[#288596]/40 dark:hover:border-teal-500/40 shadow-xs lg:scale-95 opacity-70 hover:opacity-100 hover:scale-[0.98]"
                   }
                   p-5 sm:p-5.5 space-y-3
                 `}
@@ -365,40 +365,40 @@ export function HomeReviews() {
                         <Star key={i} className="w-3.5 h-3.5 fill-[#288596]" />
                       ))}
                     </div>
-                    <span className="text-[11px] text-[#868e96] font-mono">
+                    <span className="text-[11px] text-[#868e96] dark:text-slate-400 font-mono">
                       {r.relativeTimeDescription}
                     </span>
                   </div>
 
-                  <p className="text-xs sm:text-[13px] text-[#212529] leading-relaxed font-medium min-h-[58px]">
+                  <p className="text-xs sm:text-[13px] text-[#212529] dark:text-slate-100 leading-relaxed font-medium min-h-[58px]">
                     "{r.text}"
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-[#f0f4f5] flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[#f0f4f5] dark:border-[#144358] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {r.authorPhotoUrl ? (
                       <img
                         src={r.authorPhotoUrl}
                         alt={r.authorName}
-                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#e8edf0]"
+                        className="w-8 h-8 rounded-full object-cover shrink-0 border border-[#e8edf0] dark:border-[#144358]"
                       />
                     ) : (
                       <div
                         className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 border transition-colors ${
                           isCenter
                             ? "bg-[#288596] text-white border-[#288596]"
-                            : "bg-[#f0f8f9] text-[#288596] border-[#288596]/15"
+                            : "bg-[#f0f8f9] dark:bg-[#071f2d] text-[#288596] dark:text-teal-300 border-[#288596]/15 dark:border-[#144358]"
                         }`}
                       >
                         {r.authorName.charAt(0)}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#0a2c3d] truncate">
+                      <div className="text-xs font-bold text-[#0a2c3d] dark:text-white truncate">
                         {r.authorName}
                       </div>
-                      <div className="flex items-center gap-1 text-[10px] text-[#868e96]">
+                      <div className="flex items-center gap-1 text-[10px] text-[#868e96] dark:text-slate-400">
                         <GoogleIcon className="w-2.5 h-2.5 shrink-0" />
                         <span>{locale === "en" ? "Verified Google Client" : "عميل معتمد على Google"}</span>
                       </div>
@@ -409,8 +409,8 @@ export function HomeReviews() {
                     <span
                       className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0 transition-colors ${
                         isCenter
-                          ? "bg-[#e8f6f8] text-[#1e6b7a] border-[#288596]/30 font-semibold"
-                          : "bg-[#f8fafb] text-[#5c727d] border-[#e8edf0]"
+                          ? "bg-[#e8f6f8] dark:bg-teal-950/60 text-[#1e6b7a] dark:text-teal-300 border-[#288596]/30 dark:border-teal-700/50 font-semibold"
+                          : "bg-[#f8fafb] dark:bg-[#071f2d] text-[#5c727d] dark:text-slate-300 border-[#e8edf0] dark:border-[#144358]"
                       }`}
                     >
                       {r.badge}
@@ -423,17 +423,17 @@ export function HomeReviews() {
         </div>
 
         {/* Slider Bottom Controls: Compact & Proportionate */}
-        <div className="mt-6 pt-5 border-t border-[#edf2f4] flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-6 pt-5 border-t border-[#edf2f4] dark:border-[#144358] flex flex-col sm:flex-row items-center justify-between gap-4">
           
           {/* Compact & Elegant Pagination Pill */}
-          <div className="flex items-center gap-3 order-2 sm:order-1 bg-[#f8fafb] px-3.5 py-1.5 rounded-full border border-[#e8edf0] shadow-2xs">
-            <div className="flex items-center gap-1 text-xs font-mono font-bold text-[#0a2c3d]">
-              <span className="text-[#288596]">{activeIndex + 1}</span>
-              <span className="text-[#868e96] font-normal">/</span>
-              <span className="text-[#868e96] font-normal">{data.reviews.length}</span>
+          <div className="flex items-center gap-3 order-2 sm:order-1 bg-[#f8fafb] dark:bg-[#071f2d] px-3.5 py-1.5 rounded-full border border-[#e8edf0] dark:border-[#144358] shadow-2xs">
+            <div className="flex items-center gap-1 text-xs font-mono font-bold text-[#0a2c3d] dark:text-white">
+              <span className="text-[#288596] dark:text-teal-300">{activeIndex + 1}</span>
+              <span className="text-[#868e96] dark:text-slate-400 font-normal">/</span>
+              <span className="text-[#868e96] dark:text-slate-400 font-normal">{data.reviews.length}</span>
             </div>
 
-            <div className="h-3 w-px bg-[#e8edf0]" />
+            <div className="h-3 w-px bg-[#e8edf0] dark:bg-[#144358]" />
 
             {/* Compact Mini Dots */}
             <div className="flex items-center gap-1">

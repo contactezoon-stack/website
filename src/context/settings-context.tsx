@@ -183,21 +183,33 @@ export function SettingsProvider({
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
+    const isDark = root.classList.contains("dark");
+
     if (value.brandPrimaryColor) {
       root.style.setProperty("--primary", value.brandPrimaryColor);
       root.style.setProperty("--color-primary", value.brandPrimaryColor);
     }
-    if (value.brandHeadingColor) {
-      root.style.setProperty("--navy", value.brandHeadingColor);
-      root.style.setProperty("--color-navy", value.brandHeadingColor);
-    }
-    if (value.brandBackgroundColor) {
-      root.style.setProperty("--background", value.brandBackgroundColor);
-      root.style.setProperty("--color-background", value.brandBackgroundColor);
-    }
-    if (value.brandTextColor) {
-      root.style.setProperty("--foreground", value.brandTextColor);
-      root.style.setProperty("--color-foreground", value.brandTextColor);
+
+    if (!isDark) {
+      if (value.brandHeadingColor) {
+        root.style.setProperty("--navy", value.brandHeadingColor);
+        root.style.setProperty("--color-navy", value.brandHeadingColor);
+      }
+      if (value.brandBackgroundColor) {
+        root.style.setProperty("--background", value.brandBackgroundColor);
+        root.style.setProperty("--color-background", value.brandBackgroundColor);
+      }
+      if (value.brandTextColor) {
+        root.style.setProperty("--foreground", value.brandTextColor);
+        root.style.setProperty("--color-foreground", value.brandTextColor);
+      }
+    } else {
+      root.style.removeProperty("--navy");
+      root.style.removeProperty("--color-navy");
+      root.style.removeProperty("--background");
+      root.style.removeProperty("--color-background");
+      root.style.removeProperty("--foreground");
+      root.style.removeProperty("--color-foreground");
     }
 
     // Apply Dynamic Brand Font live

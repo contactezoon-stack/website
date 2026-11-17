@@ -129,8 +129,31 @@ export function ThemeProvider({
     // 1. Dark/Light class
     if (effectiveMode === "dark") {
       root.classList.add("dark");
+      root.style.removeProperty("--navy");
+      root.style.removeProperty("--color-navy");
+      root.style.removeProperty("--background");
+      root.style.removeProperty("--color-background");
+      root.style.removeProperty("--foreground");
+      root.style.removeProperty("--color-foreground");
     } else {
       root.classList.remove("dark");
+      try {
+        const h = localStorage.getItem('kafaa-brand-heading');
+        const b = localStorage.getItem('kafaa-brand-bg');
+        const t = localStorage.getItem('kafaa-brand-text');
+        if (h) {
+          root.style.setProperty("--navy", h);
+          root.style.setProperty("--color-navy", h);
+        }
+        if (b) {
+          root.style.setProperty("--background", b);
+          root.style.setProperty("--color-background", b);
+        }
+        if (t) {
+          root.style.setProperty("--foreground", t);
+          root.style.setProperty("--color-foreground", t);
+        }
+      } catch {}
     }
 
     // 2. Brand Theme Data Attribute

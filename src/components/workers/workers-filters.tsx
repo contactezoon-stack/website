@@ -78,10 +78,10 @@ export function WorkersFilters({
         <button
           type="button"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="w-full py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-[#0a2c3d] font-bold text-xs shadow-xs flex items-center justify-between transition-all"
+          className="w-full py-3.5 px-4 rounded-2xl bg-white dark:bg-[#0b2535] border border-slate-200 dark:border-[#144358] text-[#0a2c3d] dark:text-white font-bold text-xs shadow-xs flex items-center justify-between transition-all"
         >
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-[#207281]" />
+            <Filter className="w-4 h-4 text-[#207281] dark:text-[#2dd4bf]" />
             <span>{locale === "en" ? "Filter Workers" : "تصفية وفلاتر السير الذاتية"}</span>
             {activeFiltersCount > 0 && (
               <span className="w-5 h-5 rounded-full bg-[#207281] text-white text-[10px] font-black flex items-center justify-center">
@@ -101,16 +101,16 @@ export function WorkersFilters({
       <div
         className={`${
           mobileOpen ? "block" : "hidden"
-        } lg:block bg-white rounded-3xl border border-[#e8edf0] shadow-sm p-5 sm:p-6 sticky top-24 space-y-6`}
+        } lg:block bg-white dark:bg-[#0b2535] rounded-3xl border border-[#e8edf0] dark:border-[#144358] shadow-sm p-5 sm:p-6 sticky top-24 space-y-6`}
       >
         {/* Sidebar Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#144358]">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-[#2dd4bf] flex items-center justify-center font-bold">
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-[#0a2c3d]">
+              <h3 className="font-extrabold text-sm text-[#0a2c3d] dark:text-white">
                 {locale === "en" ? "Filter Results" : "تصفية السير الذاتية"}
               </h3>
               <span className="text-[10px] text-slate-400 font-bold block">
@@ -125,7 +125,7 @@ export function WorkersFilters({
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/40 px-2.5 py-1 rounded-xl transition-colors cursor-pointer"
               title={locale === "en" ? "Reset All" : "إعادة ضبط"}
             >
               <RotateCcw className="w-3 h-3" />
@@ -136,7 +136,7 @@ export function WorkersFilters({
 
         {/* 1. Search Query Input */}
         <div>
-          <label className="text-[11px] font-bold text-slate-500 block mb-1.5">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 block mb-1.5">
             {locale === "en" ? "Search" : "البحث السريع"}
           </label>
           <div className="relative">
@@ -150,7 +150,7 @@ export function WorkersFilters({
                   ? "Code, name, skill..."
                   : "كود السيرة، الاسم، المهارة..."
               }
-              className="w-full rtl:pr-9 rtl:pl-8 ltr:pl-9 ltr:pr-8 py-2.5 bg-[#f8fafb] border border-slate-200/90 rounded-xl text-xs font-medium text-slate-800 focus:outline-hidden focus:border-[#207281] focus:bg-white transition-all"
+              className="w-full rtl:pr-9 rtl:pl-8 ltr:pl-9 ltr:pr-8 py-2.5 bg-[#f8fafb] dark:bg-[#071f2d] border border-slate-200/90 dark:border-[#144358] rounded-xl text-xs font-medium text-slate-800 dark:text-white focus:outline-hidden focus:border-[#207281] focus:bg-white dark:focus:bg-[#071f2d] transition-all"
             />
             {filters.searchQuery && (
               <button
@@ -165,8 +165,8 @@ export function WorkersFilters({
         </div>
 
         {/* 2. Nationality (Country) Filter */}
-        <div className="pt-4 border-t border-slate-100">
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider block mb-2.5">
             {locale === "en" ? "Country / Nationality" : "دولة الاستقدام (الجنسية)"}
           </label>
           <div className="space-y-1">
@@ -181,7 +181,7 @@ export function WorkersFilters({
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isSelected
                       ? "bg-[#207281] text-white shadow-2xs font-extrabold"
-                      : "text-slate-700 hover:bg-[#f8fafb]"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-[#f8fafb] dark:hover:bg-[#0f2f42]"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -189,7 +189,7 @@ export function WorkersFilters({
                       <img
                         src={nat.flagUrl}
                         alt={nat.nameAr}
-                        className="w-4 h-3 rounded-xs object-cover border border-slate-200 shadow-2xs shrink-0"
+                        className="w-4 h-3 rounded-xs object-cover border border-slate-200 dark:border-[#144358] shadow-2xs shrink-0"
                       />
                     ) : (
                       <span className="text-sm">{nat.flag}</span>
@@ -200,7 +200,7 @@ export function WorkersFilters({
                     className={`text-[10px] px-2 py-0.5 rounded-full ${
                       isSelected
                         ? "bg-white/20 text-white"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300"
                     }`}
                   >
                     {count}
@@ -212,8 +212,8 @@ export function WorkersFilters({
         </div>
 
         {/* 3. Profession Filter */}
-        <div className="pt-4 border-t border-slate-100">
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2.5">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider block mb-2.5">
             {locale === "en" ? "Profession" : "المهنة المطلوبة"}
           </label>
           <div className="space-y-1">
@@ -228,7 +228,7 @@ export function WorkersFilters({
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isSelected
                       ? "bg-[#207281] text-white shadow-2xs font-extrabold"
-                      : "text-slate-700 hover:bg-[#f8fafb]"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-[#f8fafb] dark:hover:bg-[#0f2f42]"
                   }`}
                 >
                   <span>{locale === "en" ? prof.nameEn : prof.nameAr}</span>
@@ -236,7 +236,7 @@ export function WorkersFilters({
                     className={`text-[10px] px-2 py-0.5 rounded-full ${
                       isSelected
                         ? "bg-white/20 text-white"
-                        : "bg-slate-100 text-slate-500"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300"
                     }`}
                   >
                     {count}
@@ -248,18 +248,18 @@ export function WorkersFilters({
         </div>
 
         {/* 4. Religion Filter */}
-        <div className="pt-4 border-t border-slate-100">
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider block mb-2">
             {locale === "en" ? "Religion" : "الديانة"}
           </label>
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] rounded-2xl border border-slate-200/80 text-xs">
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] dark:bg-[#071f2d] rounded-2xl border border-slate-200/80 dark:border-[#144358] text-xs">
             <button
               type="button"
               onClick={() => onFilterChange({ religion: "all" })}
               className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
                 filters.religion === "all"
-                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {locale === "en" ? "All" : "الكل"}
@@ -269,8 +269,8 @@ export function WorkersFilters({
               onClick={() => onFilterChange({ religion: "muslim" })}
               className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
                 filters.religion === "muslim"
-                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {locale === "en" ? "Muslim" : "مسلمة"}
@@ -280,8 +280,8 @@ export function WorkersFilters({
               onClick={() => onFilterChange({ religion: "non_muslim" })}
               className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
                 filters.religion === "non_muslim"
-                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {locale === "en" ? "Non-Muslim" : "غير مسلمة"}
@@ -290,18 +290,18 @@ export function WorkersFilters({
         </div>
 
         {/* 5. Previous Experience Filter */}
-        <div className="pt-4 border-t border-slate-100">
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider block mb-2">
             {locale === "en" ? "Previous Experience" : "الخبرة السابقة"}
           </label>
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] rounded-2xl border border-slate-200/80 text-xs">
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] dark:bg-[#071f2d] rounded-2xl border border-slate-200/80 dark:border-[#144358] text-xs">
             <button
               type="button"
               onClick={() => onFilterChange({ experience: "all" })}
               className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
                 filters.experience === "all"
-                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {locale === "en" ? "All" : "الكل"}
@@ -311,8 +311,8 @@ export function WorkersFilters({
               onClick={() => onFilterChange({ experience: "has_gcc_exp" })}
               className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
                 filters.experience === "has_gcc_exp"
-                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {locale === "en" ? "Experienced" : "ذات خبرة"}
@@ -322,8 +322,8 @@ export function WorkersFilters({
               onClick={() => onFilterChange({ experience: "first_timer" })}
               className={`py-1.5 rounded-xl font-bold transition-all cursor-pointer text-center text-[11px] ${
                 filters.experience === "first_timer"
-                  ? "bg-white text-[#207281] shadow-2xs font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {locale === "en" ? "New" : "جديدة"}
@@ -332,8 +332,8 @@ export function WorkersFilters({
         </div>
 
         {/* 6. Age Range Filter */}
-        <div className="pt-4 border-t border-slate-100">
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider block mb-2">
             {locale === "en" ? "Age Group" : "الفئة العمرية"}
           </label>
           <div className="grid grid-cols-2 gap-1.5">
@@ -352,7 +352,7 @@ export function WorkersFilters({
                   className={`py-2 px-2.5 rounded-xl text-center text-[11px] font-bold transition-all cursor-pointer ${
                     isSelected
                       ? "bg-[#207281] text-white shadow-2xs font-extrabold"
-                      : "bg-[#f8fafb] text-slate-700 hover:bg-[#eef5f6] border border-slate-200/80"
+                      : "bg-[#f8fafb] dark:bg-[#071f2d] text-slate-700 dark:text-slate-200 hover:bg-[#eef5f6] dark:hover:bg-[#0f2f42] border border-slate-200/80 dark:border-[#144358]"
                   }`}
                 >
                   {locale === "en" ? age.labelEn : age.labelAr}
@@ -363,14 +363,14 @@ export function WorkersFilters({
         </div>
 
         {/* 7. Marital Status Filter */}
-        <div className="pt-4 border-t border-slate-100">
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-wider block mb-1.5">
             {locale === "en" ? "Marital Status" : "الحالة الاجتماعية"}
           </label>
           <select
             value={filters.maritalStatus}
             onChange={(e) => onFilterChange({ maritalStatus: e.target.value })}
-            className="w-full bg-[#f8fafb] border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-hidden focus:border-[#207281] cursor-pointer"
+            className="w-full bg-[#f8fafb] dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] rounded-xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-white focus:outline-hidden focus:border-[#207281] cursor-pointer"
           >
             <option value="all">
               {locale === "en" ? "All Marital Statuses" : "الكل (عزباء، متزوجة، مطلقة)"}
@@ -382,15 +382,15 @@ export function WorkersFilters({
         </div>
 
         {/* Help / Advisor Box at Bottom of Sidebar */}
-        <div className="pt-4 border-t border-slate-100">
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] border border-[#207281]/20 text-center">
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-[#f0f8f9] to-[#e4f3f5] dark:from-[#071f2d] dark:to-[#0b2535] border border-[#207281]/20 dark:border-[#144358] text-center">
             <div className="w-9 h-9 rounded-xl bg-[#207281] text-white flex items-center justify-center mx-auto mb-2 shadow-2xs">
               <Sparkles className="w-4 h-4 text-teal-300" />
             </div>
-            <h4 className="font-extrabold text-xs text-[#0a2c3d]">
+            <h4 className="font-extrabold text-xs text-[#0a2c3d] dark:text-white">
               {locale === "en" ? "Need Help Selecting?" : "تحتاج مساعدة في الاختيار؟"}
             </h4>
-            <p className="text-[11px] text-slate-600 mt-1 mb-3 leading-relaxed">
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 mb-3 leading-relaxed">
               {locale === "en"
                 ? "Our advisors can help match the best CV for your family needs."
                 : "مستشارنا يساعدك باقتراح أفضل سيرة ذاتية مناسبة لاحتياج أسرتك."}

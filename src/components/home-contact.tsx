@@ -370,38 +370,38 @@ export function HomeContact() {
                   allowFullScreen={false}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  className="w-full h-full"
+                  className="w-full h-full dark:contrast-[0.9] dark:brightness-[0.85] dark:invert-[0.9] dark:hue-rotate-[180deg] transition-all"
                 />
               </div>
 
               {/* Working Hours Box */}
-              <div className="mt-5 p-4 rounded-2xl bg-[#f8fafb] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2 text-xs">
+              <div className="mt-5 p-4 rounded-2xl bg-[#f8fafb] dark:bg-[#071f2d] border border-slate-200/80 dark:border-[#144358] space-y-2 text-xs">
                 {/* Morning Shift */}
-                <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-slate-200">
+                <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-white">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#207281]" />
+                    <Clock className="w-4 h-4 text-[#207281] dark:text-[#2dd4bf]" />
                     <span>
                       {locale === "en"
                         ? "Morning Shift (Sat - Thu)"
                         : "الفترة الصباحية (السبت - الخميس)"}
                     </span>
                   </span>
-                  <span className="font-mono text-slate-600 dark:text-slate-400" dir="ltr">
+                  <span className="font-mono text-slate-600 dark:text-slate-200" dir="ltr">
                     9:00 AM - 1:00 PM
                   </span>
                 </div>
 
                 {/* Evening Shift */}
-                <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-slate-200 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                <div className="flex items-center justify-between font-bold text-[#0a2c3d] dark:text-white pt-2 border-t border-slate-200/60 dark:border-[#144358]">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-[#207281]" />
+                    <Clock className="w-4 h-4 text-[#207281] dark:text-[#2dd4bf]" />
                     <span>
                       {locale === "en"
                         ? "Evening Shift (Sat - Thu)"
                         : "الفترة المسائية (السبت - الخميس)"}
                     </span>
                   </span>
-                  <span className="font-mono text-slate-600 dark:text-slate-400" dir="ltr">
+                  <span className="font-mono text-slate-600 dark:text-slate-200" dir="ltr">
                     4:00 PM - 9:00 PM
                   </span>
                 </div>

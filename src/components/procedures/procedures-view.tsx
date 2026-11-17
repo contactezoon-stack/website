@@ -252,7 +252,7 @@ export function ProceduresView({
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#f8fafb] text-[#212529]"
+      className="min-h-screen flex flex-col bg-[#f8fafb] dark:bg-[#061822] text-[#212529] dark:text-[#f1fdff]"
       dir={direction}
     >
       <Navbar />
@@ -357,7 +357,7 @@ export function ProceduresView({
         {/* ==========================================
             2. INTERACTIVE TAB NAVIGATION STRIP
         =========================================== */}
-        <section className="sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-[#e8edf0] shadow-xs">
+        <section className="sticky top-16 z-30 bg-white/95 dark:bg-[#071f2d]/95 backdrop-blur-md border-b border-[#e8edf0] dark:border-[#144358] shadow-xs">
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto py-3 no-scrollbar">
               <button
@@ -366,7 +366,7 @@ export function ProceduresView({
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "steps"
                     ? "bg-[#207281] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#207281] hover:bg-[#f0f8f9]"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#207281] dark:hover:text-[#2dd4bf] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535]"
                 }`}
               >
                 <Clock className="w-4 h-4 shrink-0" />
@@ -383,7 +383,7 @@ export function ProceduresView({
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "requirements"
                     ? "bg-[#207281] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#207281] hover:bg-[#f0f8f9]"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#207281] dark:hover:text-[#2dd4bf] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535]"
                 }`}
               >
                 <FileText className="w-4 h-4 shrink-0" />
@@ -400,7 +400,7 @@ export function ProceduresView({
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "financial"
                     ? "bg-[#207281] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#207281] hover:bg-[#f0f8f9]"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#207281] dark:hover:text-[#2dd4bf] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535]"
                 }`}
               >
                 <Calculator className="w-4 h-4 shrink-0" />
@@ -417,7 +417,7 @@ export function ProceduresView({
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "musaned"
                     ? "bg-[#207281] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#207281] hover:bg-[#f0f8f9]"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#207281] dark:hover:text-[#2dd4bf] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535]"
                 }`}
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -434,7 +434,7 @@ export function ProceduresView({
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "faq"
                     ? "bg-[#207281] text-white shadow-sm"
-                    : "text-slate-600 hover:text-[#207281] hover:bg-[#f0f8f9]"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#207281] dark:hover:text-[#2dd4bf] hover:bg-[#f0f8f9] dark:hover:bg-[#0b2535]"
                 }`}
               >
                 <HelpCircle className="w-4 h-4 shrink-0" />
@@ -458,20 +458,20 @@ export function ProceduresView({
           {activeTab === "steps" && (
             <div className="space-y-12">
               <div className="text-center max-w-3xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
-                  <Clock className="w-3.5 h-3.5 text-[#207281]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 text-xs font-bold mb-3 border border-[#207281]/20 dark:border-teal-700/40">
+                  <Clock className="w-3.5 h-3.5 text-[#207281] dark:text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "From Decision to Handover"
                       : "خريطة طريق واضحة وموثقة 100%"}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] dark:text-white">
                   {locale === "en"
                     ? "Step-by-Step Domestic Worker Recruitment Journey"
                     : "مراحل وخطوات الاستقدام الرسمية بالتفصيل"}
                 </h2>
-                <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                   {locale === "en"
                     ? "Follow these 5 streamlined stages to complete your domestic worker recruitment safely through the official Musaned platform and Kafaa recruitment office."
                     : "تعرف على المراحل الخمس المعتمدة رسمياً لاستقدام عاملتك المنزلية، من لحظة دفع رسوم التأشيرة وحتى وصولها إلى باب منزلك."}
@@ -481,28 +481,28 @@ export function ProceduresView({
               {/* 5 Stages Grid / Timeline Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Step 1 */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
                   <div className="absolute top-0 inset-x-0 h-1.5 bg-[#207281]" />
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] text-[#207281] font-black text-lg flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 font-black text-lg flex items-center justify-center">
                       01
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#071f2d] dark:border dark:border-[#144358] px-2.5 py-0.5 rounded-full">
                       {locale === "en" ? "1-2 Days" : "1 - 2 يوم عمل"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white group-hover:text-[#207281] dark:group-hover:text-teal-300 transition-colors mb-2">
                     {locale === "en"
                       ? "Issuing the Electronic Visa"
                       : "إصدار التأشيرة الإلكترونية عبر مساند"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "Login to Musaned using Absher credentials, pay SAR 2,000 visa fee via SADAD, and specify the domestic worker profession and nationality."
                       : "تسجيل الدخول إلى منصة «مساند» بحساب النفاذ الوطني (أبشر)، وسداد رسوم التأشيرة (2,000 ريال) عبر سداد، ثم تحديد مهنة العاملة ودولة الاستقدام."}
                   </p>
-                  <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
-                    <div className="flex items-center gap-1.5 font-bold text-[#207281]">
+                  <div className="bg-[#f8fafb] dark:bg-[#071f2d] rounded-xl p-3 border border-slate-100 dark:border-[#144358] text-xs space-y-1.5 text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5 font-bold text-[#207281] dark:text-teal-300">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en"
@@ -532,28 +532,28 @@ export function ProceduresView({
                 </div>
 
                 {/* Step 2 */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
                   <div className="absolute top-0 inset-x-0 h-1.5 bg-[#207281]" />
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] text-[#207281] font-black text-lg flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 font-black text-lg flex items-center justify-center">
                       02
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#071f2d] dark:border dark:border-[#144358] px-2.5 py-0.5 rounded-full">
                       {locale === "en" ? "Immediate" : "فوري"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white group-hover:text-[#207281] dark:group-hover:text-teal-300 transition-colors mb-2">
                     {locale === "en"
                       ? "CV Selection & Video Interview"
                       : "اختيار السيرة الذاتية ومعاينة المقابلة"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "Explore verified CVs on Kafaa catalog, watch video interviews demonstrating speaking and housework skills, and book the most suitable worker."
                       : "استعراض السير الذاتية المتاحة عبر كتالوج كفاءة، ومشاهدة الفيديو العملي للعاملة للتأكد من مهاراتها ومستوى اللغة، وحجز السيرة المناسبة فورياً."}
                   </p>
-                  <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
-                    <div className="flex items-center gap-1.5 font-bold text-[#207281]">
+                  <div className="bg-[#f8fafb] dark:bg-[#071f2d] rounded-xl p-3 border border-slate-100 dark:border-[#144358] text-xs space-y-1.5 text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5 font-bold text-[#207281] dark:text-teal-300">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en" ? "Features:" : "مزايا كفاءة:"}
@@ -581,28 +581,28 @@ export function ProceduresView({
                 </div>
 
                 {/* Step 3 */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
                   <div className="absolute top-0 inset-x-0 h-1.5 bg-[#207281]" />
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-2xl bg-[#207281]/10 text-[#207281] font-black text-lg flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-2xl bg-[#207281]/10 dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 font-black text-lg flex items-center justify-center">
                       03
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#071f2d] dark:border dark:border-[#144358] px-2.5 py-0.5 rounded-full">
                       {locale === "en" ? "24 Hours" : "خلال 24 ساعة"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white group-hover:text-[#207281] dark:group-hover:text-teal-300 transition-colors mb-2">
                     {locale === "en"
                       ? "Musaned Electronic Contract & Payment"
                       : "توثيق العقد الإلكتروني عبر منصة مساند"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "Issue the unified electronic contract with Kafaa Office (License 4027836). Recruitment fee is held in Musaned escrow account until safe arrival."
                       : "ربط التأشيرة مع مكتب كفاءة (ترخيص 4027836) وتوقيع العقد الموحد إلكترونياً. تُحفظ قيمة الاستقدام في حساب مساند الضامن لحماية حقوقك 100%."}
                   </p>
-                  <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
-                    <div className="flex items-center gap-1.5 font-bold text-[#207281]">
+                  <div className="bg-[#f8fafb] dark:bg-[#071f2d] rounded-xl p-3 border border-slate-100 dark:border-[#144358] text-xs space-y-1.5 text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5 font-bold text-[#207281] dark:text-teal-300">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en"
@@ -632,28 +632,28 @@ export function ProceduresView({
                 </div>
 
                 {/* Step 4 */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
                   <div className="absolute top-0 inset-x-0 h-1.5 bg-[#207281]" />
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] text-[#207281] font-black text-lg flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 font-black text-lg flex items-center justify-center">
                       04
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#071f2d] dark:border dark:border-[#144358] px-2.5 py-0.5 rounded-full">
                       {locale === "en" ? "20-40 Days" : "20 - 40 يوم"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white group-hover:text-[#207281] dark:group-hover:text-teal-300 transition-colors mb-2">
                     {locale === "en"
                       ? "Wafid Medical & Embassy Visa Stamping"
                       : "الفحص الطبي وإنهاء إجراءات السفارة بالخارج"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "The worker undergoes comprehensive Wafid medical examination, vocational training, and work visa endorsement at the Saudi Embassy abroad."
                       : "خضوع العاملة للفحص الطبي الشامل في مراكز Wafid المعتمدة بدولتها، واستخراج شهادة خلو السوابق، وختم التأشيرة رسمياً من السفارة السعودية."}
                   </p>
-                  <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
-                    <div className="flex items-center gap-1.5 font-bold text-[#207281]">
+                  <div className="bg-[#f8fafb] dark:bg-[#071f2d] rounded-xl p-3 border border-slate-100 dark:border-[#144358] text-xs space-y-1.5 text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5 font-bold text-[#207281] dark:text-teal-300">
                       <Stethoscope className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en" ? "Screening:" : "الفحوصات المعتمدة:"}
@@ -681,28 +681,28 @@ export function ProceduresView({
                 </div>
 
                 {/* Step 5 */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs hover:shadow-lg transition-all relative overflow-hidden group">
                   <div className="absolute top-0 inset-x-0 h-1.5 bg-[#207281]" />
                   <div className="flex items-center justify-between mb-4">
-                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] text-[#207281] font-black text-lg flex items-center justify-center">
+                    <span className="w-10 h-10 rounded-2xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 font-black text-lg flex items-center justify-center">
                       05
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-[#071f2d] dark:border dark:border-[#144358] px-2.5 py-0.5 rounded-full">
                       {locale === "en" ? "Arrival Day" : "يوم الوصول"}
                     </span>
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] group-hover:text-[#207281] transition-colors mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white group-hover:text-[#207281] dark:group-hover:text-teal-300 transition-colors mb-2">
                     {locale === "en"
                       ? "Flight Booking & Airport Handover"
                       : "حجز الطيران والاستقبال وبدء الضمان"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "Issue flight ticket, notify employer with flight schedule and arrival airport, and complete the official handover with active 90-day warranty."
                       : "حجز تذكرة الطيران وإشعار العميل بتفاصيل الرحلة وموعد الوصول بالمطار، واستقبال العاملة وتسليمها رسمياً مع بدء سريان ضمان الـ 90 يوماً المعتمد."}
                   </p>
-                  <div className="bg-[#f8fafb] rounded-xl p-3 border border-slate-100 text-xs space-y-1.5 text-slate-700">
-                    <div className="flex items-center gap-1.5 font-bold text-[#207281]">
+                  <div className="bg-[#f8fafb] dark:bg-[#071f2d] rounded-xl p-3 border border-slate-100 dark:border-[#144358] text-xs space-y-1.5 text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-1.5 font-bold text-[#207281] dark:text-teal-300">
                       <PlaneTakeoff className="w-3.5 h-3.5" />
                       <span>
                         {locale === "en"
@@ -787,20 +787,20 @@ export function ProceduresView({
           {activeTab === "requirements" && (
             <div className="space-y-12">
               <div className="text-center max-w-3xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
-                  <FileText className="w-3.5 h-3.5 text-[#207281]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 text-xs font-bold mb-3 border border-[#207281]/20 dark:border-teal-700/40">
+                  <FileText className="w-3.5 h-3.5 text-[#207281] dark:text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "Government Compliance Checklist"
                       : "قائمة المستندات والاشتراطات الرسمية"}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] dark:text-white">
                   {locale === "en"
                     ? "Required Documents for Domestic Worker Recruitment"
                     : "الوثائق والمستندات المطلوبة لإصدار التأشيرة"}
                 </h2>
-                <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                   {locale === "en"
                     ? "Check the specific documents required according to your status (Saudi citizen, resident expat, or special needs) to ensure swift approval on Musaned."
                     : "تأكد من تجهيز كافة الوثائق الرسمية المطلوبة بحسب فئتك (مواطن، مقيم، أو ذوي الإعاقة) لتسريع إصدار التأشيرة واعتماد الطلب فورياً في مساند."}
@@ -810,25 +810,25 @@ export function ProceduresView({
               {/* Categorized Requirements Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* 1. Saudi Citizens */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center mb-4">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 flex items-center justify-center mb-4">
                     <UserCheck className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-1">
                     {locale === "en"
                       ? "For Saudi Citizens"
                       : "للمواطنين السعوديين"}
                   </h3>
-                  <span className="text-[11px] font-bold text-[#207281] block mb-4">
+                  <span className="text-[11px] font-bold text-[#207281] dark:text-teal-300 block mb-4">
                     {locale === "en"
                       ? "Standard Requirements"
                       : "المتطلبات القياسية"}
                   </span>
-                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "National ID: "
                             : "الهوية الوطنية: "}
@@ -839,9 +839,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Salary Certificate: "
                             : "تعريف بالراتب: "}
@@ -852,9 +852,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "SADAD Visa Fee: "
                             : "سداد رسوم التأشيرة: "}
@@ -865,9 +865,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Clean Record: "
                             : "السجل الحكومي: "}
@@ -881,25 +881,25 @@ export function ProceduresView({
                 </div>
 
                 {/* 2. Resident Expats */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center mb-4">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 flex items-center justify-center mb-4">
                     <Building2 className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-1">
                     {locale === "en"
                       ? "For Resident Expats"
                       : "للمقيمين والمستثمرين"}
                   </h3>
-                  <span className="text-[11px] font-bold text-[#207281] block mb-4">
+                  <span className="text-[11px] font-bold text-[#207281] dark:text-teal-300 block mb-4">
                     {locale === "en"
                       ? "Family Solvency Criteria"
                       : "اشتراطات الملاءة الأسرية"}
                   </span>
-                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Valid Iqama: "
                             : "الإقامة النظامية: "}
@@ -910,9 +910,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Chamber Salary: "
                             : "تعريف راتب مصدق: "}
@@ -923,9 +923,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Bank Statement: "
                             : "كشف حساب بنكي: "}
@@ -936,9 +936,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Housing Proof: "
                             : "إثبات السكن: "}
@@ -952,25 +952,25 @@ export function ProceduresView({
                 </div>
 
                 {/* 3. Special Needs & Disabled */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-[#207281]/10 text-[#207281] flex items-center justify-center mb-4">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-[#207281]/10 dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 flex items-center justify-center mb-4">
                     <HeartHandshake className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] mb-1">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-1">
                     {locale === "en"
                       ? "Special Needs & Elderly"
                       : "لذوي الإعاقة وكبار السن"}
                   </h3>
-                  <span className="text-[11px] font-bold text-[#207281] block mb-4">
+                  <span className="text-[11px] font-bold text-[#207281] dark:text-teal-300 block mb-4">
                     {locale === "en"
                       ? "Exemptions & Priority"
                       : "إعفاءات وتسهيلات حكومية"}
                   </span>
-                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] dark:text-teal-300 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Medical Report: "
                             : "تقرير طبي معتمد: "}
@@ -981,9 +981,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] dark:text-teal-300 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Fee Exemption: "
                             : "الإعفاء من رسوم التأشيرة: "}
@@ -994,9 +994,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] dark:text-teal-300 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Priority Processing: "
                             : "أولوية وسرعة الإصدار: "}
@@ -1007,9 +1007,9 @@ export function ProceduresView({
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-[#207281] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#207281] dark:text-teal-300 shrink-0 mt-0.5" />
                       <span>
-                        <strong>
+                        <strong className="text-slate-900 dark:text-white">
                           {locale === "en"
                             ? "Disability Card: "
                             : "بطاقة التسهيلات: "}
@@ -1024,28 +1024,28 @@ export function ProceduresView({
               </div>
 
               {/* Interactive Document Readiness Checklist Tool */}
-              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#e8edf0] shadow-sm max-w-4xl mx-auto">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+              <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-8 border border-[#e8edf0] dark:border-[#144358] shadow-sm max-w-4xl mx-auto">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-[#144358]">
                   <div>
-                    <h3 className="text-xl font-black text-[#0a2c3d] flex items-center gap-2">
-                      <FileCheck2 className="w-5 h-5 text-[#207281]" />
+                    <h3 className="text-xl font-black text-[#0a2c3d] dark:text-white flex items-center gap-2">
+                      <FileCheck2 className="w-5 h-5 text-[#207281] dark:text-teal-300" />
                       <span>
                         {locale === "en"
                           ? "Interactive Readiness Checklist"
                           : "أداة فحص جاهزية المستندات التفاعلية"}
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                       {locale === "en"
                         ? "Check off the documents you have prepared to calculate your readiness percentage."
                         : "حدد المستندات المتوفرة لديك حالياً لاحتساب نسبة جاهزيتك لتقديم الطلب فورياً:"}
                     </p>
                   </div>
                   <div className="text-end shrink-0">
-                    <span className="text-2xl font-black text-[#207281]">
+                    <span className="text-2xl font-black text-[#207281] dark:text-teal-300">
                       {checklistScore}%
                     </span>
-                    <span className="text-[11px] block font-bold text-slate-400">
+                    <span className="text-[11px] block font-bold text-slate-400 dark:text-slate-400">
                       {checklistScore === 100
                         ? locale === "en"
                           ? "Ready to apply!"
@@ -1058,7 +1058,7 @@ export function ProceduresView({
                 </div>
 
                 {/* Progress bar */}
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden my-6">
+                <div className="w-full h-2.5 bg-slate-100 dark:bg-[#071f2d] rounded-full overflow-hidden my-6">
                   <div
                     className={`h-full transition-all duration-500 rounded-full ${
                       checklistScore === 100 ? "bg-emerald-500" : "bg-[#207281]"
@@ -1073,15 +1073,15 @@ export function ProceduresView({
                     onClick={() => toggleChecklistItem("absher")}
                     className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer select-none ${
                       checklist.absher
-                        ? "bg-[#f0f8f9] border-[#207281]/40 text-[#0a2c3d]"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-[#f0f8f9] dark:bg-[#071f2d] border-[#207281]/40 dark:border-teal-500/50 text-[#0a2c3d] dark:text-white"
+                        : "bg-white dark:bg-[#092231] border-slate-200 dark:border-[#144358] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
                         checklist.absher
                           ? "bg-[#207281] text-white"
-                          : "border border-slate-300"
+                          : "border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       {checklist.absher && <Check className="w-3.5 h-3.5" />}
@@ -1097,15 +1097,15 @@ export function ProceduresView({
                     onClick={() => toggleChecklistItem("idValid")}
                     className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer select-none ${
                       checklist.idValid
-                        ? "bg-[#f0f8f9] border-[#207281]/40 text-[#0a2c3d]"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-[#f0f8f9] dark:bg-[#071f2d] border-[#207281]/40 dark:border-teal-500/50 text-[#0a2c3d] dark:text-white"
+                        : "bg-white dark:bg-[#092231] border-slate-200 dark:border-[#144358] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
                         checklist.idValid
                           ? "bg-[#207281] text-white"
-                          : "border border-slate-300"
+                          : "border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       {checklist.idValid && <Check className="w-3.5 h-3.5" />}
@@ -1121,15 +1121,15 @@ export function ProceduresView({
                     onClick={() => toggleChecklistItem("salaryCert")}
                     className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer select-none ${
                       checklist.salaryCert
-                        ? "bg-[#f0f8f9] border-[#207281]/40 text-[#0a2c3d]"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-[#f0f8f9] dark:bg-[#071f2d] border-[#207281]/40 dark:border-teal-500/50 text-[#0a2c3d] dark:text-white"
+                        : "bg-white dark:bg-[#092231] border-slate-200 dark:border-[#144358] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
                         checklist.salaryCert
                           ? "bg-[#207281] text-white"
-                          : "border border-slate-300"
+                          : "border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       {checklist.salaryCert && (
@@ -1147,15 +1147,15 @@ export function ProceduresView({
                     onClick={() => toggleChecklistItem("sadadFee")}
                     className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer select-none ${
                       checklist.sadadFee
-                        ? "bg-[#f0f8f9] border-[#207281]/40 text-[#0a2c3d]"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-[#f0f8f9] dark:bg-[#071f2d] border-[#207281]/40 dark:border-teal-500/50 text-[#0a2c3d] dark:text-white"
+                        : "bg-white dark:bg-[#092231] border-slate-200 dark:border-[#144358] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
                         checklist.sadadFee
                           ? "bg-[#207281] text-white"
-                          : "border border-slate-300"
+                          : "border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       {checklist.sadadFee && <Check className="w-3.5 h-3.5" />}
@@ -1171,15 +1171,15 @@ export function ProceduresView({
                     onClick={() => toggleChecklistItem("musanedAcc")}
                     className={`p-3.5 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer select-none sm:col-span-2 ${
                       checklist.musanedAcc
-                        ? "bg-[#f0f8f9] border-[#207281]/40 text-[#0a2c3d]"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-[#f0f8f9] dark:bg-[#071f2d] border-[#207281]/40 dark:border-teal-500/50 text-[#0a2c3d] dark:text-white"
+                        : "bg-white dark:bg-[#092231] border-slate-200 dark:border-[#144358] text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600"
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 ${
                         checklist.musanedAcc
                           ? "bg-[#207281] text-white"
-                          : "border border-slate-300"
+                          : "border border-slate-300 dark:border-slate-600"
                       }`}
                     >
                       {checklist.musanedAcc && (
@@ -1195,9 +1195,9 @@ export function ProceduresView({
                 </div>
 
                 {checklistScore === 100 ? (
-                  <div className="mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-bold flex items-center justify-between gap-4">
+                  <div className="mt-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/40 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-bold flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>
                         {locale === "en"
                           ? "Congratulations! All documents are ready. You can choose your worker now."
@@ -1212,8 +1212,8 @@ export function ProceduresView({
                     </Link>
                   </div>
                 ) : (
-                  <div className="mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-bold flex items-center gap-2">
-                    <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+                  <div className="mt-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/40 text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
                     <span>
                       {locale === "en"
                         ? "Need help preparing any document? Our consultants are ready to assist you free of charge."
@@ -1231,20 +1231,20 @@ export function ProceduresView({
           {activeTab === "financial" && (
             <div className="space-y-12">
               <div className="text-center max-w-3xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
-                  <Calculator className="w-3.5 h-3.5 text-[#207281]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 text-xs font-bold mb-3 border border-[#207281]/20 dark:border-teal-700/40">
+                  <Calculator className="w-3.5 h-3.5 text-[#207281] dark:text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "Ministry Solvency Regulations"
                       : "ضوابط وزارة الموارد البشرية والقدرة المالية"}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] dark:text-white">
                   {locale === "en"
                     ? "Financial Solvency Rules & Eligibility Calculator"
                     : "شروط القدرة المالية وحاسبة التأشيرات المستحقة"}
                 </h2>
-                <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                   {locale === "en"
                     ? "Check the salary and bank balance criteria defined by the Ministry of Human Resources, and use our instant calculator to discover how many domestic visas you can issue."
                     : "تعرف على معايير الدخل الشهري والأرصدة البنكية المعتمدة من مساند، واستخدم الحاسبة الفورية لمعرفة عدد التأشيرات المتاحة لك فورياً."}
@@ -1252,9 +1252,9 @@ export function ProceduresView({
               </div>
 
               {/* Solvency Matrix Reference Table */}
-              <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#e8edf0] shadow-xs max-w-4xl mx-auto overflow-x-auto">
-                <h3 className="text-lg font-black text-[#0a2c3d] mb-4 flex items-center gap-2">
-                  <Scale className="w-5 h-5 text-[#207281]" />
+              <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-8 border border-[#e8edf0] dark:border-[#144358] shadow-xs max-w-4xl mx-auto overflow-x-auto">
+                <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-4 flex items-center gap-2">
+                  <Scale className="w-5 h-5 text-[#207281] dark:text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "Official Ministry Solvency Matrix"
@@ -1267,7 +1267,7 @@ export function ProceduresView({
                   dir={direction}
                 >
                   <thead>
-                    <tr className="bg-[#f0f8f9] text-[#0a2c3d] font-black border-b border-slate-200">
+                    <tr className="bg-[#f0f8f9] dark:bg-[#071f2d] text-[#0a2c3d] dark:text-white font-black border-b border-slate-200 dark:border-[#144358]">
                       <th className="py-3 px-4 text-start rounded-r-xl">
                         {locale === "en" ? "Visa Count" : "ترتيب التأشيرة"}
                       </th>
@@ -1288,52 +1288,52 @@ export function ProceduresView({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    <tr className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#207281]">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#144358] font-medium text-slate-700 dark:text-slate-200">
+                    <tr className="hover:bg-slate-50 dark:hover:bg-[#071f2d]/60 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-[#207281] dark:text-teal-300">
                         {locale === "en" ? "1st Visa" : "التأشيرة الأولى"}
                       </td>
                       <td className="py-3.5 px-4">5,000 ر.س</td>
                       <td className="py-3.5 px-4">35,000 ر.س</td>
-                      <td className="py-3.5 px-4 font-bold text-[#0a2c3d]">
+                      <td className="py-3.5 px-4 font-bold text-[#0a2c3d] dark:text-white">
                         {locale === "en"
                           ? "Domestic Worker / Driver"
                           : "عاملة منزلية أو سائق خاص"}
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#207281]">
+                    <tr className="hover:bg-slate-50 dark:hover:bg-[#071f2d]/60 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-[#207281] dark:text-teal-300">
                         {locale === "en" ? "2nd Visa" : "التأشيرة الثانية"}
                       </td>
                       <td className="py-3.5 px-4">10,000 ر.س</td>
                       <td className="py-3.5 px-4">60,000 ر.س</td>
-                      <td className="py-3.5 px-4 font-bold text-[#0a2c3d]">
+                      <td className="py-3.5 px-4 font-bold text-[#0a2c3d] dark:text-white">
                         {locale === "en"
                           ? "2nd Worker or Driver"
                           : "عاملة ثانية أو سائق خاص"}
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#207281]">
+                    <tr className="hover:bg-slate-50 dark:hover:bg-[#071f2d]/60 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-[#207281] dark:text-teal-300">
                         {locale === "en" ? "3rd Visa" : "التأشيرة الثالثة"}
                       </td>
                       <td className="py-3.5 px-4">15,000 ر.س</td>
                       <td className="py-3.5 px-4">90,000 ر.س</td>
-                      <td className="py-3.5 px-4 font-bold text-[#0a2c3d]">
+                      <td className="py-3.5 px-4 font-bold text-[#0a2c3d] dark:text-white">
                         {locale === "en"
                           ? "Cook / Governess / Driver"
                           : "طباخة / مربية / سائق ثانٍ"}
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-[#207281]">
+                    <tr className="hover:bg-slate-50 dark:hover:bg-[#071f2d]/60 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-[#207281] dark:text-teal-300">
                         {locale === "en"
                           ? "4th Visa & Above"
                           : "التأشيرة الرابعة فأكثر"}
                       </td>
                       <td className="py-3.5 px-4">20,000+ ر.س</td>
                       <td className="py-3.5 px-4">120,000+ ر.س</td>
-                      <td className="py-3.5 px-4 text-slate-500">
+                      <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400">
                         {locale === "en"
                           ? "Subject to Committee Approval"
                           : "دراسة استثنائية من لجنة مساند"}
@@ -1344,18 +1344,18 @@ export function ProceduresView({
               </div>
 
               {/* Interactive Instant Eligibility Calculator */}
-              <div className="bg-gradient-to-br from-white to-[#f0f8f9] rounded-3xl p-6 sm:p-8 border border-[#207281]/30 shadow-md max-w-4xl mx-auto">
-                <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-200">
+              <div className="bg-gradient-to-br from-white to-[#f0f8f9] dark:from-[#0b2535] dark:to-[#071f2d] rounded-3xl p-6 sm:p-8 border border-[#207281]/30 dark:border-[#144358] shadow-md max-w-4xl mx-auto">
+                <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-200 dark:border-[#144358]">
                   <div className="w-10 h-10 rounded-2xl bg-[#207281] text-white flex items-center justify-center font-bold">
                     <Wallet className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-black text-[#0a2c3d]">
+                    <h3 className="text-xl font-black text-[#0a2c3d] dark:text-white">
                       {locale === "en"
                         ? "Instant Financial Eligibility Calculator"
                         : "حاسبة القدرة المالية وعدد التأشيرات المتاحة"}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-300">
                       {locale === "en"
                         ? "Enter your salary or bank balance to calculate your maximum visa quota instantly."
                         : "أدخل راتبك الشهري أو رصيدك البنكي لمعرفة عدد التأشيرات التي يحق لك إصدارها الآن:"}
@@ -1368,7 +1368,7 @@ export function ProceduresView({
                   <div className="space-y-4">
                     {/* Applicant Type */}
                     <div>
-                      <label className="text-xs font-bold text-slate-600 block mb-1.5">
+                      <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
                         {locale === "en"
                           ? "Applicant Category"
                           : "صفة مقدم الطلب:"}
@@ -1380,7 +1380,7 @@ export function ProceduresView({
                           className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
                             applicantType === "citizen"
                               ? "bg-[#207281] text-white shadow-2xs"
-                              : "bg-white border border-slate-200 text-slate-700"
+                              : "bg-white dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-slate-700 dark:text-slate-200"
                           }`}
                         >
                           {locale === "en" ? "Saudi Citizen" : "مواطن سعودي"}
@@ -1391,7 +1391,7 @@ export function ProceduresView({
                           className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
                             applicantType === "resident"
                               ? "bg-[#207281] text-white shadow-2xs"
-                              : "bg-white border border-slate-200 text-slate-700"
+                              : "bg-white dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-slate-700 dark:text-slate-200"
                           }`}
                         >
                           {locale === "en" ? "Resident Expat" : "مقيم / مستثمر"}
@@ -1401,7 +1401,7 @@ export function ProceduresView({
 
                     {/* Method: Income vs Balance */}
                     <div>
-                      <label className="text-xs font-bold text-slate-600 block mb-1.5">
+                      <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5">
                         {locale === "en"
                           ? "Proof of Solvency Method"
                           : "طريقة إثبات القدرة المالية:"}
@@ -1412,8 +1412,8 @@ export function ProceduresView({
                           onClick={() => setCalcMethod("income")}
                           className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
                             calcMethod === "income"
-                              ? "bg-[#0a2c3d] text-white shadow-2xs"
-                              : "bg-white border border-slate-200 text-slate-700"
+                              ? "bg-[#0a2c3d] dark:bg-[#165662] text-white shadow-2xs"
+                              : "bg-white dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-slate-700 dark:text-slate-200"
                           }`}
                         >
                           {locale === "en"
@@ -1425,8 +1425,8 @@ export function ProceduresView({
                           onClick={() => setCalcMethod("balance")}
                           className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
                             calcMethod === "balance"
-                              ? "bg-[#0a2c3d] text-white shadow-2xs"
-                              : "bg-white border border-slate-200 text-slate-700"
+                              ? "bg-[#0a2c3d] dark:bg-[#165662] text-white shadow-2xs"
+                              : "bg-white dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-slate-700 dark:text-slate-200"
                           }`}
                         >
                           {locale === "en" ? "Bank Balance" : "الرصيد البنكي"}
@@ -1438,12 +1438,12 @@ export function ProceduresView({
                     {calcMethod === "income" ? (
                       <div>
                         <div className="flex items-center justify-between text-xs font-bold mb-1">
-                          <span className="text-slate-600">
+                          <span className="text-slate-600 dark:text-slate-300">
                             {locale === "en"
                               ? "Monthly Salary:"
                               : "الراتب الشهري:"}
                           </span>
-                          <span className="text-[#207281] font-black text-sm">
+                          <span className="text-[#207281] dark:text-teal-300 font-black text-sm">
                             {monthlyIncome.toLocaleString()} ر.س
                           </span>
                         </div>
@@ -1458,7 +1458,7 @@ export function ProceduresView({
                           }
                           className="w-full accent-[#207281] cursor-pointer"
                         />
-                        <div className="flex justify-between text-[10px] text-slate-400 font-bold mt-1">
+                        <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-400 font-bold mt-1">
                           <span>3,000 ر.س</span>
                           <span>15,000 ر.س</span>
                           <span>30,000 ر.س</span>
@@ -1467,12 +1467,12 @@ export function ProceduresView({
                     ) : (
                       <div>
                         <div className="flex items-center justify-between text-xs font-bold mb-1">
-                          <span className="text-slate-600">
+                          <span className="text-slate-600 dark:text-slate-300">
                             {locale === "en"
                               ? "Bank Balance:"
                               : "الرصيد البنكي المتوفر:"}
                           </span>
-                          <span className="text-[#207281] font-black text-sm">
+                          <span className="text-[#207281] dark:text-teal-300 font-black text-sm">
                             {bankBalance.toLocaleString()} ر.س
                           </span>
                         </div>
@@ -1487,7 +1487,7 @@ export function ProceduresView({
                           }
                           className="w-full accent-[#207281] cursor-pointer"
                         />
-                        <div className="flex justify-between text-[10px] text-slate-400 font-bold mt-1">
+                        <div className="flex justify-between text-[10px] text-slate-400 dark:text-slate-400 font-bold mt-1">
                           <span>20,000 ر.س</span>
                           <span>100,000 ر.س</span>
                           <span>200,000 ر.س</span>
@@ -1497,16 +1497,16 @@ export function ProceduresView({
                   </div>
 
                   {/* Result Box */}
-                  <div className="bg-white rounded-2xl p-6 border border-[#207281]/20 shadow-sm text-center flex flex-col items-center justify-center">
-                    <div className="w-14 h-14 rounded-2xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center font-black text-2xl mb-2">
+                  <div className="bg-white dark:bg-[#071f2d] rounded-2xl p-6 border border-[#207281]/20 dark:border-[#144358] shadow-sm text-center flex flex-col items-center justify-center">
+                    <div className="w-14 h-14 rounded-2xl bg-[#f0f8f9] dark:bg-[#0b2535] text-[#207281] dark:text-teal-300 flex items-center justify-center font-black text-2xl mb-2">
                       {eligibleVisas.count}
                     </div>
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider block">
                       {locale === "en"
                         ? "Eligible Visas Quota"
                         : "عدد التأشيرات المتاحة لك"}
                     </span>
-                    <h4 className="text-base sm:text-lg font-black text-[#0a2c3d] mt-2 mb-3">
+                    <h4 className="text-base sm:text-lg font-black text-[#0a2c3d] dark:text-white mt-2 mb-3">
                       {locale === "en"
                         ? eligibleVisas.labelEn
                         : eligibleVisas.labelAr}
@@ -1525,7 +1525,7 @@ export function ProceduresView({
                         <ArrowIcon className="w-3.5 h-3.5" />
                       </Link>
                     ) : (
-                      <span className="text-xs text-amber-700 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                      <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-700/40">
                         {locale === "en"
                           ? "You can supplement with second breadwinner income or family file."
                           : "يمكنك إضافة دخل المعيل الثاني (الزوج/الزوجة) لرفع القدرة المالية في مساند."}
@@ -1543,20 +1543,20 @@ export function ProceduresView({
           {activeTab === "musaned" && (
             <div className="space-y-12">
               <div className="text-center max-w-3xl mx-auto">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#207281]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 text-xs font-bold mb-3 border border-[#207281]/20 dark:border-teal-700/40">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#207281] dark:text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "Musaned Consumer Protection"
                       : "حماية المستقدم وضمان الـ 90 يوماً"}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] dark:text-white">
                   {locale === "en"
                     ? "Musaned Official Rights & Kafaa 90-Day Certified Warranty"
                     : "حقوقك النظامية في مساند وضمان كفاءة المعتمد"}
                 </h2>
-                <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                   {locale === "en"
                     ? "Recruitment through Musaned protects your money and rights 100%. Understand your warranty entitlements and payment safety rules."
                     : "الاستقدام عبر منصة مساند الحكومية يضمن لك الحماية المالية والقانونية الكاملة. تعرف على حقوقك في فترة التجربة وكيف يضمن لك مكتب كفاءة راحة البال."}
@@ -1565,21 +1565,21 @@ export function ProceduresView({
 
               {/* Warranty Highlights Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 font-black text-xl">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4 font-black text-xl">
                     90
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-2">
                     {locale === "en"
                       ? "90-Day Trial Period"
                       : "فترة التجربة الرسمية (90 يوماً)"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "Starts on the day of official handover. Covers refusal of work, escape, medical unfitness, or pregnancy."
                       : "تبدأ من تاريخ تسليم العاملة لصاحب العمل. يلتزم المكتب بالتعويض الفوري أو الاستبدال في حال رفض العمل، الهروب، أو عدم اللياقة الطبية."}
                   </p>
-                  <div className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/60 inline-flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-xl border border-emerald-200/60 dark:border-emerald-700/40 inline-flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>
                       {locale === "en"
@@ -1589,21 +1589,21 @@ export function ProceduresView({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-4">
                     <CreditCard className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-2">
                     {locale === "en"
                       ? "Musaned Escrow Protection"
                       : "الحساب البنكي الضامن في مساند"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "Recruitment fee is deposited into Musaned escrow account and is only released after worker arrival and handover."
                       : "تظل تكلفة الاستقدام محجوزة لدى منصة مساند الحكومية ولا تُصرف لمكتب الاستقدام إلا بعد وصول العاملة وتوقيع محضر الاستلام النظامي."}
                   </p>
-                  <div className="text-xs font-bold text-sky-700 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200/60 inline-flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 px-3 py-1.5 rounded-xl border border-sky-200/60 dark:border-sky-700/40 inline-flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>
                       {locale === "en"
@@ -1613,21 +1613,21 @@ export function ProceduresView({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e8edf0] shadow-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+                <div className="bg-white dark:bg-[#0b2535] rounded-3xl p-6 sm:p-7 border border-[#e8edf0] dark:border-[#144358] shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
                     <FileCheck2 className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-black text-[#0a2c3d] mb-2">
+                  <h3 className="text-lg font-black text-[#0a2c3d] dark:text-white mb-2">
                     {locale === "en"
                       ? "Unified Electronic Contract"
                       : "عقد إلكتروني موحد وشامل"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                     {locale === "en"
                       ? "A standard 2-year contract certified by the Ministry, defining monthly salary, day off, and medical insurance."
                       : "عقد قياسي لمدة سنتين صادر من وزارة الموارد البشرية، يحدد بدقة الراتب الشهري، الإجازة الأسبوعية، والتأمين الطبي لحماية الطرفين."}
                   </p>
-                  <div className="text-xs font-bold text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200/60 inline-flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-xl border border-amber-200/60 dark:border-amber-700/40 inline-flex items-center gap-1.5">
                     <Award className="w-3.5 h-3.5" />
                     <span>
                       {locale === "en"
@@ -1683,20 +1683,20 @@ export function ProceduresView({
           {activeTab === "faq" && (
             <div className="space-y-10 max-w-4xl mx-auto">
               <div className="text-center">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] text-[#207281] text-xs font-bold mb-3 border border-[#207281]/20">
-                  <HelpCircle className="w-3.5 h-3.5 text-[#207281]" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f0f8f9] dark:bg-[#071f2d] text-[#207281] dark:text-teal-300 text-xs font-bold mb-3 border border-[#207281]/20 dark:border-teal-700/40">
+                  <HelpCircle className="w-3.5 h-3.5 text-[#207281] dark:text-teal-300" />
                   <span>
                     {locale === "en"
                       ? "Questions & Clarifications"
                       : "إجابات الخبراء عن تساؤلاتكم"}
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d]">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0a2c3d] dark:text-white">
                   {locale === "en"
                     ? "Frequently Asked Questions about Recruitment"
                     : "الأسئلة الأكثر شيوعاً حول الإجراءات والوثائق"}
                 </h2>
-                <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
                   {locale === "en"
                     ? "Find answers to all inquiries regarding procedures, documents, warranty, and government fees."
                     : "إليك إجابات مفصلة لكافة التساؤلات الشائعة حول شروط الاستقدام، المدة الزمنية، استرداد المبالغ، والضمان."}
@@ -1714,13 +1714,13 @@ export function ProceduresView({
                         ? "Search procedures, warranty, fees..."
                         : "ابحث في الإجراءات، الرسوم، الضمان..."
                     }
-                    className="w-full bg-white border border-slate-200 rounded-2xl py-2.5 px-10 text-xs sm:text-sm text-slate-700 placeholder-slate-400 focus:outline-hidden focus:border-[#207281] shadow-xs"
+                    className="w-full bg-white dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] rounded-2xl py-2.5 px-10 text-xs sm:text-sm text-slate-700 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:border-[#207281] shadow-xs"
                   />
                   {faqSearch && (
                     <button
                       type="button"
                       onClick={() => setFaqSearch("")}
-                      className="absolute top-1/2 -translate-y-1/2 rtl:left-3.5 rtl:right-auto ltr:right-3.5 ltr:left-auto text-slate-400 hover:text-slate-600"
+                      className="absolute top-1/2 -translate-y-1/2 rtl:left-3.5 rtl:right-auto ltr:right-3.5 ltr:left-auto text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
@@ -1735,24 +1735,24 @@ export function ProceduresView({
                   return (
                     <div
                       key={index}
-                      className="bg-white rounded-2xl border border-[#e8edf0] overflow-hidden transition-all shadow-xs"
+                      className="bg-white dark:bg-[#0b2535] rounded-2xl border border-[#e8edf0] dark:border-[#144358] overflow-hidden transition-all shadow-xs"
                     >
                       <button
                         type="button"
                         onClick={() => setOpenFaqIndex(isOpen ? null : index)}
-                        className="w-full p-4 sm:p-5 text-start flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50 transition-colors"
+                        className="w-full p-4 sm:p-5 text-start flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-[#0f2f42] transition-colors"
                       >
-                        <span className="font-extrabold text-xs sm:text-sm text-[#0a2c3d]">
+                        <span className="font-extrabold text-xs sm:text-sm text-[#0a2c3d] dark:text-white">
                           {locale === "en" ? faq.qEn : faq.qAr}
                         </span>
                         <ChevronDown
                           className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-300 ${
-                            isOpen ? "rotate-180 text-[#207281]" : ""
+                            isOpen ? "rotate-180 text-[#207281] dark:text-[#2dd4bf]" : ""
                           }`}
                         />
                       </button>
                       {isOpen && (
-                        <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 bg-[#f8fafb]">
+                        <div className="px-4 sm:px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-200 leading-relaxed border-t border-slate-100 dark:border-[#144358] bg-[#f8fafb] dark:bg-[#071f2d]">
                           {locale === "en" ? faq.aEn : faq.aAr}
                         </div>
                       )}

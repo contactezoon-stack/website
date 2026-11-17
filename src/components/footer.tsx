@@ -156,7 +156,7 @@ export function Footer() {
                 </span>
               </li>
               <li className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#207281] shrink-0" />
+                <FileText className="w-4 h-4 text-[#207281] dark:text-teal-400 shrink-0" />
                 <span>{t.common.ministrySupervision}</span>
               </li>
             </ul>
@@ -344,7 +344,7 @@ export function Footer() {
               </div>
 
               <div className="flex items-center gap-2 pt-1 border-t border-[#e8edf0] dark:border-slate-800">
-                <Clock className="w-4 h-4 text-[#207281] shrink-0" />
+                <Clock className="w-4 h-4 text-[#207281] dark:text-teal-400 shrink-0" />
                 <span>{t.home.contact.hours}</span>
               </div>
 

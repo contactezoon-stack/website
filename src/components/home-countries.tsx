@@ -202,8 +202,14 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
   };
 
   return (
-    <section className="py-16 sm:py-20 bg-[#f8fafb] dark:bg-[#061822] border-b border-[#e8edf0] dark:border-slate-800 transition-colors duration-300" id="packages" dir={direction}>
+    <section
+      className="relative z-20 -mt-16 sm:-mt-24 lg:-mt-28 pt-12 pb-16 sm:pt-16 sm:pb-20 bg-[#f8fafb] dark:bg-[#061822] rounded-t-[2.5rem] sm:rounded-t-[3.5rem] lg:rounded-t-[4rem] border-t-2 border-[#207281]/30 dark:border-[#207281]/40 shadow-[0_-25px_60px_rgba(0,0,0,0.35)] border-b border-[#e8edf0] dark:border-slate-800 transition-colors duration-300"
+      id="packages"
+      dir={direction}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Decorative Top Accent Handle */}
+        <div className="w-12 sm:w-16 h-1 sm:h-1.5 bg-[#207281]/30 dark:bg-slate-700 rounded-full mx-auto mb-6 sm:mb-8" />
         
         {/* Section Header with Desktop Navigation Controls */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
@@ -306,28 +312,28 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
                   <div className="border border-dashed border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 my-5 grid grid-cols-2 divide-x divide-x-reverse divide-slate-100 dark:divide-slate-700 bg-slate-50/60 dark:bg-slate-800/40">
                     {/* Non-Muslim */}
                     <div className="text-center px-2">
-                      <span className="text-[10px] text-slate-400 font-sans block mb-1">
+                      <span className="text-[10px] text-slate-400 dark:text-slate-300 font-sans block mb-1">
                         {t.home.countries.recruitmentFees}
                       </span>
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block mb-1.5">
                         {t.home.countries.nonMuslim}
                       </span>
                       <div className="font-mono text-xl sm:text-2xl font-black text-[#0a2c3d] dark:text-white flex items-center justify-center gap-0.5">
-                        <span className="text-xs font-sans font-bold text-[#288596]">{locale === "en" ? "SAR" : "﷼"}</span>
+                        <span className="text-xs font-sans font-bold text-[#288596] dark:text-[#2dd4bf]">{locale === "en" ? "SAR" : "﷼"}</span>
                         <span>{pkg.priceNonMuslim || pkg.formattedPrice}</span>
                       </div>
                     </div>
 
                     {/* Muslim */}
                     <div className="text-center px-2">
-                      <span className="text-[10px] text-slate-400 font-sans block mb-1">
+                      <span className="text-[10px] text-slate-400 dark:text-slate-300 font-sans block mb-1">
                         {t.home.countries.recruitmentFees}
                       </span>
-                      <span className="text-xs font-bold text-[#0a2c3d] dark:text-slate-300 block mb-1.5">
+                      <span className="text-xs font-bold text-[#0a2c3d] dark:text-slate-200 block mb-1.5">
                         {t.home.countries.muslim}
                       </span>
                       <div className="font-mono text-xl sm:text-2xl font-black text-[#0a2c3d] dark:text-white flex items-center justify-center gap-0.5">
-                        <span className="text-xs font-sans font-bold text-[#288596]">{locale === "en" ? "SAR" : "﷼"}</span>
+                        <span className="text-xs font-sans font-bold text-[#288596] dark:text-[#2dd4bf]">{locale === "en" ? "SAR" : "﷼"}</span>
                         <span>{pkg.priceMuslim || pkg.formattedPrice}</span>
                       </div>
                     </div>
@@ -336,19 +342,19 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
                   {/* Checklist Requirements */}
                   <div className="space-y-2.5 mb-6">
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full bg-[#0a2c3d] dark:bg-teal-900/60 flex items-center justify-center text-white shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-white dark:text-teal-300" />
+                      <div className="w-4 h-4 rounded-full bg-[#0a2c3d] dark:bg-[#207281] flex items-center justify-center text-white shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-white dark:text-teal-200" />
                       </div>
-                      <span className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium leading-snug">
+                      <span className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-200 font-medium leading-snug">
                         {t.home.countries.termsNotice}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full bg-[#0a2c3d] dark:bg-teal-900/60 flex items-center justify-center text-white shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-white dark:text-teal-300" />
+                      <div className="w-4 h-4 rounded-full bg-[#0a2c3d] dark:bg-[#207281] flex items-center justify-center text-white shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-white dark:text-teal-200" />
                       </div>
-                      <span className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium leading-snug">
+                      <span className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-200 font-medium leading-snug">
                         {t.home.countries.vatIncluded}
                       </span>
                     </div>
@@ -359,9 +365,9 @@ export function HomeCountries({ initialPackages }: HomeCountriesProps) {
                 <Link
                   href={`/workers?nationality=${encodeURIComponent(canonicalizeNationality(pkg.code || pkg.id || pkg.nationalityAr || pkg.countryAr))}`}
                   onClick={() => trackViewCandidateOrPackage(`Package - ${pkg.countryAr}`)}
-                  className="w-full py-3.5 px-4 rounded-xl bg-[#0a2c3d] dark:bg-slate-800 hover:bg-[#207281] dark:hover:bg-[#207281] text-white text-xs sm:text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-xs hover:shadow-md hover:scale-[1.01]"
+                  className="w-full py-3.5 px-4 rounded-xl bg-[#0a2c3d] dark:bg-[#165662] hover:bg-[#207281] dark:hover:bg-[#207281] text-white text-xs sm:text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-xs hover:shadow-md hover:scale-[1.01] border border-transparent dark:border-teal-400/30"
                 >
-                  <Users className="w-4 h-4 text-teal-400" />
+                  <Users className="w-4 h-4 text-teal-300" />
                   <span>{locale === "en" ? `Browse ${pkg.countryEn} CVs` : `تصفح سير ${pkg.countryAr} واطلب`}</span>
                 </Link>
               </motion.div>

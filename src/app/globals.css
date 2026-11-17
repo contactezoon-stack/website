@@ -123,42 +123,42 @@ html, body {
 }
 
 .dark {
-  --background: #07161d;
+  --background: #061822;
   --foreground: #f1fdff;
-  --surface: #0a232e;
-  --surface-alt: #0e2d3b;
-  --card: #0a232e;
+  --surface: #0a2d3e;
+  --surface-alt: #0e374c;
+  --card: #0b2535;
   --card-foreground: #f1fdff;
-  --popover: #0a232e;
+  --popover: #0b2535;
   --popover-foreground: #f1fdff;
 
-  --primary: #389da8;
-  --primary-dark: #2c818b;
+  --primary: #2ba0b5;
+  --primary-dark: #207281;
   --primary-light: #0d323e;
   --primary-foreground: #ffffff;
 
-  --navy: #e0f2f5;
+  --navy: #f1fdff;
   --navy-dark: #b8e0e6;
 
   --secondary: #0d323e;
   --secondary-foreground: #d6c7b2;
   --muted: #0d323e;
-  --muted-foreground: #8aa1ac;
+  --muted-foreground: #94a3b8;
   --accent: #0d323e;
   --accent-foreground: #389da8;
 
   --destructive: #ef4444;
-  --border: #1a3c4a;
-  --input: #1a3c4a;
+  --border: #144358;
+  --input: #144358;
   --ring: #389da8;
 
-  --sidebar: #07161d;
+  --sidebar: #061822;
   --sidebar-foreground: #f1fdff;
   --sidebar-primary: #389da8;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #0d323e;
   --sidebar-accent-foreground: #e0f2f5;
-  --sidebar-border: #1a3c4a;
+  --sidebar-border: #144358;
   --sidebar-ring: #389da8;
 }
 
@@ -178,13 +178,17 @@ html, body {
 .dark[data-brand-theme="teal"],
 [data-brand-theme="teal"].dark,
 .dark:not([data-brand-theme]) {
-  --background: #061f2b;
+  --background: #061822;
+  --foreground: #f1fdff;
   --surface: #0a2d3e;
   --surface-alt: #0e374c;
-  --card: #0a2d3e;
+  --card: #0b2535;
   --card-foreground: #f1fdff;
-  --primary: #38a5b7;
-  --primary-dark: #278595;
+  --primary: #2ba0b5;
+  --primary-dark: #207281;
+  --navy: #f1fdff;
+  --navy-dark: #b8e0e6;
+  --muted-foreground: #94a3b8;
   --border: #144358;
 }
 
@@ -269,14 +273,143 @@ html, body {
 .border-\[\#207281\] {
   border-color: var(--primary);
 }
-.bg-\[\#0a2c3d\] {
+
+:root:not(.dark) .bg-\[\#0a2c3d\] {
   background-color: var(--navy);
 }
-.text-\[\#0a2c3d\] {
+:root:not(.dark) .text-\[\#0a2c3d\] {
   color: var(--navy);
 }
-.border-\[\#0a2c3d\] {
+:root:not(.dark) .border-\[\#0a2c3d\] {
   border-color: var(--navy);
+}
+
+/* ======================================================== */
+/* UNIVERSAL LUXURY DARK MODE ENGINE                        */
+/* Guarantees 100% cohesion, rich petroleum background,     */
+/* vibrant teal accents, and ultra-crisp readable typography*/
+/* ======================================================== */
+
+.dark body {
+  background-color: #061822 !important;
+  color: #f1fdff !important;
+}
+
+/* 1. Page & Section Base Canvases (Seamless Deep Midnight Petrol) */
+.dark .bg-\[\#f8fafb\],
+.dark .bg-\[\#fcfdfd\],
+.dark .bg-\[\#f5f7f9\],
+.dark .bg-\[\#eff7f8\],
+.dark .bg-\[\#eef4f3\],
+.dark .bg-\[\#e8f0ee\],
+.dark .bg-slate-50,
+.dark .bg-gray-50,
+.dark .bg-zinc-50 {
+  background-color: #061822 !important;
+}
+
+/* Fullscreen Global Loading Screen in Dark Mode */
+.dark #global-page-loader,
+.dark .global-page-loader {
+  background-image: linear-gradient(to bottom right, #061822, #081d29, #061822) !important;
+  background-color: #061822 !important;
+  color: #f1fdff !important;
+}
+
+/* 2. Elevated Cards, Modals, Drawers & Sheets */
+.dark .bg-white:not([data-preserve-white]):not([data-preserve-white] *):not(.print-paper):not(.print-paper *):not(#official-cv-sheet-print):not(#official-cv-sheet-print *) {
+  background-color: #0b2535 !important;
+}
+
+/* 3. Subtle Badges & Soft Tints (Soft Luminous Petrol-Teal Glow) */
+.dark .bg-\[\#f0f8f9\],
+.dark .bg-\[\#f0f6f6\],
+.dark .bg-teal-50,
+.dark .bg-cyan-50 {
+  background-color: rgba(32, 114, 129, 0.22) !important;
+}
+
+.dark .bg-slate-100,
+.dark .bg-gray-100 {
+  background-color: #0f2f42 !important;
+}
+
+/* 4. Borders & Dividers (Cool Dark Petroleum) */
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-300,
+.dark .border-\[\#e8edf0\],
+.dark .border-\[\#d8e6e8\],
+.dark .border-\[\#d5e7e8\],
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #144358 !important;
+}
+
+/* 5. Interactive Table & List Hovers */
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-gray-50:hover {
+  background-color: #0e3348 !important;
+}
+
+/* 6. Form Inputs, Selects, Dropdowns & Textareas */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([data-preserve-white]),
+.dark select:not([data-preserve-white]),
+.dark textarea:not([data-preserve-white]) {
+  background-color: #071f2d !important;
+  border-color: #144358 !important;
+  color: #f1fdff !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748b !important;
+}
+.dark select option {
+  background-color: #0b2535 !important;
+  color: #f1fdff !important;
+}
+
+/* 7. Typography: 100% Crisp, High-Contrast Readability */
+.dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
+  color: #f1fdff !important;
+}
+
+.dark .text-\[\#0a2c3d\],
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-\[\#212529\],
+.dark .text-gray-900,
+.dark .text-gray-800 {
+  color: #f1fdff !important;
+}
+
+.dark .text-slate-700,
+.dark .text-slate-600,
+.dark .text-\[\#5c727d\],
+.dark .text-gray-700,
+.dark .text-gray-600 {
+  color: #cbd5e1 !important;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-400,
+.dark .text-gray-500,
+.dark .text-gray-400 {
+  color: #94a3b8 !important;
+}
+
+/* Luminous Teal for dark mode icons & badges */
+.dark .text-\[\#207281\],
+.dark .text-\[\#288596\] {
+  color: #2dd4bf !important;
+}
+
+.dark .bg-\[\#0a2c3d\] {
+  background-color: #165662 !important;
+}
+.dark .border-\[\#0a2c3d\] {
+  border-color: #144358 !important;
 }
 
 /* Ensure hover inversion on brand buttons works flawlessly across all browsers */
@@ -288,22 +421,9 @@ html, body {
   color: var(--primary, #207281) !important;
 }
 
-/* Dynamic background & section canvas bindings */
 body {
-  background-color: var(--background) !important;
-  color: var(--foreground) !important;
-}
-section.bg-white {
-  background-color: var(--background) !important;
-}
-.bg-\[\#f8fafb\] {
-  background-color: var(--background) !important;
-}
-.bg-\[\#e8f0ee\] {
-  background-color: color-mix(in srgb, var(--background) 92%, var(--primary) 8%) !important;
-}
-.text-\[\#212529\] {
-  color: var(--foreground) !important;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 @font-face {
@@ -355,6 +475,9 @@ html.dark {
 body {
   background-color: var(--background);
   color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 html:not([lang="en"]),

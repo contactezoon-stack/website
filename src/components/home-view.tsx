@@ -104,22 +104,23 @@ export function HomeView({
         {/* 2. Grand Hero Section */}
         <HomeHero heroBannerImages={heroBannerImages} />
 
-        {/* 3. Official Platform Accreditations Strip (Curved Overlapping Sheet) */}
-        <div className="relative z-20">
-          <HomePartners />
-        </div>
-
-        {/* 5. Domestic Labor Packages & Authorized Countries (Mobile Touch Carousel Slider) */}
+        {/* 3. Domestic Labor Packages & Authorized Countries (Curved Overlapping Sheet over Hero) */}
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-60px" }}
           variants={slideInLeftVariants}
+          className="relative z-20"
         >
           <HomeCountries initialPackages={initialPackages} />
         </motion.div>
 
-        {/* 6. Customer Service & Sales Team (Fade Up) */}
+        {/* 4. Official Platform Accreditations Strip */}
+        <div className="relative z-10">
+          <HomePartners />
+        </div>
+
+        {/* 5. Customer Service & Sales Team (Fade Up) */}
         <motion.div
           initial="hidden"
           whileInView="visible"

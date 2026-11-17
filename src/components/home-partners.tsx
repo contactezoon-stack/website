@@ -69,25 +69,22 @@ export function HomePartners() {
 
   return (
     <section
-      className="relative z-20 -mt-16 sm:-mt-24 lg:-mt-28 pt-10 pb-12 sm:pt-14 sm:pb-16 bg-[#e8f0ee] dark:bg-[#071a24] rounded-t-[2.5rem] sm:rounded-t-[3.5rem] lg:rounded-t-[4rem] border-t-2 border-[#207281]/30 dark:border-[#207281]/40 shadow-[0_-25px_60px_rgba(0,0,0,0.35)] transition-colors duration-300"
+      className="py-14 sm:py-16 bg-[#eef4f3] dark:bg-[#071a24] border-b border-[#d8e6e8] dark:border-slate-800 transition-colors duration-300"
       id="partners"
       dir={direction}
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-8">
-        {/* Decorative Top Accent Handle */}
-        <div className="w-12 sm:w-16 h-1 sm:h-1.5 bg-[#207281]/30 dark:bg-slate-700 rounded-full mx-auto mb-5 sm:mb-6" />
-
         {/* Header Label */}
         <div className="text-center mb-6 sm:mb-8">
-          <div className="inline-flex items-center justify-center gap-2 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xs px-4 py-1.5 rounded-full border border-[#288596]/30 dark:border-slate-700 shadow-sm mb-2">
-            <ShieldCheck className="w-5 h-5 text-[#288596]" />
+          <div className="inline-flex items-center justify-center gap-2 bg-white/95 dark:bg-[#0b2535] backdrop-blur-xs px-4 py-1.5 rounded-full border border-[#288596]/30 dark:border-[#144358] shadow-sm mb-2">
+            <ShieldCheck className="w-5 h-5 text-[#288596] dark:text-[#2dd4bf]" />
             <span className="text-xs sm:text-base font-bold text-[#0a2c3d] dark:text-white tracking-wide">
               {locale === "en"
                 ? "Supervised & Certified by Official Government Platforms"
                 : "تحت إشراف وتوثيق المنصات والجهات الحكومية الرسمية"}
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-200 font-medium max-w-xl mx-auto">
             {locale === "en"
               ? "Accredited and licensed to deliver trusted domestic worker recruitment adhering to Kingdom standards"
               : "معتمدون ومرخصون لتقديم خدمات الاستقدام الموثوقة وفق أعلى المعايير الرسمية في المملكة"}
@@ -99,10 +96,10 @@ export function HomePartners() {
           {partners.map((partner) => (
             <div
               key={partner.id}
-              className="bg-white dark:bg-[#0b2535] rounded-2xl p-5 sm:p-6 border border-[#d8e6e8] border-t-2 border-t-[#207281]/30 dark:border-slate-700/60 dark:border-t-[#207281]/50 shadow-[0_4px_16px_-4px_rgba(10,44,61,0.06)] hover:shadow-lg hover:border-[#288596]/60 hover:border-t-[#207281] dark:hover:border-[#288596] transition-all duration-300 flex flex-col items-center justify-between group"
+              className="bg-white dark:bg-[#0b2535] rounded-2xl p-5 sm:p-6 border border-[#d8e6e8] border-t-2 border-t-[#207281]/30 dark:border-[#144358] dark:border-t-[#2ba0b5] shadow-[0_4px_16px_-4px_rgba(10,44,61,0.06)] hover:shadow-lg hover:border-[#288596]/60 hover:border-t-[#207281] dark:hover:border-[#2ba0b5] transition-all duration-300 flex flex-col items-center justify-between group"
             >
-              {/* Logo Container */}
-              <div className="h-20 sm:h-24 md:h-28 w-full flex items-center justify-center p-2 bg-white/70 dark:bg-white/90 rounded-xl">
+              {/* Logo Container (Clean & Balanced in both modes) */}
+              <div className="h-20 sm:h-24 md:h-28 w-full flex items-center justify-center p-3 bg-white/80 dark:bg-slate-100/90 rounded-xl shadow-xs border border-transparent dark:border-white/20">
                 <Image
                   src={partner.logo}
                   alt={partner.alt}
@@ -115,14 +112,14 @@ export function HomePartners() {
               </div>
 
               {/* Title & Role */}
-              <div className="mt-4 text-center w-full pt-3 border-t border-slate-100 dark:border-slate-700/60 flex flex-col items-center">
-                <div className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[#0a2c3d] dark:text-slate-100 group-hover:text-[#288596] transition-colors">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] shrink-0" />
+              <div className="mt-4 text-center w-full pt-3 border-t border-slate-100 dark:border-[#144358] flex flex-col items-center">
+                <div className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0a2c3d] dark:text-white group-hover:text-[#288596] dark:group-hover:text-[#2dd4bf] transition-colors">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#288596] dark:text-[#2dd4bf] shrink-0" />
                   <span className="truncate max-w-[180px]">
                     {locale === "en" ? partner.nameEn : partner.name}
                   </span>
                 </div>
-                <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-300 mt-1 font-semibold">
                   {locale === "en" ? partner.roleEn : partner.role}
                 </span>
               </div>
