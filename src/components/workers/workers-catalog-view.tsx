@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useMemo,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Navbar } from "@/components/navbar";
@@ -9,14 +15,13 @@ import { FloatingContact } from "@/components/floating-contact";
 import { WorkerCard } from "./worker-card";
 import { BookingModal } from "./booking-modal";
 import { WorkersFilters } from "./workers-filters";
-import {
-  MOCK_WORKERS,
-  NATIONALITIES_LIST,
-  PROFESSIONS_LIST,
-} from "@/data/workers-data";
+import { NATIONALITIES_LIST, PROFESSIONS_LIST } from "@/data/workers-data";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
-import { matchesProfession, canonicalizeProfession } from "@/lib/utils/profession";
+import {
+  matchesProfession,
+  canonicalizeProfession,
+} from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
 import {
   Sparkles,
@@ -45,7 +50,7 @@ interface WorkersCatalogViewProps {
   initialTotalPages?: number;
 }
 
-export function WorkersCatalogView({ 
+export function WorkersCatalogView({
   initialWorkers,
   initialTotal,
   initialPage = 1,
@@ -82,46 +87,77 @@ export function WorkersCatalogView({
 
   // Sync state reactively whenever URL search params change
   useEffect(() => {
-    const rawNat = searchParams.get("nationality") || searchParams.get("country");
+    const rawNat =
+      searchParams.get("nationality") || searchParams.get("country");
     const nat = rawNat ? canonicalizeNationality(rawNat) : undefined;
     const rawProf = searchParams.get("profession");
     const rel = searchParams.get("religion");
     const q = searchParams.get("q") || searchParams.get("search");
+    const rawPage = searchParams.get("page");
+    const parsedPage = rawPage ? parseInt(rawPage, 10) : initialPage;
+    const syncedPage =
+      Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-    const prof = rawProf && rawProf !== "all" ? canonicalizeProfession(rawProf) : undefined;
+    const prof =
+      rawProf && rawProf !== "all"
+        ? canonicalizeProfession(rawProf)
+        : undefined;
 
-    if (nat || prof || rel || q) {
-      setFilters((prev) => ({
-        ...prev,
-        nationality: (nat && nat !== "all") ? nat : "all",
-        profession: prof || "all",
-        religion: rel || "all",
-        searchQuery: q || "",
-      }));
-      setCurrentPage(1);
-    } else {
-      setFilters(initialFilters);
-      setCurrentPage(1);
-    }
-  }, [searchParams]);
+    const timer = window.setTimeout(() => {
+      if (nat || prof || rel || q) {
+        setFilters((prev) => ({
+          ...prev,
+          nationality: nat && nat !== "all" ? nat : "all",
+          profession: prof || "all",
+          religion: rel || "all",
+          searchQuery: q || "",
+        }));
+      } else {
+        setFilters({
+          searchQuery: "",
+          nationality: "all",
+          profession: "all",
+          religion: "all",
+          experience: "all",
+          maritalStatus: "all",
+          ageRange: "all",
+          sortBy: "featured",
+          viewMode: "grid",
+        });
+      }
+      setCurrentPage(syncedPage);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [searchParams, initialPage]);
+
+  const buildSearchParams = (updated: WorkerFilterState, pageNum: number) => {
+    const params = new URLSearchParams();
+    if (updated.nationality && updated.nationality !== "all")
+      params.set("nationality", updated.nationality);
+    if (updated.profession && updated.profession !== "all")
+      params.set("profession", updated.profession);
+    if (updated.religion && updated.religion !== "all")
+      params.set("religion", updated.religion);
+    if (updated.searchQuery?.trim())
+      params.set("q", updated.searchQuery.trim());
+    if (updated.experience && updated.experience !== "all")
+      params.set("experience", updated.experience);
+    if (updated.maritalStatus && updated.maritalStatus !== "all")
+      params.set("maritalStatus", updated.maritalStatus);
+    if (updated.ageRange && updated.ageRange !== "all")
+      params.set("ageRange", updated.ageRange);
+    if (updated.sortBy && updated.sortBy !== "featured")
+      params.set("sortBy", updated.sortBy);
+    if (pageNum > 1) params.set("page", String(pageNum));
+    return params;
+  };
 
   const handleFilterChange = (partial: Partial<WorkerFilterState>) => {
     const updated = { ...filters, ...partial };
     setFilters(updated);
     setCurrentPage(1);
 
-    // Sync filters into URL search params for server query & bookmarking
-    const params = new URLSearchParams();
-    if (updated.nationality && updated.nationality !== "all") params.set("nationality", updated.nationality);
-    if (updated.profession && updated.profession !== "all") params.set("profession", updated.profession);
-    if (updated.religion && updated.religion !== "all") params.set("religion", updated.religion);
-    if (updated.searchQuery?.trim()) params.set("q", updated.searchQuery.trim());
-    if (updated.experience && updated.experience !== "all") params.set("experience", updated.experience);
-    if (updated.maritalStatus && updated.maritalStatus !== "all") params.set("maritalStatus", updated.maritalStatus);
-    if (updated.ageRange && updated.ageRange !== "all") params.set("ageRange", updated.ageRange);
-    if (updated.sortBy && updated.sortBy !== "featured") params.set("sortBy", updated.sortBy);
-
-    const qs = params.toString();
+    const qs = buildSearchParams(updated, 1).toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
@@ -132,7 +168,10 @@ export function WorkersCatalogView({
   };
 
   const handlePageChange = (newPage: number) => {
-    setCurrentPage(newPage);
+    const safePage = Math.max(1, newPage);
+    setCurrentPage(safePage);
+    const qs = buildSearchParams(filters, safePage).toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     if (cardsTopRef.current) {
       cardsTopRef.current.scrollIntoView({
         behavior: "smooth",
@@ -141,8 +180,8 @@ export function WorkersCatalogView({
     }
   };
 
-  // Base workers from Neon PostgreSQL DB, falling back to MOCK_WORKERS if empty
-  const baseWorkers = initialWorkers && initialWorkers.length > 0 ? initialWorkers : MOCK_WORKERS;
+  // Base workers from PostgreSQL DB (never fall back to demo/mock data)
+  const baseWorkers = useMemo(() => initialWorkers ?? [], [initialWorkers]);
 
   // Filter & Sort Logic
   const filteredWorkers = useMemo(() => {
@@ -168,7 +207,9 @@ export function WorkersCatalogView({
     if (filters.nationality !== "all") {
       const targetCanonical = canonicalizeNationality(filters.nationality);
       result = result.filter((w) => {
-        const workerCanonical = canonicalizeNationality(w.nationality || w.nationalityAr || w.nationalityEn || "");
+        const workerCanonical = canonicalizeNationality(
+          w.nationality || w.nationalityAr || w.nationalityEn || "",
+        );
         return workerCanonical === targetCanonical;
       });
     }
@@ -426,7 +467,11 @@ export function WorkersCatalogView({
                           ? "bg-[#094e4a] text-white shadow-2xs"
                           : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                       }`}
-                      title={locale === "en" ? "Official CV Sheets" : "نماذج السير المعتمدة (مساند)"}
+                      title={
+                        locale === "en"
+                          ? "Official CV Sheets"
+                          : "نماذج السير المعتمدة (مساند)"
+                      }
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline text-[11px]">
@@ -571,8 +616,8 @@ export function WorkersCatalogView({
                       filters.viewMode === "grid"
                         ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 xl:gap-5"
                         : filters.viewMode === "sheet"
-                        ? "flex flex-col gap-8"
-                        : "flex flex-col gap-4"
+                          ? "flex flex-col gap-8"
+                          : "flex flex-col gap-4"
                     }
                   >
                     {paginatedWorkers.map((worker) => (
@@ -596,13 +641,16 @@ export function WorkersCatalogView({
                       </div>
 
                       {/* Page Buttons */}
-                      <div className="flex items-center gap-1.5" dir="ltr">
+                      <div
+                        className="flex flex-wrap items-center justify-center gap-1.5"
+                        dir="ltr"
+                      >
                         {/* Prev Button */}
                         <button
                           type="button"
                           disabled={currentPage === 1}
                           onClick={() => handlePageChange(currentPage - 1)}
-                          className={`h-9 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                          className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                             currentPage === 1
                               ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
                               : "bg-white text-slate-700 hover:bg-[#f0f8f9] hover:text-[#207281] border border-slate-200 shadow-2xs active:scale-95"
@@ -623,7 +671,7 @@ export function WorkersCatalogView({
                               key={pageNum}
                               type="button"
                               onClick={() => handlePageChange(pageNum)}
-                              className={`w-9 h-9 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                              className={`min-w-[44px] min-h-[44px] rounded-xl text-xs font-black transition-all cursor-pointer ${
                                 isActive
                                   ? "bg-[#207281] text-white shadow-sm scale-105"
                                   : "bg-white text-slate-700 hover:bg-[#f0f8f9] hover:text-[#207281] border border-slate-200"
@@ -639,7 +687,7 @@ export function WorkersCatalogView({
                           type="button"
                           disabled={currentPage === totalPages}
                           onClick={() => handlePageChange(currentPage + 1)}
-                          className={`h-9 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                          className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                             currentPage === totalPages
                               ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
                               : "bg-white text-slate-700 hover:bg-[#f0f8f9] hover:text-[#207281] border border-slate-200 shadow-2xs active:scale-95"

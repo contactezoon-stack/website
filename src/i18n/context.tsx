@@ -37,12 +37,15 @@ export function I18nProvider({
       const localLocale = (localStorage.getItem("NEXT_LOCALE") as Locale) || null;
       const target = (localLocale || cookieLocale) as Locale | null;
       if (target && (target === "ar" || target === "en") && target !== locale) {
-        setLocaleState(target);
-        document.documentElement.lang = target;
-        document.documentElement.dir = localeDirections[target];
+        const id = window.setTimeout(() => {
+          setLocaleState(target);
+          document.documentElement.lang = target;
+          document.documentElement.dir = localeDirections[target];
+        }, 0);
+        return () => window.clearTimeout(id);
       }
     } catch {}
-  }, []);
+  }, [locale]);
 
   const direction = localeDirections[locale];
   const t = dictionaries[locale];

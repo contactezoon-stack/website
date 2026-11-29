@@ -106,8 +106,12 @@ export function InlineClientEditor({
       } else {
         setError(res.error || (isAr ? "فشل حفظ التعديلات" : "Failed to save changes"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع أثناء الحفظ" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : (isAr ? "حدث خطأ غير متوقع أثناء الحفظ" : "An unexpected error occurred")
+      );
     } finally {
       setIsSaving(false);
     }
@@ -168,40 +172,42 @@ export function InlineClientEditor({
 
       {/* Field: Full Name */}
       <div>
-        <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-          <User className="w-3 h-3 text-slate-400" />
+        <label htmlFor={`inline-client-name-${contract.id}`} className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+          <User className="w-3.5 h-3.5 text-slate-500" />
           <span>{isAr ? "اسم العميل الرباعي:" : "Client Full Name:"}</span>
         </label>
         <input
+          id={`inline-client-name-${contract.id}`}
           type="text"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           placeholder={isAr ? "مثال: سلطان بن فهد المطيري" : "e.g. Sultan Al-Mutairi"}
-          className="w-full text-xs font-bold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281] focus:ring-1 focus:ring-[#207281]"
+          className="w-full min-h-[40px] text-xs font-bold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281] focus:ring-1 focus:ring-[#207281]"
         />
       </div>
 
       {/* Row: National ID & Hijri Birth Date */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-            <CreditCard className="w-3 h-3 text-slate-400" />
+          <label htmlFor={`inline-client-nid-${contract.id}`} className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+            <CreditCard className="w-3.5 h-3.5 text-slate-500" />
             <span>{isAr ? "رقم الهوية:" : "National ID:"}</span>
           </label>
           <input
+            id={`inline-client-nid-${contract.id}`}
             type="text"
             maxLength={10}
             value={nationalId}
             onChange={(e) => setNationalId(e.target.value.replace(/\D/g, ""))}
             placeholder={isAr ? "10 أرقام" : "10 digits"}
-            className="w-full text-xs font-mono font-bold px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
+            className="w-full min-h-[40px] text-xs font-mono font-bold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-            <Calendar className="w-3 h-3 text-slate-400" />
+          <span className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+            <Calendar className="w-3.5 h-3.5 text-slate-500" />
             <span>{isAr ? "الميلاد هجري:" : "Hijri Birth Date:"}</span>
-          </label>
+          </span>
           <HijriDatePicker
             value={hijriBirthDate}
             onChange={(val) => setHijriBirthDate(val)}
@@ -211,62 +217,66 @@ export function InlineClientEditor({
       </div>
 
       {/* Row: Visa Number & Arrival City */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-            <FileText className="w-3 h-3 text-[#207281]" />
+          <label htmlFor={`inline-client-visa-${contract.id}`} className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+            <FileText className="w-3.5 h-3.5 text-[#207281]" />
             <span className="text-[#207281]">{isAr ? "رقم التأشيرة:" : "Visa Number:"}</span>
           </label>
           <input
+            id={`inline-client-visa-${contract.id}`}
             type="text"
             maxLength={10}
             value={visaNumber}
             onChange={(e) => setVisaNumber(e.target.value.replace(/\D/g, ""))}
             placeholder={isAr ? "10 أرقام" : "10 digits"}
-            className="w-full text-xs font-mono font-bold px-2 py-1.5 bg-teal-50/50 border border-[#207281] rounded-lg text-[#207281] focus:outline-hidden focus:ring-1 focus:ring-[#207281]"
+            className="w-full min-h-[40px] text-xs font-mono font-bold px-2.5 py-1.5 bg-teal-50/50 border border-[#207281] rounded-lg text-[#207281] focus:outline-hidden focus:ring-1 focus:ring-[#207281]"
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-slate-400" />
+          <label htmlFor={`inline-client-city-${contract.id}`} className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+            <MapPin className="w-3.5 h-3.5 text-slate-500" />
             <span>{isAr ? "المدينة / الوجهة:" : "City / Dest:"}</span>
           </label>
           <input
+            id={`inline-client-city-${contract.id}`}
             type="text"
             value={arrivalCity}
             onChange={(e) => setArrivalCity(e.target.value)}
             placeholder={isAr ? "عنيزة، الرياض..." : "Riyadh, Qassim..."}
-            className="w-full text-xs px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
+            className="w-full min-h-[40px] text-xs px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
       </div>
 
       {/* Row: Primary Phone & Secondary Phone */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-            <Phone className="w-3 h-3 text-emerald-600" />
+          <label htmlFor={`inline-client-phone1-${contract.id}`} className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+            <Phone className="w-3.5 h-3.5 text-emerald-700" />
             <span>{isAr ? "الجوال الأساسي:" : "Primary Phone:"}</span>
           </label>
           <input
+            id={`inline-client-phone1-${contract.id}`}
             type="text"
             value={primaryPhone}
             onChange={(e) => setPrimaryPhone(e.target.value)}
             placeholder="05xxxxxxxx"
-            className="w-full text-xs font-mono font-bold px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
+            className="w-full min-h-[40px] text-xs font-mono font-bold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-600 font-bold block mb-1 flex items-center gap-1">
-            <Phone className="w-3 h-3 text-slate-400" />
+          <label htmlFor={`inline-client-phone2-${contract.id}`} className="text-xs text-slate-700 font-bold block mb-1 flex items-center gap-1">
+            <Phone className="w-3.5 h-3.5 text-slate-500" />
             <span>{isAr ? "جوال إضافي:" : "Secondary Phone:"}</span>
           </label>
           <input
+            id={`inline-client-phone2-${contract.id}`}
             type="text"
             value={secondaryPhone}
             onChange={(e) => setSecondaryPhone(e.target.value)}
             placeholder={isAr ? "اختياري" : "Optional"}
-            className="w-full text-xs font-mono px-2 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
+            className="w-full min-h-[40px] text-xs font-mono px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:border-[#207281]"
           />
         </div>
       </div>

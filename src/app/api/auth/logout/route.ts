@@ -1,16 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE_NAME } from "@/lib/auth/session";
+import { destroySessionCookie } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  try {
-    const loginUrl = new URL("/admin/login", request.url);
-    const response = NextResponse.redirect(loginUrl);
-    response.cookies.delete(AUTH_COOKIE_NAME);
-    return response;
-  } catch (error) {
-    console.error("Error in logout route handler:", error);
-    return NextResponse.redirect(new URL("/admin/login", request.url));
-  }
+export async function GET(request: Request) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return new Response(null, { status: 403 });
+
+  await destroySessionCookie();
+  return new Response(null, {
+    status: 303,
+    headers: { Location: "/admin/login", "Cache-Control": "no-store" },
+  });
 }

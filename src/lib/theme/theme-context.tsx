@@ -87,19 +87,22 @@ export function ThemeProvider({
 
   // Read saved preferences on client mount
   useEffect(() => {
-    setMounted(true);
-    try {
-      const savedMode = localStorage.getItem("kafaa-theme-mode") as ColorMode | null;
-      if (savedMode && ["light", "dark", "system"].includes(savedMode)) {
-        setModeState(savedMode);
+    const timer = window.setTimeout(() => {
+      setMounted(true);
+      try {
+        const savedMode = localStorage.getItem("kafaa-theme-mode") as ColorMode | null;
+        if (savedMode && ["light", "dark", "system"].includes(savedMode)) {
+          setModeState(savedMode);
+        }
+        const savedTheme = localStorage.getItem("kafaa-brand-theme") as BrandTheme | null;
+        if (savedTheme && ["teal", "navy", "emerald", "burgundy", "custom"].includes(savedTheme)) {
+          setBrandThemeState(savedTheme);
+        }
+      } catch {
+        // Ignore localStorage errors
       }
-      const savedTheme = localStorage.getItem("kafaa-brand-theme") as BrandTheme | null;
-      if (savedTheme && ["teal", "navy", "emerald", "burgundy", "custom"].includes(savedTheme)) {
-        setBrandThemeState(savedTheme);
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Compute effective mode (light vs dark)
@@ -111,11 +114,16 @@ export function ThemeProvider({
   const [systemDark, setSystemDark] = useState(false);
 
   useEffect(() => {
-    setSystemDark(getSystemDark());
+    const timer = window.setTimeout(() => {
+      setSystemDark(getSystemDark());
+    }, 0);
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     mediaQuery.addEventListener("change", handler);
-    return () => mediaQuery.removeEventListener("change", handler);
+    return () => {
+      window.clearTimeout(timer);
+      mediaQuery.removeEventListener("change", handler);
+    };
   }, []);
 
   const effectiveMode: "light" | "dark" =

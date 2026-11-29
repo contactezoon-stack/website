@@ -1,200 +1,155 @@
-import { NextResponse } from "next/server";
-import { uploadBufferToR2 } from "@/lib/r2";
-import { randomUUID } from "crypto";
-import fs from "fs/promises";
-import path from "path";
-import { 
-  parseMusanedText, 
-  extractTextFromPdfBuffer,
-  extractImagesFromPdfBuffer,
-  ParsedMusanedCv
-} from "@/lib/parsers/musaned";
+import { getCurrentSession } from "@/lib/auth/session";
+import { recordSystemAudit } from "@/lib/audit";
+import { parseMusanedText, extractTextFromPdfBuffer, extractImagesFromPdfBuffer } from "@/lib/parsers/musaned";
+import { BodySizeError, MAX_DOCUMENT_BODY, readBoundedBody, readMultipart, validateMedia } from "@/lib/security/media-policy";
+import { canUploadMedia, getWorkerMediaId } from "@/lib/security/worker-media-access";
+import { getWorkerMediaRecord, readWorkerMediaBuffer, storeWorkerMedia } from "@/lib/security/worker-media";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
 
-export async function POST(req: Request) {
-  try {
-    const contentType = req.headers.get("content-type") || "";
+const MAX_TEXT = 100_000;
+const noStore = { "Cache-Control": "no-store" };
 
-    // 1. Handling application/json (Pasted text or already uploaded URL)
-    if (contentType.includes("application/json")) {
-      const body = await req.json();
-      const rawText = body.text || "";
-      const pdfUrl = body.pdfUrl || "";
-
-      if (!rawText.trim()) {
-        return NextResponse.json(
-          { success: false, error: "النص المطلوب تحليله فارغ" },
-          { status: 400 }
-        );
-      }
-
-      const parsedData = parseMusanedText(rawText);
-      if (pdfUrl) {
-        parsedData.uploadedCvPdfUrl = pdfUrl;
-      }
-
-      return NextResponse.json({
-        success: true,
-        data: parsedData,
-        message: "تم استخراج بيانات سيرة مساند بنجاح من النص",
-      });
+async function attachExtractedImages(
+  userId: string,
+  data: ReturnType<typeof parseMusanedText>,
+  portrait: Buffer | null,
+  passport: Buffer | undefined,
+) {
+  if (passport) {
+    const passMime = passport[0] === 0x89 ? "image/png" : "image/jpeg";
+    const passName = passport[0] === 0x89 ? "passport.png" : "passport.jpg";
+    if (validateMedia("passport-scans", passName, passMime, passport)) {
+      data.passportPhotoUrl = (
+        await storeWorkerMedia({ userId, category: "passport-scans", contentType: passMime, buffer: passport })
+      ).publicUrl;
     }
-
-    // 2. Handling multipart/form-data (File upload: PDF or image)
-    const formData = await req.formData();
-    const file = formData.get("file") as File | null;
-    const manualText = (formData.get("text") as string) || "";
-
-    if (!file && !manualText) {
-      return NextResponse.json(
-        { success: false, error: "يرجى اختيار ملف سيرة ذاتية أو لصق نص السيرة" },
-        { status: 400 }
-      );
+  }
+  if (portrait) {
+    const portMime = portrait[0] === 0x89 ? "image/png" : "image/jpeg";
+    const portName = portrait[0] === 0x89 ? "portrait.png" : "portrait.jpg";
+    if (validateMedia("personal-photos", portName, portMime, portrait)) {
+      data.personalPhotoUrl = (
+        await storeWorkerMedia({ userId, category: "personal-photos", contentType: portMime, buffer: portrait })
+      ).publicUrl;
     }
-
-    let uploadedCvPdfUrl = "";
-    let extractedPersonalPhotoUrl = "";
-    let extractedPassportPhotoUrl = "";
-    let extractedText = manualText;
-
-    if (file) {
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      const extension = file.name.split(".").pop()?.toLowerCase() || "pdf";
-      const isPdf = file.type === "application/pdf" || extension === "pdf";
-
-      console.log("=== PARSE-MUSANED RECEIVED ===");
-      console.log("File Name:", file.name);
-      console.log("File Type:", file.type);
-      console.log("File Size:", file.size, "bytes");
-      console.log("Client Text Length:", manualText.length);
-
-      // Save debug copy to inspect format
-      try {
-        await fs.writeFile(path.join(process.cwd(), `debug-last-uploaded.${extension}`), buffer);
-      } catch (e) {
-        console.warn("Could not save debug file:", e);
-      }
-
-      // If PDF, always extract high-precision text streams and CMaps from buffer
-      if (isPdf) {
-        const streamText = extractTextFromPdfBuffer(buffer);
-        if (streamText && streamText.trim().length > 20) {
-          extractedText = streamText;
-        }
-
-        // Extract portrait photo and passport scan images embedded in Musaned PDF
-        const { personalPhotoBuffer, passportPhotoBuffer } = extractImagesFromPdfBuffer(buffer);
-
-        // Upload personal portrait photo if extracted
-        if (personalPhotoBuffer) {
-          const photoKey = `contract-docs/musaned-photo-${Date.now()}-${randomUUID()}.jpg`;
-          try {
-            const photoRes = await uploadBufferToR2({
-              key: photoKey,
-              buffer: personalPhotoBuffer,
-              contentType: "image/jpeg",
-            });
-            extractedPersonalPhotoUrl = photoRes.publicUrl;
-          } catch {
-            try {
-              const localDir = path.join(process.cwd(), "public", "uploads", "contract-docs");
-              await fs.mkdir(localDir, { recursive: true });
-              const fileName = `musaned-photo-${Date.now()}-${randomUUID()}.jpg`;
-              await fs.writeFile(path.join(localDir, fileName), personalPhotoBuffer);
-              extractedPersonalPhotoUrl = `/uploads/contract-docs/${fileName}`;
-            } catch (err) {}
-          }
-        }
-
-        // Upload passport scan image if extracted
-        if (passportPhotoBuffer) {
-          const passportKey = `contract-docs/musaned-passport-${Date.now()}-${randomUUID()}.jpg`;
-          try {
-            const passRes = await uploadBufferToR2({
-              key: passportKey,
-              buffer: passportPhotoBuffer,
-              contentType: "image/jpeg",
-            });
-            extractedPassportPhotoUrl = passRes.publicUrl;
-          } catch {
-            try {
-              const localDir = path.join(process.cwd(), "public", "uploads", "contract-docs");
-              await fs.mkdir(localDir, { recursive: true });
-              const fileName = `musaned-passport-${Date.now()}-${randomUUID()}.jpg`;
-              await fs.writeFile(path.join(localDir, fileName), passportPhotoBuffer);
-              extractedPassportPhotoUrl = `/uploads/contract-docs/${fileName}`;
-            } catch (err) {}
-          }
-        }
-      }
-
-      // Upload file to Cloudflare R2 / storage
-      const uniqueKey = `contract-docs/musaned-cv-${Date.now()}-${randomUUID()}.${extension}`;
-      try {
-        const r2Result = await uploadBufferToR2({
-          key: uniqueKey,
-          buffer,
-          contentType: file.type || (isPdf ? "application/pdf" : "image/jpeg"),
-        });
-        uploadedCvPdfUrl = r2Result.publicUrl;
-      } catch (uploadErr: any) {
-        console.warn("Cloudflare R2 upload for Musaned CV failed, trying local fallback:", uploadErr?.message);
-        try {
-          const localDir = path.join(process.cwd(), "public", "uploads", "contract-docs");
-          await fs.mkdir(localDir, { recursive: true });
-          const fileName = `musaned-cv-${Date.now()}-${randomUUID()}.${extension}`;
-          await fs.writeFile(path.join(localDir, fileName), buffer);
-          uploadedCvPdfUrl = `/uploads/contract-docs/${fileName}`;
-        } catch (localErr) {
-          console.warn("Local storage fallback failed:", localErr);
-        }
-      }
-    }
-
-    // Parse extracted or manual text
-    const parsedData: ParsedMusanedCv = parseMusanedText(extractedText);
-    if (uploadedCvPdfUrl) {
-      parsedData.uploadedCvPdfUrl = uploadedCvPdfUrl;
-    }
-    if (extractedPersonalPhotoUrl) {
-      parsedData.personalPhotoUrl = extractedPersonalPhotoUrl;
-    }
-    if (extractedPassportPhotoUrl) {
-      parsedData.passportPhotoUrl = extractedPassportPhotoUrl;
-    }
-
-    const hasMeaningfulData = Boolean(
-      parsedData.fullNameAr ||
-      parsedData.fullNameEn ||
-      parsedData.passportNumber ||
-      parsedData.workerNationalId
-    );
-
-    if (!hasMeaningfulData) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "تعذر استخراج حقول السيرة تلقائياً من هذا الملف (قد يكون صورة ممسوحة ضوئياً بدون نصوص مضمنة). يرجى نسخ نص السيرة ولصقه في تبويب 'لصق نص مساند المنسوخ' لتعبئة الـ 20 حقلاً فورياً.",
-          fileUrl: uploadedCvPdfUrl,
-          requiresManualPaste: true,
-        },
-        { status: 422 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: parsedData,
-      rawExtractedLength: extractedText.length,
-      fileUrl: uploadedCvPdfUrl,
-      message: "تم استخراج بيانات سيرة مساند بنجاح",
-    });
-  } catch (error: any) {
-    console.error("Error in /api/workers/parse-musaned:", error);
-    return NextResponse.json(
-      { success: false, error: error.message || "حدث خطأ أثناء معالجة سيرة مساند" },
-      { status: 500 }
-    );
   }
 }
 
+export async function POST(request: Request) {
+  const user = await getCurrentSession();
+  if (!user) return Response.json({ success: false, error: "يرجى تسجيل الدخول" }, { status: 401 });
+  if (!canUploadMedia(user, "contract-docs") || !isSameOriginRequest(request)) {
+    return Response.json({ success: false, error: "غير مصرح بتحليل السيرة" }, { status: 403 });
+  }
+  const rate = await enforceRateLimit({ namespace: "musaned", identifier: user.id, limit: 18, windowMs: 60_000 });
+  if (!rate.allowed) return Response.json({ success: false, error: "تجاوزت عدد محاولات التحليل" }, { status: 429 });
+
+  try {
+    if (request.headers.get("content-type")?.startsWith("application/json")) {
+      const bytes = await readBoundedBody(request.body, MAX_TEXT * 4, request.headers.get("content-length"));
+      const body = JSON.parse(bytes.toString("utf8"));
+      const rawText = typeof body?.text === "string" ? body.text : "";
+      const id = typeof body?.pdfUrl === "string" ? getWorkerMediaId(body.pdfUrl) : null;
+
+      let resolvedText = rawText;
+      let portrait: Buffer | null = null;
+      let passport: Buffer | undefined;
+      let verifiedPdfUrl = "";
+
+      if (id) {
+        const record = await getWorkerMediaRecord(id);
+        if (record?.media.ownerId === user.id && record.media.category === "contract-docs" && !record.worker) {
+          verifiedPdfUrl = body.pdfUrl;
+          if (record.media.contentType === "application/pdf") {
+            const pdfBuffer = await readWorkerMediaBuffer(id, 15 * 1024 * 1024).catch(() => null);
+            if (pdfBuffer) {
+              if (!resolvedText.trim() || resolvedText.trim().length < 20) {
+                const streamText = extractTextFromPdfBuffer(pdfBuffer).trim();
+                if (streamText.length > 20) resolvedText = streamText.slice(0, MAX_TEXT);
+              }
+              const images = extractImagesFromPdfBuffer(pdfBuffer);
+              portrait = images.personalPhotoBuffer;
+              passport = images.passportPhotoBuffer ?? undefined;
+            }
+          }
+        }
+      }
+
+      if (!resolvedText.trim() || resolvedText.length > MAX_TEXT) {
+        return Response.json(
+          {
+            success: false,
+            error: "نص السيرة غير صالح أو تعذر استخراجه تلقائياً. يرجى لصق النص يدوياً.",
+            ...(verifiedPdfUrl ? { fileUrl: verifiedPdfUrl, requiresManualPaste: true } : {}),
+          },
+          { status: verifiedPdfUrl ? 422 : 400, headers: noStore },
+        );
+      }
+
+      const data = parseMusanedText(resolvedText);
+      if (verifiedPdfUrl) {
+        data.uploadedCvPdfUrl = verifiedPdfUrl;
+      }
+
+      if (!data.fullNameAr && !data.fullNameEn && !data.passportNumber && !data.workerNationalId) {
+        return Response.json(
+          {
+            success: false,
+            error: "تعذر استخراج بيانات السيرة. يرجى لصق النص يدوياً.",
+            ...(verifiedPdfUrl ? { fileUrl: verifiedPdfUrl, requiresManualPaste: true } : {}),
+          },
+          { status: 422, headers: noStore },
+        );
+      }
+
+      await attachExtractedImages(user.id, data, portrait, passport);
+
+      return Response.json({ success: true, data, ...(verifiedPdfUrl ? { fileUrl: verifiedPdfUrl } : {}) }, { headers: noStore });
+    }
+
+    const form = await readMultipart(request, MAX_DOCUMENT_BODY);
+    const file = form.get("file");
+    const text = form.get("text");
+    if ((file !== null && !(file instanceof File)) || (text !== null && (typeof text !== "string" || text.length > MAX_TEXT))
+      || (!file && !text)) return Response.json({ success: false, error: "يرجى اختيار ملف أو لصق نص صالح" }, { status: 400 });
+
+    let extractedText = typeof text === "string" ? text : "";
+    let documentUrl = "";
+    let portrait: Buffer | null = null;
+    let passport: Buffer | undefined;
+    if (file instanceof File) {
+      if (file.size > 15 * 1024 * 1024) throw new BodySizeError();
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const detected = validateMedia("contract-docs", file.name, file.type, buffer);
+      if (!detected) return Response.json({ success: false, error: "نوع الوثيقة غير مدعوم" }, { status: 415 });
+
+      if (detected.contentType === "application/pdf") {
+        const streamText = extractTextFromPdfBuffer(buffer).trim();
+        if (streamText.length > 20) extractedText = streamText.slice(0, MAX_TEXT);
+        const images = extractImagesFromPdfBuffer(buffer);
+        portrait = images.personalPhotoBuffer;
+        passport = images.passportPhotoBuffer ?? undefined;
+      }
+      const document = await storeWorkerMedia({
+        userId: user.id, category: "contract-docs", contentType: detected.contentType, buffer,
+      });
+      documentUrl = document.publicUrl;
+      await recordSystemAudit({ userId: user.id, action: "media.import", entityType: "contract-docs", entityId: document.key });
+    }
+
+    const data = parseMusanedText(extractedText);
+    if (documentUrl) data.uploadedCvPdfUrl = documentUrl;
+
+    if (!data.fullNameAr && !data.fullNameEn && !data.passportNumber && !data.workerNationalId) {
+      return Response.json({ success: false, error: "تعذر استخراج بيانات السيرة. يرجى لصق النص يدويًا.",
+        fileUrl: documentUrl, requiresManualPaste: true }, { status: 422, headers: noStore });
+    }
+
+    await attachExtractedImages(user.id, data, portrait, passport);
+    return Response.json({ success: true, data, fileUrl: documentUrl, rawExtractedLength: extractedText.length }, { headers: noStore });
+  } catch (error) {
+    return Response.json({ success: false, error: error instanceof BodySizeError ? "حجم الوثيقة أكبر من الحد المسموح" : "تعذرت معالجة سيرة مساند" },
+      { status: error instanceof BodySizeError ? 413 : error instanceof SyntaxError || error instanceof TypeError ? 400 : 503, headers: noStore });
+  }
+}

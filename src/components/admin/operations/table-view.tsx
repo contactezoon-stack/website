@@ -278,17 +278,19 @@ export function OperationsTableView({
                       </div>
 
                       {/* Button to edit all client details inline */}
-                      <div className="mt-2.5">
-                        <button
-                          type="button"
-                          onClick={() => setEditingClientContractId(c.id)}
-                          className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
-                          title={isAr ? "تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل" : "Edit client & visa details directly"}
-                        >
-                          <UserCog className="w-3 h-3 text-teal-700" />
-                          <span>{isAr ? "تغيير بيانات العميل" : "Edit Client"}</span>
-                        </button>
-                      </div>
+                      {currentUserRole !== "external_agency" && (
+                        <div className="mt-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingClientContractId(c.id)}
+                            className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[10px] font-bold border border-teal-200 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
+                            title={isAr ? "تغيير وتعديل بيانات العميل والتأشيرة مباشرة بدون مودل" : "Edit client & visa details directly"}
+                          >
+                            <UserCog className="w-3 h-3 text-teal-700" />
+                            <span>{isAr ? "تغيير بيانات العميل" : "Edit Client"}</span>
+                          </button>
+                        </div>
+                      )}
                     </>
                   )}
                 </td>
@@ -299,7 +301,7 @@ export function OperationsTableView({
                     <a
                       href={
                         c.worker.generatedCvPdfUrl ||
-                        `/cv/${c.worker.referenceCode}`
+                        `/workers/${c.worker.referenceCode}`
                       }
                       target="_blank"
                       rel="noopener noreferrer"
@@ -324,34 +326,36 @@ export function OperationsTableView({
                       <div className="text-[11px] text-slate-600 font-mono font-bold mt-1">
                         {c.worker.passportNumber}
                       </div>
-                      <div className="mt-1.5 flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onReassignWorker?.(c)}
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold transition-colors cursor-pointer"
-                          title={isAr ? "تغيير العاملة واختيار بديلة للعقد" : "Reassign worker"}
-                        >
-                          <UserCheck className="w-2.5 h-2.5 text-amber-700" />
-                          <span>{isAr ? "تغيير" : "Change"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onEditWorker?.({
-                              id: c.worker.id,
-                              fullNameEn: c.worker.fullNameEn,
-                              fullNameAr: c.worker.fullNameAr,
-                              passportNumber: c.worker.passportNumber,
-                              personalPhotoUrl: c.worker.personalPhotoUrl,
-                            })
-                          }
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold transition-colors cursor-pointer"
-                          title={isAr ? "تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)" : "Edit worker details"}
-                        >
-                          <Edit3 className="w-2.5 h-2.5 text-slate-600" />
-                          <span>{isAr ? "تعديل" : "Edit"}</span>
-                        </button>
-                      </div>
+                      {currentUserRole !== "external_agency" && (
+                        <div className="mt-1.5 flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onReassignWorker?.(c)}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold transition-colors cursor-pointer"
+                            title={isAr ? "تغيير العاملة واختيار بديلة للعقد" : "Reassign worker"}
+                          >
+                            <UserCheck className="w-2.5 h-2.5 text-amber-700" />
+                            <span>{isAr ? "تغيير" : "Change"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onEditWorker?.({
+                                id: c.worker.id,
+                                fullNameEn: c.worker.fullNameEn,
+                                fullNameAr: c.worker.fullNameAr,
+                                passportNumber: c.worker.passportNumber,
+                                personalPhotoUrl: c.worker.personalPhotoUrl,
+                              })
+                            }
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[10px] font-bold transition-colors cursor-pointer"
+                            title={isAr ? "تعديل اسم ورقم جواز العاملة في السيرة الذاتية (CV)" : "Edit worker details"}
+                          >
+                            <Edit3 className="w-2.5 h-2.5 text-slate-600" />
+                            <span>{isAr ? "تعديل" : "Edit"}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </td>
@@ -425,7 +429,7 @@ export function OperationsTableView({
                         options={wafidOptions}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
-                            medicalStatus: val as any,
+                            medicalStatus: val as "unspecified" | "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit",
                           })
                         }
                         size="sm"
@@ -532,7 +536,7 @@ export function OperationsTableView({
                         options={visaStampingOptions}
                         onChange={(val) =>
                           onInlineUpdate(c.id, {
-                            visaStampingStatus: val as any,
+                            visaStampingStatus: val as "unspecified" | "pending" | "visa_stamped" | "visa_rejected",
                           })
                         }
                         size="sm"

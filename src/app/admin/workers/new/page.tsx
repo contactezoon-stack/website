@@ -1,8 +1,9 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { Metadata } from "next";
 import { Suspense } from "react";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { ensureDefaultAgencies } from "@/lib/actions/workers";
+import { getWorkerAgencyOptions } from "@/lib/workers/agency-options";
 import { AddWorkerWizard } from "@/components/admin/workers/add-worker-wizard";
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ export default async function NewWorkerPage() {
   if (!user) {
     redirect("/admin/login");
   }
+  if (!hasModuleCapability(user, "workers_add", "canCreate")) redirect("/admin/unauthorized");
 
   // Only Admin, Employee or External Agency can register new candidates
   if (user.role !== "admin" && user.role !== "employee" && user.role !== "external_agency") {
@@ -23,7 +25,7 @@ export default async function NewWorkerPage() {
   }
 
   // Fetch agencies list for dropdown assignment
-  const agencies = await ensureDefaultAgencies();
+  const agencies = await getWorkerAgencyOptions();
 
   let agencyName = user.agencyName;
   if (user.role === "external_agency" && user.agencyId && !agencyName) {

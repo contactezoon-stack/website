@@ -1,3 +1,4 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
@@ -22,6 +23,7 @@ export default async function AdminDashboardPage() {
   if (session.role === "external_agency") {
     redirect("/admin/agency");
   }
+  if (!hasModuleCapability(session, "dashboard", "canView")) redirect("/admin/unauthorized");
 
   const { 
     stats, 

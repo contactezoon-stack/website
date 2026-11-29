@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
 import { HERO_POSTERS } from "./home-hero-pro-slider";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 
 interface HomeHeroProps {
   heroBannerImages?: string[];
@@ -47,13 +48,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const slideDuration = 5500;
-
-  // Reset currentSlide if slides change and index becomes out of bounds
-  useEffect(() => {
-    if (currentSlide >= slides.length) {
-      setCurrentSlide(0);
-    }
-  }, [slides.length, currentSlide]);
+  const activeSlide = currentSlide < slides.length ? currentSlide : 0;
 
   // Synchronized Auto-Slider (only runs when there is more than 1 slide)
   useEffect(() => {
@@ -78,15 +73,16 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
           <div
             key={slide.id}
             className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              currentSlide === idx ? "opacity-100 z-1" : "opacity-0 z-0"
+              activeSlide === idx ? "opacity-100 z-1" : "opacity-0 z-0"
             }`}
           >
             <Image
               src={slide.image}
               alt={locale === "en" ? slide.titleEn : slide.titleAr}
               fill
-              priority={idx === 0}
-              unoptimized
+              preload={idx === 0}
+              fetchPriority={idx === 0 ? "high" : "auto"}
+              unoptimized={isUnoptimizedImageSrc(slide.image)}
               sizes="100vw"
               className="object-cover object-center transition-opacity duration-700"
             />
@@ -94,6 +90,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
         ))}
 
         {/* Ambient Teal Glows */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#061822]/75 via-[#061822]/45 to-[#061822]/85 z-2" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_25%,rgba(32,114,129,0.25)_0%,transparent_55%)] z-2" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_80%,rgba(40,133,150,0.18)_0%,transparent_55%)] z-2" />
       </div>
@@ -115,7 +112,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
             {/* Button 1: Browse CVs / Request Worker */}
             <Link
               href="/workers"
-              className="w-full sm:w-auto justify-center px-3.5 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold sm:font-black shadow-[0_8px_20px_rgba(32,114,129,0.35)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer group "
+              className="w-full sm:w-auto min-h-[44px] justify-center px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold sm:font-black shadow-[0_8px_20px_rgba(32,114,129,0.35)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer group "
             >
               <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white group-hover:!text-[#207281] shrink-0" />
               <span className="text-white group-hover:!text-[#207281] transition-colors duration-300 whitespace-nowrap">
@@ -128,7 +125,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
             {/* Button 2: Track Order */}
             <Link
               href="/track"
-              className="w-full sm:w-auto justify-center px-3.5 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer group "
+              className="w-full sm:w-auto min-h-[44px] justify-center px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2 cursor-pointer group "
             >
               <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white stroke-[2.5] group-hover:!text-[#207281] shrink-0" />
               <span className="text-white group-hover:!text-[#207281] transition-colors duration-300 whitespace-nowrap">
@@ -149,7 +146,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
                   section.scrollIntoView({ behavior: "smooth" });
                 }
               }}
-              className="w-full sm:w-auto justify-center px-3.5 sm:px-6 lg:px-8 py-2 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer group "
+              className="w-full sm:w-auto min-h-[44px] justify-center px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer group "
             >
               <Headphones className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white group-hover:!text-[#207281] shrink-0" />
               <span className="text-white group-hover:!text-[#207281] transition-colors duration-300 whitespace-nowrap">
@@ -160,23 +157,27 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
 
           {/* Slider Indicators (Only displayed if more than 1 image is configured) */}
           {slides.length > 1 && (
-            <div className="pt-3 sm:pt-4 flex items-center justify-center gap-2.5">
+            <div className="pt-2 sm:pt-3 flex items-center justify-center gap-1">
               {slides.map((slide, idx) => (
                 <button
                   key={slide.id}
                   type="button"
                   onClick={() => setCurrentSlide(idx)}
-                  className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    currentSlide === idx
-                      ? "w-9 bg-[#207281]"
-                      : "w-2.5 bg-white/40 hover:bg-white/75"
-                  }`}
+                  className="p-2.5 cursor-pointer flex items-center justify-center min-w-[44px] min-h-[44px]"
                   aria-label={
                     locale === "en"
                       ? `Show slide ${idx + 1}`
                       : `عرض الشريحة ${idx + 1}`
                   }
-                />
+                >
+                  <span
+                    className={`block h-2.5 rounded-full transition-all duration-300 ${
+                      activeSlide === idx
+                        ? "w-9 bg-[#207281]"
+                        : "w-2.5 bg-white/40 hover:bg-white/75"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}

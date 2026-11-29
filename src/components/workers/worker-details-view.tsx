@@ -7,9 +7,9 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { WorkerCV } from "@/types/worker";
-import { MOCK_WORKERS } from "@/data/workers-data";
 import { WorkerCard } from "./worker-card";
 import { useTranslation } from "@/i18n/context";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 import {
   ArrowLeft,
   ArrowRight,
@@ -49,9 +49,10 @@ import { useSystemSettings } from "@/context/settings-context";
 
 interface WorkerDetailsViewProps {
   worker: WorkerCV;
+  isStaff?: boolean;
 }
 
-export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
+export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsViewProps) {
   const { locale, direction } = useTranslation();
   const { getWhatsAppUrl, contactPhone } = useSystemSettings();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -154,10 +155,8 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
     widowed: locale === "en" ? "Widowed" : "أرملة",
   }[worker.maritalStatus];
 
-  // Similar workers
-  const similarWorkers = MOCK_WORKERS.filter(
-    (w) => w.id !== worker.id && w.nationality === worker.nationality,
-  ).slice(0, 3);
+  // Similar workers (from live DB only; no synthetic mock fallback)
+  const similarWorkers: WorkerCV[] = [];
 
   return (
     <div
@@ -269,7 +268,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
 
           {viewMode === "official_cv" ? (
             <div className="max-w-5xl mx-auto mb-12">
-              <OfficialCvSheet worker={worker} showActions={true} />
+              <OfficialCvSheet worker={worker} showActions={true} maskPassport={!isStaff} />
             </div>
           ) : (
             /* Main Worker Profile Grid */
@@ -321,7 +320,8 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                         src={worker.personalPhotoUrl}
                         alt={displayName}
                         fill
-                        priority
+                        preload
+                        unoptimized={isUnoptimizedImageSrc(worker.personalPhotoUrl)}
                         className="object-cover object-top"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
@@ -363,6 +363,7 @@ export function WorkerDetailsView({ worker }: WorkerDetailsViewProps) {
                             src={worker.personalPhotoUrl}
                             alt={displayName}
                             fill
+                            unoptimized={isUnoptimizedImageSrc(worker.personalPhotoUrl)}
                             className="object-cover object-top opacity-40 blur-xs"
                           />
                           <div className="relative z-1 flex flex-col items-center">

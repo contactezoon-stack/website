@@ -47,8 +47,8 @@ export function DeleteUserModal({
       } else {
         setError(res.error || (isAr ? "فشل حذف المستخدم" : "Failed to delete user"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setLoading(false);
     }

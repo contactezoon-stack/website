@@ -59,9 +59,9 @@ export function MediaUploaderCard({
       });
 
       onChange(result.publicUrl);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Upload error:", err);
-      setError(err?.message || (isAr ? "فشل رفع الملف. يرجى المحاولة مجدداً." : "Upload failed. Please try again."));
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "فشل رفع الملف. يرجى المحاولة مجدداً." : "Upload failed. Please try again."));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {

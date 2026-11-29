@@ -31,6 +31,7 @@ import {
   updateAgencyCandidateOperationAction,
 } from "@/lib/actions/agency";
 import { useTranslation } from "@/i18n/context";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 import {
   StatusSelectDropdown,
   getWafidStatusConfig,
@@ -55,7 +56,7 @@ interface AgencyContractsViewProps {
   };
   initialStats: AgencyPortalStats;
   currentUserRole: string;
-  airportOptions?: any[];
+  airportOptions?: { value: string; label: string; badgeBg: string; badgeText: string; badgeBorder: string }[];
 }
 
 export function AgencyContractsView({
@@ -117,7 +118,7 @@ export function AgencyContractsView({
     contractId: string | null,
     candidateId: string,
     field: string,
-    value: any
+    value: string
   ) => {
     if (!contractId) return;
 
@@ -125,12 +126,12 @@ export function AgencyContractsView({
       prev.map((c) => (c.id === candidateId ? { ...c, [field]: value } : c))
     );
 
-    const partial: Record<string, any> = {};
-    if (field === "medicalStatus") partial.medicalStatus = value;
+    const partial: Parameters<typeof updateAgencyCandidateOperationAction>[1] = {};
+    if (field === "medicalStatus") partial.medicalStatus = value as AgencyCandidateItem["medicalStatus"];
     if (field === "trainingStatusName") partial.trainingStatusName = value;
-    if (field === "wekalaStatus") partial.wekalaStatus = value;
+    if (field === "wekalaStatus") partial.wekalaStatus = value as AgencyCandidateItem["wekalaStatus"];
     if (field === "wekalaNumber") partial.wekalaNumber = value;
-    if (field === "visaStatus") partial.visaStampingStatus = value;
+    if (field === "visaStatus") partial.visaStampingStatus = value as AgencyCandidateItem["visaStatus"];
     if (field === "travelDate") partial.travelDate = value;
     if (field === "arrivalDate") partial.arrivalDate = value;
     if (field === "arrivalTime") partial.arrivalTime = value;
@@ -151,10 +152,10 @@ export function AgencyContractsView({
           text: res.error || (isAr ? "فشل التحديث" : "Failed to update"),
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
-        text: err?.message || (isAr ? "حدث خطأ غير متوقع" : "Unexpected error"),
+        text: err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "Unexpected error"),
       });
     } finally {
       setTimeout(() => setSavingId(null), 1000);
@@ -378,7 +379,7 @@ export function AgencyContractsView({
                       <div className="flex items-center gap-2.5">
                         <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
                           {c.photoUrl ? (
-                            <Image src={c.photoUrl} alt={c.candidateName} fill className="object-cover" />
+                            <Image src={c.photoUrl} alt={c.candidateName} fill unoptimized={isUnoptimizedImageSrc(c.photoUrl)} className="object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center font-bold text-slate-400 text-xs">
                               {c.candidateName.slice(0, 2)}
@@ -489,7 +490,7 @@ export function AgencyContractsView({
                   <StatusSelectDropdown
                     value={editingCandidate.medicalStatus}
                     options={wafidStatusOptions}
-                    onChange={(val) => setEditingCandidate({ ...editingCandidate, medicalStatus: val as any })}
+                    onChange={(val) => setEditingCandidate({ ...editingCandidate, medicalStatus: val as AgencyCandidateItem["medicalStatus"] })}
                   />
                 </div>
 
@@ -501,7 +502,7 @@ export function AgencyContractsView({
                   <StatusSelectDropdown
                     value={editingCandidate.visaStatus}
                     options={visaStatusOptions}
-                    onChange={(val) => setEditingCandidate({ ...editingCandidate, visaStatus: val as any })}
+                    onChange={(val) => setEditingCandidate({ ...editingCandidate, visaStatus: val as AgencyCandidateItem["visaStatus"] })}
                   />
                 </div>
 
@@ -513,7 +514,7 @@ export function AgencyContractsView({
                   <StatusSelectDropdown
                     value={editingCandidate.wekalaStatus}
                     options={wekalaStatusOptions}
-                    onChange={(val) => setEditingCandidate({ ...editingCandidate, wekalaStatus: val as any })}
+                    onChange={(val) => setEditingCandidate({ ...editingCandidate, wekalaStatus: val as AgencyCandidateItem["wekalaStatus"] })}
                   />
                 </div>
 

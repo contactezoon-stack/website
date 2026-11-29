@@ -1,103 +1,55 @@
-import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { getCurrentSession } from "@/lib/auth/session";
+import { recordSystemAudit } from "@/lib/audit";
 import { uploadBufferToR2 } from "@/lib/r2";
-import { randomUUID } from "crypto";
-import fs from "fs/promises";
-import path from "path";
+import { BodySizeError, getMediaPolicy, MAX_UPLOAD_BODY, readMultipart, validateMedia } from "@/lib/security/media-policy";
+import { canUploadMedia } from "@/lib/security/worker-media-access";
+import { storeWorkerMedia } from "@/lib/security/worker-media";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
 
-const ALLOWED_FOLDERS = new Set([
-  "personal-photos",
-  "standing-photos",
-  "passport-scans",
-  "worker-videos",
-  "contract-docs",
-  "hero-banners",
-  "brand-fonts",
-]);
+export async function POST(request: Request) {
+  const user = await getCurrentSession();
+  if (!user || user.role === "client") return Response.json({ error: "يرجى تسجيل الدخول" }, { status: 401 });
+  if (!isSameOriginRequest(request)) return Response.json({ error: "طلب غير مصرح" }, { status: 403 });
+  const rate = await enforceRateLimit({ namespace: "upload", identifier: user.id, limit: 40, windowMs: 60_000 });
+  if (!rate.allowed) return Response.json({ error: "تجاوزت عدد محاولات الرفع" }, { status: 429 });
 
-export async function POST(req: Request) {
   try {
-    const formData = await req.formData();
-    const file = formData.get("file") as File | null;
-    const folder = (formData.get("folder") as string) || "general";
+    const form = await readMultipart(request, MAX_UPLOAD_BODY);
+    const folder = getMediaPolicy(form.get("folder"));
+    if (!folder) return Response.json({ error: "فئة الملف غير صالحة" }, { status: 400 });
+    if (!canUploadMedia(user, folder.category)) return Response.json({ error: "صلاحية الرفع غير متاحة" }, { status: 403 });
 
-    if (!file) {
-      return NextResponse.json({ error: "الملف مطلوب" }, { status: 400 });
-    }
+    const file = form.get("file");
+    if (!(file instanceof File) || !file.size) return Response.json({ error: "اختر ملفًا صالحًا" }, { status: 400 });
+    if (file.size > folder.maxBytes) return Response.json({ error: "حجم الملف أكبر من الحد المسموح" }, { status: 413 });
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const detected = validateMedia(folder.category, file.name, file.type, buffer);
+    if (!detected) return Response.json({ error: "نوع الملف أو محتواه غير مدعوم" }, { status: 415 });
 
-    const safeFolder = ALLOWED_FOLDERS.has(folder) ? folder : "general";
-    const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
-    const uniqueKey = `${safeFolder}/${Date.now()}-${randomUUID()}.${extension}`;
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    try {
-      // 1. Try uploading directly to Cloudflare R2 from server (NO browser CORS restrictions!)
-      const r2Result = await uploadBufferToR2({
-        key: uniqueKey,
-        buffer,
-        contentType: file.type || "application/octet-stream",
-      });
-
-      return NextResponse.json({
-        success: true,
-        publicUrl: r2Result.publicUrl,
-        key: r2Result.key,
-        storage: "r2",
-      });
-    } catch (r2Error: any) {
-      console.error("Cloudflare R2 upload failed:", r2Error?.message || r2Error);
-
-      const isServerless = Boolean(
-        process.env.VERCEL ||
-        process.env.AWS_LAMBDA_FUNCTION_NAME ||
-        process.env.NETLIFY ||
-        process.cwd().startsWith("/var/task")
-      );
-
-      // On serverless hosts (like Vercel / AWS Lambda), the filesystem is read-only (/var/task)
-      // and cannot write to public/uploads. Media must be stored on Cloudflare R2.
-      if (isServerless) {
-        return NextResponse.json(
-          {
-            error:
-              "فشل الرفع السحابي لـ Cloudflare R2: يرجى التأكد من إضافة متغيرات R2 (CLOUDFLARE_R2_ACCOUNT_ID, ACCESS_KEY, SECRET_KEY) في لوحة تحكم استضافة Vercel (Environment Variables).",
-            details: r2Error?.message,
-          },
-          { status: 500 }
-        );
-      }
-
-      // 2. Resilient local storage fallback (Only for local development)
+    let result;
+    if (folder.private) {
+      result = await storeWorkerMedia({ userId: user.id, category: folder.category, contentType: detected.contentType, buffer });
+    } else {
+      const name = randomUUID() + "." + detected.extension;
+      const key = folder.category + "/" + name;
       try {
-        const localUploadDir = path.join(process.cwd(), "public", "uploads", safeFolder);
-        await fs.mkdir(localUploadDir, { recursive: true });
-
-        const fileName = `${Date.now()}-${randomUUID()}.${extension}`;
-        const filePath = path.join(localUploadDir, fileName);
-        await fs.writeFile(filePath, buffer);
-
-        const localPublicUrl = `/uploads/${safeFolder}/${fileName}`;
-
-        return NextResponse.json({
-          success: true,
-          publicUrl: localPublicUrl,
-          key: `${safeFolder}/${fileName}`,
-          storage: "local",
-        });
-      } catch (localError: any) {
-        console.error("Local fallback storage error:", localError);
-        return NextResponse.json(
-          { error: `فشل الحفظ المحلي: ${localError?.message}` },
-          { status: 500 }
-        );
+        result = await uploadBufferToR2({ key, buffer, contentType: detected.contentType });
+      } catch (error) {
+        if (process.env.NODE_ENV === "production") throw error;
+        const targetDir = join(process.cwd(), "public", "uploads", folder.category);
+        await mkdir(targetDir, { recursive: true });
+        await writeFile(join(targetDir, name), buffer, { flag: "wx" });
+        result = { key, publicUrl: "/api/local-media/" + key };
       }
     }
-  } catch (error: any) {
-    console.error("Upload API route error:", error);
-    return NextResponse.json(
-      { error: error?.message || "فشل رفع الملف" },
-      { status: 500 }
-    );
+    await recordSystemAudit({ userId: user.id, action: "media.upload", entityType: folder.category, entityId: result.key });
+    return Response.json({ success: true, ...result }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return Response.json({ error: error instanceof BodySizeError ? "حجم الملف أكبر من الحد المسموح" : "تعذر رفع الملف" },
+      { status: error instanceof BodySizeError ? 413 : error instanceof TypeError ? 400 : 503 });
   }
 }

@@ -18,7 +18,7 @@ export const clients = pgTable("clients", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: text("user_id").references(() => users.id, { onDelete: "set null" }), // مرتبط بحساب إن وُجد
   fullName: varchar("full_name", { length: 255 }).notNull(),
-  nationalId: varchar("national_id", { length: 10 }).notNull().unique(), // رقم الهوية/الإقامة 10 أرقام فريد
+  nationalId: varchar("national_id", { length: 10 }).unique(), // رقم الهوية/الإقامة 10 أرقام فريد عند التحقق
   hijriBirthDate: varchar("hijri_birth_date", { length: 30 }),           // تاريخ الميلاد بالهجري (مثال: 1405/08/12هـ)
   primaryPhone: varchar("primary_phone", { length: 20 }).notNull().unique(), // رقم الجوال الأساسي فريد
   secondaryPhone: varchar("secondary_phone", { length: 20 }),            // رقم جوال إضافي اختياري
@@ -28,5 +28,5 @@ export const clients = pgTable("clients", {
 }, (table) => [
   index("clients_national_id_idx").on(table.nationalId),
   index("clients_primary_phone_idx").on(table.primaryPhone),
-  check("client_national_id_check", sql`${table.nationalId} ~ '^[0-9]{10}$'`) // شرط صارم: 10 أرقام بالضبط
+  check("client_national_id_check", sql`${table.nationalId} IS NULL OR ${table.nationalId} ~ '^[0-9]{10}$'`) // 10 أرقام عند إدخاله
 ]);

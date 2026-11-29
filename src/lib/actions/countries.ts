@@ -3,8 +3,11 @@
 import { db } from "@/db";
 import { recruitmentCountries, agencies } from "@/db/schema";
 import { eq, desc, asc, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { runPublicCachedQuery } from "@/lib/utils/cache";
 import { getCurrentSession } from "@/lib/auth/session";
+import { hasModuleCapability } from "@/lib/auth/roles";
+import { recordSystemAudit } from "@/lib/audit";
 import type {
   RecruitmentCountryItem,
   CountriesStats,
@@ -14,114 +17,6 @@ import type {
   PublicPricingPackage,
 } from "@/types/country";
 import { DEFAULT_RECRUITMENT_COUNTRIES } from "@/data/default-countries";
-
-let isRecruitmentTableInitialized = false;
-
-// ==========================================
-// 1. Ensure Table Exists & Seed Defaults
-// ==========================================
-export async function ensureRecruitmentCountriesTable(): Promise<void> {
-  if (isRecruitmentTableInitialized) return;
-  try {
-    // Ensure table structure exists in Postgres
-    await db.execute(sql`
-      CREATE TABLE IF NOT EXISTS recruitment_countries (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        code VARCHAR(10) NOT NULL UNIQUE,
-        name_ar VARCHAR(100) NOT NULL,
-        name_en VARCHAR(100) NOT NULL,
-        nationality_ar VARCHAR(100) NOT NULL,
-        nationality_en VARCHAR(100) NOT NULL,
-        flag_emoji VARCHAR(20) DEFAULT '🌐',
-        flag_url TEXT,
-        phone_prefix VARCHAR(20) NOT NULL DEFAULT '+',
-        default_salary INTEGER NOT NULL DEFAULT 1500,
-        default_price INTEGER NOT NULL DEFAULT 13500,
-        price_muslim INTEGER,
-        price_non_muslim INTEGER,
-        currency VARCHAR(20) NOT NULL DEFAULT 'SAR',
-        visa_processing_days VARCHAR(50) DEFAULT '30 - 45 يوم',
-        is_active BOOLEAN NOT NULL DEFAULT true,
-        display_order INTEGER NOT NULL DEFAULT 0,
-        notes TEXT,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `);
-
-    try {
-      await db.execute(sql`ALTER TABLE recruitment_countries ADD COLUMN IF NOT EXISTS price_muslim INTEGER`);
-    } catch {}
-    try {
-      await db.execute(sql`ALTER TABLE recruitment_countries ADD COLUMN IF NOT EXISTS price_non_muslim INTEGER`);
-    } catch {}
-    try {
-      await db.execute(sql`UPDATE recruitment_countries SET price_muslim = default_price WHERE price_muslim IS NULL`);
-    } catch {}
-    try {
-      await db.execute(sql`UPDATE recruitment_countries SET price_non_muslim = default_price WHERE price_non_muslim IS NULL`);
-    } catch {}
-
-    // Synchronize worker_cvs table prices from recruitment_countries
-    try {
-      await db.execute(sql`
-        UPDATE worker_cvs
-        SET recruitment_price = CASE
-          WHEN LOWER(worker_cvs.religion) = 'muslim' AND rc.price_muslim IS NOT NULL THEN rc.price_muslim::numeric
-          WHEN (LOWER(worker_cvs.religion) = 'non_muslim' OR worker_cvs.religion IS NULL) AND rc.price_non_muslim IS NOT NULL THEN rc.price_non_muslim::numeric
-          ELSE rc.default_price::numeric
-        END,
-        monthly_salary = rc.default_salary::numeric
-        FROM recruitment_countries rc
-        WHERE (
-          (rc.code = 'PH' AND (LOWER(worker_cvs.nationality) LIKE '%phil%' OR worker_cvs.nationality = 'الفلبين')) OR
-          (rc.code = 'ID' AND (LOWER(worker_cvs.nationality) LIKE '%indo%' OR worker_cvs.nationality = 'إندونيسيا')) OR
-          (rc.code = 'LK' AND (LOWER(worker_cvs.nationality) LIKE '%sri%' OR LOWER(worker_cvs.nationality) LIKE '%lanka%' OR worker_cvs.nationality = 'سيرلانكا')) OR
-          (rc.code = 'ET' AND (LOWER(worker_cvs.nationality) LIKE '%ethiop%' OR worker_cvs.nationality = 'إثيوبيا')) OR
-          (rc.code = 'KE' AND (LOWER(worker_cvs.nationality) LIKE '%keny%' OR worker_cvs.nationality = 'كينيا')) OR
-          (rc.code = 'UG' AND (LOWER(worker_cvs.nationality) LIKE '%ugan%' OR worker_cvs.nationality = 'أوغندا'))
-        )
-      `);
-    } catch (syncErr) {
-      console.warn("Could not sync worker_cvs pricing with countries:", syncErr);
-    }
-
-    // Check count of countries in table
-    const countRes = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(recruitmentCountries);
-
-    const count = Number(countRes[0]?.count || 0);
-
-    // If empty, seed with initial approved recruitment countries
-    if (count === 0) {
-      for (const item of DEFAULT_RECRUITMENT_COUNTRIES) {
-        await db.insert(recruitmentCountries).values({
-          code: item.code.toUpperCase(),
-          nameAr: item.nameAr,
-          nameEn: item.nameEn,
-          nationalityAr: item.nationalityAr,
-          nationalityEn: item.nationalityEn,
-          flagEmoji: item.flagEmoji,
-          flagUrl: item.flagUrl,
-          phonePrefix: item.phonePrefix,
-          defaultSalary: item.defaultSalary,
-          defaultPrice: item.defaultPrice,
-          priceMuslim: item.priceMuslim ?? item.defaultPrice,
-          priceNonMuslim: item.priceNonMuslim ?? item.defaultPrice,
-          currency: item.currency,
-          visaProcessingDays: item.visaProcessingDays,
-          isActive: item.isActive,
-          displayOrder: item.displayOrder,
-          notes: item.notes,
-        }).onConflictDoNothing();
-      }
-    }
-    isRecruitmentTableInitialized = true;
-  } catch (error) {
-    console.error("Error in ensureRecruitmentCountriesTable:", error);
-  }
-}
 
 // ==========================================
 // 2. Get All Countries with Stats & Linked Agencies
@@ -133,11 +28,10 @@ export async function getRecruitmentCountriesAction(): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "countries", "canView")) {
       throw new Error("غير مصرح لك بالوصول لإدارة دول الاستقدام");
     }
 
-    await ensureRecruitmentCountriesTable();
 
     // 1. Fetch all countries ordered by displayOrder then nameAr
     const dbCountries = await db
@@ -236,7 +130,6 @@ export async function getRecruitmentCountriesAction(): Promise<{
 // ==========================================
 export async function getActiveCountriesDropdownAction(): Promise<CountryDropdownOption[]> {
   try {
-    await ensureRecruitmentCountriesTable();
 
     const list = await db
       .select()
@@ -275,11 +168,10 @@ export async function createCountryAction(data: CreateCountryInput): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
-      return { success: false, error: "غير مصرح لك بإضافة دول استقدام" };
+    if (!session || !hasModuleCapability(session, "countries", "canCreate")) {
+      return { success: false, error: "غير مصرح لك بإضافة دول استقدام (الصلاحية للمشاهدة فقط أو محجوبة)" };
     }
 
-    await ensureRecruitmentCountriesTable();
 
     const cleanCode = data.code.trim().toUpperCase();
     if (!cleanCode || cleanCode.length < 2) {
@@ -335,6 +227,7 @@ export async function createCountryAction(data: CreateCountryInput): Promise<{
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/workers/new");
     revalidatePath("/");
+    revalidateTag("public-packages", "max");
     revalidatePath("/packages");
 
     return { success: true, countryId: inserted[0]?.id };
@@ -359,11 +252,11 @@ export async function updateCountryAction(
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "countries", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتعديل دول الاستقدام" };
     }
 
-    const updateFields: any = {
+    const updateFields: Partial<typeof recruitmentCountries.$inferInsert> = {
       updatedAt: new Date(),
     };
 
@@ -425,6 +318,7 @@ export async function updateCountryAction(
     revalidatePath("/admin/workers");
     revalidatePath("/workers");
     revalidatePath("/");
+    revalidateTag("public-packages", "max");
     revalidatePath("/packages");
 
     return { success: true };
@@ -446,7 +340,7 @@ export async function toggleCountryActiveAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "countries", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتغيير حالة الدولة" };
     }
 
@@ -459,6 +353,7 @@ export async function toggleCountryActiveAction(
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/workers/new");
     revalidatePath("/");
+    revalidateTag("public-packages", "max");
     revalidatePath("/packages");
 
     return { success: true };
@@ -480,7 +375,7 @@ export async function deleteCountryAction(id: string): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "countries", "canDelete")) {
       return { success: false, error: "غير مصرح لك بحذف دول الاستقدام" };
     }
 
@@ -518,6 +413,7 @@ export async function deleteCountryAction(id: string): Promise<{
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/workers/new");
     revalidatePath("/");
+    revalidateTag("public-packages", "max");
     revalidatePath("/packages");
 
     return { success: true };
@@ -544,7 +440,6 @@ export async function seedDefaultCountriesAction(): Promise<{
       return { success: false, count: 0, error: "فقط مدير النظام يمكنه إعادة تعيين الدول الافتراضية" };
     }
 
-    await ensureRecruitmentCountriesTable();
 
     for (const item of DEFAULT_RECRUITMENT_COUNTRIES) {
       await db
@@ -590,6 +485,7 @@ export async function seedDefaultCountriesAction(): Promise<{
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/workers/new");
     revalidatePath("/");
+    revalidateTag("public-packages", "max");
     revalidatePath("/packages");
 
     return { success: true, count: DEFAULT_RECRUITMENT_COUNTRIES.length };
@@ -691,13 +587,18 @@ const COUNTRY_DETAILS: Record<string, {
 
 export async function getPublicPricingPackagesAction(): Promise<PublicPricingPackage[]> {
   try {
-    await ensureRecruitmentCountriesTable();
 
-    const activeList = await db
-      .select()
-      .from(recruitmentCountries)
-      .where(eq(recruitmentCountries.isActive, true))
-      .orderBy(asc(recruitmentCountries.displayOrder), asc(recruitmentCountries.nameAr));
+    const activeList = await runPublicCachedQuery(
+      ["public-pricing-packages"],
+      ["public-packages"],
+      300,
+      async () =>
+        db
+          .select()
+          .from(recruitmentCountries)
+          .where(eq(recruitmentCountries.isActive, true))
+          .orderBy(asc(recruitmentCountries.displayOrder), asc(recruitmentCountries.nameAr))
+    );
 
     return activeList.map((c) => {
       const code = c.code.toUpperCase();

@@ -1,88 +1,42 @@
-import { NextResponse } from "next/server";
-import fs from "fs/promises";
-import path from "path";
+import { readFile, realpath, stat } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { getCurrentSession } from "@/lib/auth/session";
+import { publicDomain, readPublicAsset } from "@/lib/r2";
+import { getLocalPublicAsset, getPublicAssetKey } from "@/lib/security/public-asset";
+import { readBoundedBody, validateMedia } from "@/lib/security/media-policy";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const targetUrl = searchParams.get("url");
+const MAX_BYTES = 10 * 1024 * 1024;
 
-  if (!targetUrl) {
-    return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
-  }
-
+export async function GET(request: Request) {
+  const user = await getCurrentSession();
+  if (user?.role !== "admin") return new Response(null, { status: 403 });
+  const rate = await enforceRateLimit({ namespace: "image_proxy", identifier: user.id, limit: 30, windowMs: 60_000 });
+  if (!rate.allowed) return new Response(null, { status: 429 });
+  const target = new URL(request.url).searchParams.get("url");
+  if (!target || target.length > 2048) return new Response(null, { status: 400 });
+  const local = getLocalPublicAsset(target);
+  const remoteKey = getPublicAssetKey(target, publicDomain);
+  if (!local && !remoteKey) return new Response(null, { status: 403 });
   try {
-    // 1. Handle local files in public directory
-    if (targetUrl.startsWith("/") && !targetUrl.startsWith("//")) {
-      const cleanPath = targetUrl.split("?")[0].replace(/^\//, "");
-      const filePath = path.join(process.cwd(), "public", cleanPath);
-
-      try {
-        const fileBuffer = await fs.readFile(filePath);
-        const ext = path.extname(filePath).toLowerCase();
-        const mimeTypes: Record<string, string> = {
-          ".jpg": "image/jpeg",
-          ".jpeg": "image/jpeg",
-          ".png": "image/png",
-          ".webp": "image/webp",
-          ".svg": "image/svg+xml",
-        };
-
-        return new Response(fileBuffer, {
-          status: 200,
-          headers: {
-            "Content-Type": mimeTypes[ext] || "image/jpeg",
-            "Cache-Control": "public, max-age=86400, stale-while-revalidate=86400",
-            "Access-Control-Allow-Origin": "*",
-          },
-        });
-      } catch {
-        // Fallback to fetch if file not directly on disk
-        const host = req.headers.get("host") || "localhost:3000";
-        const protocol = req.headers.get("x-forwarded-proto") || "http";
-        const fullUrl = `${protocol}://${host}${targetUrl}`;
-        const res = await fetch(fullUrl);
-        if (!res.ok) {
-          return NextResponse.json({ error: "Failed to fetch relative image" }, { status: res.status });
-        }
-        const buffer = await res.arrayBuffer();
-        return new Response(buffer, {
-          status: 200,
-          headers: {
-            "Content-Type": res.headers.get("content-type") || "image/jpeg",
-            "Cache-Control": "public, max-age=86400",
-            "Access-Control-Allow-Origin": "*",
-          },
-        });
-      }
+    let bytes: Buffer;
+    if (local) {
+      const root = await realpath(resolve(process.cwd(), "public"));
+      const file = await realpath(resolve(root, local));
+      if (!file.startsWith(root + sep) || (await stat(file)).size > MAX_BYTES) return new Response(null, { status: 413 });
+      bytes = await readFile(file);
+    } else {
+      const object = await readPublicAsset(remoteKey!);
+      if (!object.Body) return new Response(null, { status: 404 });
+      bytes = await readBoundedBody(object.Body.transformToWebStream(), MAX_BYTES, String(object.ContentLength || ""), 5_000);
     }
 
-    // 2. Handle remote absolute URLs (Cloudflare R2, S3, CDN, etc.)
-    const response = await fetch(targetUrl);
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: `Remote image fetch failed with status ${response.status}` },
-        { status: response.status }
-      );
-    }
-
-    const contentType = response.headers.get("content-type") || "image/jpeg";
-    const arrayBuffer = await response.arrayBuffer();
-
-    return new Response(arrayBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=86400",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-      },
-    });
-  } catch (error: any) {
-    console.error("Proxy image error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to proxy image" },
-      { status: 500 }
-    );
+    const media = validateMedia("hero-banners", (local || remoteKey)!, "", bytes);
+    if (!media) return new Response(null, { status: 415 });
+    return new Response(new Uint8Array(bytes), { headers: {
+      "Content-Type": media.contentType, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+    } });
+  } catch {
+    return new Response(null, { status: 404 });
   }
 }
-

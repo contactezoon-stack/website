@@ -26,7 +26,10 @@ export interface HeroPosterItem {
   tagAr: string;
   tagEn: string;
   badge1: {
-    icon: any;
+    icon: React.ComponentType<{
+      className?: string;
+      style?: React.CSSProperties;
+    }>;
     labelAr: string;
     subAr: string;
     labelEn: string;
@@ -34,7 +37,10 @@ export interface HeroPosterItem {
     color: string;
   };
   badge2: {
-    icon: any;
+    icon: React.ComponentType<{
+      className?: string;
+      style?: React.CSSProperties;
+    }>;
     labelAr: string;
     subAr: string;
     labelEn: string;
@@ -229,8 +235,7 @@ export function HomeHeroProSlider({
                 alt={locale === "en" ? slide.titleEn : slide.titleAr}
                 fill
                 sizes="(max-width: 768px) 300px, 360px"
-                priority
-                unoptimized
+                preload={currentIndex === 0}
                 className="object-cover object-center"
               />
             </motion.div>
@@ -251,7 +256,10 @@ export function HomeHeroProSlider({
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
               style={{ backgroundColor: "#207281", color: slide.badge1.color }}
             >
-              <BadgeIcon1 className="w-5 h-5" style={{ color: slide.badge1.color }} />
+              <BadgeIcon1
+                className="w-5 h-5"
+                style={{ color: slide.badge1.color }}
+              />
             </div>
             <div className="text-start">
               <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">
@@ -278,7 +286,10 @@ export function HomeHeroProSlider({
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
               style={{ backgroundColor: "#0a2c3d", color: slide.badge2.color }}
             >
-              <BadgeIcon2 className="w-5 h-5" style={{ color: slide.badge2.color }} />
+              <BadgeIcon2
+                className="w-5 h-5"
+                style={{ color: slide.badge2.color }}
+              />
             </div>
             <div className="text-start">
               <span className="text-xs font-black text-[#0a2c3d] block leading-tight">
@@ -347,7 +358,10 @@ export function HomeHeroProSlider({
                     key={`bar-${currentIndex}`}
                     initial={{ width: "0%" }}
                     animate={{ width: "100%" }}
-                    transition={{ duration: slideDuration / 1000, ease: "linear" }}
+                    transition={{
+                      duration: slideDuration / 1000,
+                      ease: "linear",
+                    }}
                     className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#207281]"
                   />
                 )}

@@ -34,6 +34,7 @@ import {
   Ban,
   ShieldAlert,
 } from "lucide-react";
+import { confirmAlert, showAlert } from "@/components/ui/sweet-alert";
 import type {
   AdminAgencyItem,
   AdminAgenciesStats,
@@ -43,6 +44,7 @@ import {
   toggleAgencyBlockAction,
   deleteAgencyAction,
 } from "@/lib/actions/agencies-admin";
+import { normalizeWhatsAppDigits } from "@/lib/utils/whatsapp";
 import { AddAgencyModal } from "./add-agency-modal";
 import { EditAgencyModal } from "./edit-agency-modal";
 import { TrainingPipelineModal } from "./training-pipeline-modal";
@@ -155,7 +157,14 @@ export function AgenciesDirectoryView({
     const confirmMsg = isAr
       ? "هل أنت متأكد من رغبتك في مسح كافة المكاتب التجريبية الافتراضية؟ سيتم إتاحة المجال للبدء بإضافة مكاتب حقيقية فقط."
       : "Are you sure you want to clear all demo agencies? This will reset the directory for genuine agencies.";
-    if (!window.confirm(confirmMsg)) {
+    const confirmed = await confirmAlert({
+      title: isAr ? "مسح المكاتب التجريبية" : "Clear Demo Agencies",
+      text: confirmMsg,
+      icon: "danger",
+      confirmText: isAr ? "نعم، مسح" : "Clear",
+      cancelText: isAr ? "إلغاء" : "Cancel",
+    });
+    if (!confirmed) {
       return;
     }
     setIsClearingDemo(true);
@@ -164,10 +173,18 @@ export function AgenciesDirectoryView({
       if (res.success) {
         window.location.reload();
       } else {
-        alert(res.error || (isAr ? "فشل مسح المكاتب التجريبية" : "Failed to clear demo agencies"));
+        await showAlert({
+          title: isAr ? "تعذر التنفيذ" : "Action Failed",
+          text: res.error || (isAr ? "فشل مسح المكاتب التجريبية" : "Failed to clear demo agencies"),
+          icon: "danger",
+        });
       }
     } catch {
-      alert(isAr ? "حدث خطأ أثناء مسح المكاتب التجريبية" : "An error occurred while clearing demo agencies");
+      await showAlert({
+        title: isAr ? "خطأ في الاتصال" : "Connection Error",
+        text: isAr ? "حدث خطأ أثناء مسح المكاتب التجريبية" : "An error occurred while clearing demo agencies",
+        icon: "danger",
+      });
     } finally {
       setIsClearingDemo(false);
     }
@@ -181,10 +198,18 @@ export function AgenciesDirectoryView({
           prev.map((a) => (a.id === agency.id ? { ...a, isBlocked: false, blockReason: null } : a))
         );
       } else {
-        alert(res.error || (isAr ? "فشل إلغاء حظر المكتب" : "Failed to unblock agency"));
+        await showAlert({
+          title: isAr ? "تعذر إلغاء الحظر" : "Unblock Failed",
+          text: res.error || (isAr ? "فشل إلغاء حظر المكتب" : "Failed to unblock agency"),
+          icon: "danger",
+        });
       }
     } catch {
-      alert(isAr ? "حدث خطأ أثناء إلغاء الحظر" : "An error occurred while unblocking");
+      await showAlert({
+        title: isAr ? "خطأ في الاتصال" : "Connection Error",
+        text: isAr ? "حدث خطأ أثناء إلغاء الحظر" : "An error occurred while unblocking",
+        icon: "danger",
+      });
     }
   };
 
@@ -565,7 +590,7 @@ export function AgenciesDirectoryView({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filteredAgencies.map((agency) => {
             const flag = COUNTRY_FLAGS[agency.countryCode] || "🌐";
-            const whatsappNumber = agency.phone.replace(/[^0-9]/g, "");
+            const whatsappNumber = normalizeWhatsAppDigits(agency.phone);
             const prefilledMessage = encodeURIComponent(
               `Hello ${agency.contactPerson}, Greetings from Kafaa Recruitment (Saudi Arabia - License 4027836). We are following up regarding candidate applications and operations.`
             );

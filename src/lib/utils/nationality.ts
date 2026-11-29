@@ -4,8 +4,8 @@
  */
 
 export interface NationalityMeta {
-  code: "ph" | "id" | "lk" | "et" | "ke" | "ug" | "sd" | "other";
-  canonicalId: "philippines" | "indonesia" | "srilanka" | "ethiopia" | "kenya" | "uganda" | "sudan" | "other";
+  code: "ph" | "id" | "lk" | "et" | "ke" | "ug" | "sd" | "in" | "bd" | "other";
+  canonicalId: "philippines" | "indonesia" | "srilanka" | "ethiopia" | "kenya" | "uganda" | "sudan" | "india" | "bangladesh" | "other";
   nameAr: string;
   nameEn: string;
   flag: string; // emoji
@@ -93,6 +93,28 @@ const NATIONALITY_MAP: Array<{
       flagPath: "https://flagcdn.com/w80/sd.png",
     },
   },
+  {
+    matchers: ["india", "in", "هند", "الهند", "هندية", "الهندية", "indian"],
+    meta: {
+      code: "in",
+      canonicalId: "india",
+      nameAr: "الهند",
+      nameEn: "India",
+      flag: "🇮🇳",
+      flagPath: "https://flagcdn.com/w80/in.png",
+    },
+  },
+  {
+    matchers: ["bangla", "bd", "بنغلاديش", "بنجلاديش", "بنغلاديشية", "بنجلاديشية", "bangladeshi"],
+    meta: {
+      code: "bd",
+      canonicalId: "bangladesh",
+      nameAr: "بنغلاديش",
+      nameEn: "Bangladesh",
+      flag: "🇧🇩",
+      flagPath: "https://flagcdn.com/w80/bd.png",
+    },
+  },
 ];
 
 const FALLBACK: NationalityMeta = {
@@ -107,10 +129,6 @@ const FALLBACK: NationalityMeta = {
 /**
  * Resolve nationality metadata from a raw nationality string.
  * Handles both Arabic and English input, plus country code abbreviations.
- *
- * @example
- * resolveNationality("الفلبين") → { code: "ph", canonicalId: "philippines", nameAr: "الفلبين", ... }
- * resolveNationality("philippines") → { code: "ph", canonicalId: "philippines", nameAr: "الفلبين", ... }
  */
 export function resolveNationality(raw: string): NationalityMeta {
   const n = (raw || "").toLowerCase().trim();
@@ -120,7 +138,12 @@ export function resolveNationality(raw: string): NationalityMeta {
     if (
       meta.code === n ||
       meta.canonicalId === n ||
-      matchers.some((m) => n.includes(m.toLowerCase()) || m.toLowerCase().includes(n))
+      matchers.some((m) => {
+        const ml = m.toLowerCase();
+        if (ml === n) return true;
+        if (n.length >= 3 && ml.length >= 3 && (n.includes(ml) || ml.includes(n))) return true;
+        return false;
+      })
     ) {
       return meta;
     }

@@ -1,4 +1,14 @@
 import { z } from "zod";
+import { normalizeDigits } from "@/lib/utils/digits";
+
+export { normalizeDigits };
+
+const optionalNormalizedString = () =>
+  z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .transform((val) => (val ? normalizeDigits(val) : ""));
 
 // ==========================================
 // CLIENT BOOKING SCHEMA (GUEST CHECKOUT)
@@ -15,33 +25,34 @@ export const clientBookingSchema = z.object({
   // رقم الهوية الوطنية أو الإقامة (10 أرقام تبدأ بـ 1 أو 2)
   nationalId: z
     .string()
-    .regex(/^[12]\d{9}$/, "رقم الهوية الوطنية أو الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 أو 2"),
+    .transform((val) => normalizeDigits(val))
+    .pipe(
+      z.string().regex(/^[12]\d{9}$/, "رقم الهوية الوطنية أو الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 أو 2")
+    ),
 
   // تاريخ الميلاد بالهجري (اختياري للتحقق من مساند، مثال: 1405/06/15)
-  hijriBirthDate: z
-    .string()
-    .regex(/^1[34]\d{2}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|30)$/, "تاريخ الميلاد الهجري يجب أن يكون بالصيغة YYYY/MM/DD (مثال: 1405/06/15)")
-    .optional()
-    .or(z.literal("")),
+  hijriBirthDate: optionalNormalizedString().refine(
+    (val) => !val || /^1[34]\d{2}\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|30)$/.test(val),
+    "تاريخ الميلاد الهجري يجب أن يكون بالصيغة YYYY/MM/DD (مثال: 1405/06/15)"
+  ),
 
   // رقم الجوال الأساسي (سعودي أو دولي مع رمز الدولة)
   primaryPhone: z
     .string()
-    .refine((val) => {
-      const clean = val.replace(/\D/g, "");
-      return clean.length >= 8 && clean.length <= 15;
-    }, "رقم الجوال يجب أن يكون رقماً صحيحاً (بين 8 إلى 15 رقماً)"),
+    .transform((val) => normalizeDigits(val))
+    .pipe(
+      z.string().refine((val) => {
+        const clean = val.replace(/\D/g, "");
+        return clean.length >= 8 && clean.length <= 15;
+      }, "رقم الجوال يجب أن يكون رقماً صحيحاً (بين 8 إلى 15 رقماً)")
+    ),
 
   // رقم جوال إضافي اختياري
-  secondaryPhone: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .refine((val) => {
-      if (!val) return true;
-      const clean = val.replace(/\D/g, "");
-      return clean.length >= 8 && clean.length <= 15;
-    }, "رقم الجوال الإضافي يجب أن يكون رقماً صحيحاً"),
+  secondaryPhone: optionalNormalizedString().refine((val) => {
+    if (!val) return true;
+    const clean = val.replace(/\D/g, "");
+    return clean.length >= 8 && clean.length <= 15;
+  }, "رقم الجوال الإضافي يجب أن يكون رقماً صحيحاً"),
 
   // البريد الإلكتروني (اختياري)
   email: z.string().email("البريد الإلكتروني غير صالح").optional().or(z.literal("")),
@@ -49,7 +60,10 @@ export const clientBookingSchema = z.object({
   // رقم التأشيرة (10 أرقام مساند)
   visaNumber: z
     .string()
-    .regex(/^\d{10}$/, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند"),
+    .transform((val) => normalizeDigits(val))
+    .pipe(
+      z.string().regex(/^\d{10}$/, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند")
+    ),
 
   // مدينة الوصول
   arrivalCity: z.string().min(2, "يرجى تحديد مدينة الوصول (مثال: الرياض، القصيم، جدة)"),
@@ -85,44 +99,27 @@ export const publicBookingSchema = z.object({
     .refine((val) => !/^\d+$/.test(val), "اسم العميل يجب أن يحتوي على أحرف وليس أرقام فقط"),
   clientPhone: z
     .string()
-    .trim()
-    .refine((val) => {
-      const clean = val.replace(/\D/g, "");
-      return clean.length >= 8 && clean.length <= 15;
-    }, "رقم الجوال يجب أن يتكون من 8 إلى 15 رقماً صحيحاً"),
-  secondaryPhone: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .refine((val) => {
-      if (!val) return true;
-      const clean = val.replace(/\D/g, "");
-      return clean.length >= 8 && clean.length <= 15;
-    }, "رقم الجوال الإضافي يجب أن يتكون من 8 إلى 15 رقماً"),
-  clientIdNumber: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .refine((val) => {
-      if (!val) return true;
-      return /^[12]\d{9}$/.test(val);
-    }, "رقم الهوية / الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 للمواطن أو 2 للمقيم (أرقام فقط)"),
-  hijriBirthDate: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal("")),
-  visaNumber: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .refine((val) => {
-      if (!val) return true;
-      return /^19\d{8}$/.test(val);
-    }, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند ويبدأ بـ 19 (مثال: 1901234567)"),
+    .transform((val) => normalizeDigits(val))
+    .pipe(
+      z.string().refine((val) => {
+        const clean = val.replace(/\D/g, "");
+        return clean.length >= 8 && clean.length <= 15;
+      }, "رقم الجوال يجب أن يتكون من 8 إلى 15 رقماً صحيحاً")
+    ),
+  secondaryPhone: optionalNormalizedString().refine((val) => {
+    if (!val) return true;
+    const clean = val.replace(/\D/g, "");
+    return clean.length >= 8 && clean.length <= 15;
+  }, "رقم الجوال الإضافي يجب أن يتكون من 8 إلى 15 رقماً"),
+  clientIdNumber: optionalNormalizedString().refine((val) => {
+    if (!val) return true;
+    return /^[12]\d{9}$/.test(val);
+  }, "رقم الهوية / الإقامة يجب أن يتكون من 10 أرقام ويبدأ بـ 1 للمواطن أو 2 للمقيم (أرقام فقط)"),
+  hijriBirthDate: optionalNormalizedString(),
+  visaNumber: optionalNormalizedString().refine((val) => {
+    if (!val) return true;
+    return /^19\d{8}$/.test(val);
+  }, "رقم التأشيرة يجب أن يتكون من 10 أرقام مساند ويبدأ بـ 19 (مثال: 1901234567)"),
   clientCity: z
     .string()
     .trim()

@@ -46,7 +46,10 @@ export function BrandFontSelector({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setSelectedFont(currentFont || "aktiv");
+    const timer = window.setTimeout(() => {
+      setSelectedFont(currentFont || "aktiv");
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [currentFont]);
 
   // Load Google Font preview stylesheets dynamically
@@ -129,9 +132,9 @@ export function BrandFontSelector({
         const resolved = "'KafaaCustomFont', 'Aktiv Grotesk', sans-serif";
         document.documentElement.style.setProperty("--font-brand", resolved);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Font upload failed:", err);
-      setUploadError(err?.message || (isAr ? "تعذر رفع ملف الخط" : "Failed to upload font"));
+      setUploadError(err instanceof Error && err.message ? err.message : (isAr ? "تعذر رفع ملف الخط" : "Failed to upload font"));
     } finally {
       setUploading(false);
       setUploadProgress(0);

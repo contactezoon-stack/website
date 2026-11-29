@@ -1,5 +1,6 @@
 "use server";
 
+import { getWorkerMediaId, safeWorkerPublicMediaUrl } from "@/lib/security/worker-media-access";
 import { db } from "@/db";
 import {
   agencies,
@@ -7,14 +8,19 @@ import {
   recruitmentContracts,
   clients,
   dynamicTrainingStatuses,
-  orderTrackingEvents,
   users,
 } from "@/db/schema";
-import { eq, desc, and, or, sql, count } from "drizzle-orm";
+import { eq, desc, and, or, sql, count, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
-import { ensureDefaultAgencies } from "./workers";
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { getDynamicAirportOptionsAction } from "./airports";
+import { normalizeDigits } from "@/lib/utils/digits";
+import { isContractDate } from "@/lib/validations/contract-date";
+import {
+  computeContractStageTransitions,
+  updateContractOperationsAtomicQuery,
+} from "@/lib/functional/contract-queries";
 
 export interface AgencyCandidateItem {
   id: string; // workerCvId
@@ -83,7 +89,7 @@ export interface AgencyPortalData {
   stats: AgencyPortalStats;
   candidates: AgencyCandidateItem[];
   availableAgencies: { id: string; nameAr: string; nameEn: string; countryCode: string }[];
-  airportOptions?: any[];
+  airportOptions?: { value: string; label: string; badgeBg: string; badgeText: string; badgeBorder: string }[];
   currentUserId: string;
   currentUserRole: string;
 }
@@ -96,12 +102,9 @@ export async function getAgencyPortalDataAction(
 ): Promise<AgencyPortalData> {
   try {
     const session = await getCurrentSession();
-    if (!session) {
+    if (!session || !hasModuleCapability(session, "agency_portal", "canView")) {
       throw new Error("Unauthorized");
     }
-
-    // Ensure database has default agencies for the 6 countries
-    await ensureDefaultAgencies();
 
     const allAgencies = await db.select().from(agencies);
 
@@ -153,9 +156,9 @@ export async function getAgencyPortalDataAction(
 
     // Map candidate items
     const candidates: AgencyCandidateItem[] = rows.map(({ worker, contract, client, training, employee }) => {
-      const medical = (contract?.medicalStatus || "unspecified") as any;
-      const wekala = (contract?.wekalaStatus || "unspecified") as any;
-      const visa = (contract?.visaStampingStatus || "unspecified") as any;
+      const medical = (contract?.medicalStatus || "unspecified") as AgencyCandidateItem["medicalStatus"];
+      const wekala = (contract?.wekalaStatus || "unspecified") as AgencyCandidateItem["wekalaStatus"];
+      const visa = (contract?.visaStampingStatus || "unspecified") as AgencyCandidateItem["visaStatus"];
 
       return {
         id: worker.id,
@@ -165,7 +168,7 @@ export async function getAgencyPortalDataAction(
         passportNumber: worker.passportNumber,
         profession: worker.profession || "عاملة منزلية",
         photoUrl: worker.personalPhotoUrl,
-        cvPdfUrl: worker.generatedCvPdfUrl,
+        cvPdfUrl: getWorkerMediaId(worker.generatedCvPdfUrl) ? worker.generatedCvPdfUrl : null,
         workerStatus: worker.status,
 
         // Linked contract info (Columns A -> M)
@@ -275,7 +278,7 @@ export async function getAgencyPortalDataAction(
       currentUserId: session.id,
       currentUserRole: session.role,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to get agency portal data:", error);
     throw error;
   }
@@ -301,119 +304,117 @@ export async function updateAgencyCandidateOperationAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session) {
+    if (!session || !hasModuleCapability(session, "agency_portal", "canEdit")) {
       return { success: false, error: "Unauthorized" };
     }
 
-    // 🔒 إذا كان المستخدم مكتب خارجي، نتحقق أن المرشح والعقد يتبعان لمكتبه حصراً
-    if (session.role === "external_agency") {
-      const [allowedContract] = await db
-        .select({ id: recruitmentContracts.id })
-        .from(recruitmentContracts)
-        .innerJoin(workerCvs, eq(recruitmentContracts.workerCvId, workerCvs.id))
-        .where(
-          and(
-            eq(recruitmentContracts.id, contractId),
-            eq(workerCvs.agencyId, session.agencyId || "")
-          )
-        )
-        .limit(1);
-
-      if (!allowedContract) {
-        return { success: false, error: "غير مصرح لك بتعديل بيانات هذا المرشح أو العقد (لا يتبع لمكتبك)." };
-      }
+    if (session.role === "external_agency" && !session.agencyId) return { success: false, error: "Unauthorized" };
+    if ([partial.travelDate, partial.arrivalDate].some(date => date != null && date !== "" && !isContractDate(date))) {
+      return { success: false, error: "أدخل تاريخ السفر أو الوصول بصيغة YYYY-MM-DD" };
     }
+    const allowedWorkerIds = session.role === "external_agency"
+      ? db.select({ id: workerCvs.id }).from(workerCvs).where(eq(workerCvs.agencyId, session.agencyId!)) : null;
+    const scope = and(eq(recruitmentContracts.id, contractId), eq(recruitmentContracts.isArchived, false),
+      allowedWorkerIds ? inArray(recruitmentContracts.workerCvId, allowedWorkerIds) : undefined);
+    const [allowedRow] = await db
+      .select({
+        contract: recruitmentContracts,
+        trainingName: dynamicTrainingStatuses.nameAr,
+      })
+      .from(recruitmentContracts)
+      .leftJoin(dynamicTrainingStatuses, eq(recruitmentContracts.trainingStatusId, dynamicTrainingStatuses.id))
+      .where(scope)
+      .limit(1);
+    if (!allowedRow?.contract) return { success: false, error: "غير مصرح لك بتعديل بيانات هذا العقد" };
 
-    const updatePayload: Record<string, any> = {
-      updatedAt: new Date(),
-    };
-
-    if (partial.medicalStatus !== undefined) {
-      updatePayload.medicalStatus = partial.medicalStatus;
-    }
+    let resolvedTrainingId: string | null | undefined = undefined;
+    let resolvedTrainingName: string | null | undefined = undefined;
     if (partial.trainingStatusName !== undefined) {
       if (!partial.trainingStatusName || partial.trainingStatusName.trim() === "" || partial.trainingStatusName === "unspecified") {
-        updatePayload.trainingStatusId = null;
+        resolvedTrainingId = null;
+        resolvedTrainingName = null;
       } else {
+        const cleanTraining = partial.trainingStatusName.trim();
         let [dStatus] = await db
           .select({ id: dynamicTrainingStatuses.id })
           .from(dynamicTrainingStatuses)
-          .where(eq(dynamicTrainingStatuses.nameAr, partial.trainingStatusName.trim()))
+          .where(and(eq(dynamicTrainingStatuses.nameAr, cleanTraining),
+            session.role === "external_agency" ? eq(dynamicTrainingStatuses.agencyId, session.agencyId!) : undefined))
           .limit(1);
 
+        if (!dStatus && session.role === "external_agency") {
+          return { success: false, error: "المرحلة غير مفعلة لهذا المكتب" };
+        }
         if (!dStatus) {
           const [created] = await db
             .insert(dynamicTrainingStatuses)
             .values({
-              nameAr: partial.trainingStatusName.trim(),
-              nameEn: partial.trainingStatusName.trim(),
+              nameAr: cleanTraining,
+              nameEn: cleanTraining,
             })
             .returning({ id: dynamicTrainingStatuses.id });
           dStatus = created;
         }
         if (dStatus) {
-          updatePayload.trainingStatusId = dStatus.id;
+          resolvedTrainingId = dStatus.id;
+          resolvedTrainingName = cleanTraining;
         }
       }
     }
-    if (partial.wekalaStatus !== undefined) {
-      updatePayload.wekalaStatus = partial.wekalaStatus;
-    }
-    if (partial.wekalaNumber !== undefined) {
-      updatePayload.wekalaNumber = partial.wekalaNumber.trim() || null;
-    }
-    if (partial.visaStampingStatus !== undefined) {
-      updatePayload.visaStampingStatus = partial.visaStampingStatus;
-    }
-    if (partial.travelDate !== undefined) {
-      updatePayload.travelDate = partial.travelDate ? partial.travelDate : null;
-    }
-    if (partial.arrivalDate !== undefined) {
-      updatePayload.arrivalDate = partial.arrivalDate ? partial.arrivalDate : null;
-    }
-    if (partial.arrivalTime !== undefined) {
-      updatePayload.arrivalTime = partial.arrivalTime.trim() || null;
-    }
-    if (partial.arrivalAirport !== undefined) {
-      updatePayload.arrivalAirport = partial.arrivalAirport.trim() || null;
-    }
 
-    await db
-      .update(recruitmentContracts)
-      .set(updatePayload)
-      .where(eq(recruitmentContracts.id, contractId));
+    const nextFields = {
+      medicalStatus: partial.medicalStatus,
+      trainingStatusId: resolvedTrainingId,
+      trainingStatusName: resolvedTrainingName,
+      wekalaStatus: partial.wekalaStatus,
+      wekalaNumber: partial.wekalaNumber !== undefined ? normalizeDigits(partial.wekalaNumber) || null : undefined,
+      visaStampingStatus: partial.visaStampingStatus,
+      travelDate: partial.travelDate !== undefined ? partial.travelDate || null : undefined,
+      arrivalDate: partial.arrivalDate !== undefined ? partial.arrivalDate || null : undefined,
+      arrivalTime: partial.arrivalTime !== undefined ? partial.arrivalTime.trim() || null : undefined,
+      arrivalAirport: partial.arrivalAirport !== undefined ? partial.arrivalAirport.trim() || null : undefined,
+    };
 
-    // Update corresponding live tracking events if status changed
-    if (partial.visaStampingStatus === "visa_stamped") {
-      await db
-        .update(orderTrackingEvents)
-        .set({
-          isCompleted: true,
-          completedAt: new Date(),
-          updatedByUserId: session.id,
-        })
-        .where(
-          and(
-            eq(orderTrackingEvents.contractId, contractId),
-            eq(orderTrackingEvents.stage, "visa_issuance")
-          )
-        );
-    }
+    const transitions = computeContractStageTransitions(
+      {
+        medicalStatus: allowedRow.contract.medicalStatus,
+        trainingStatusId: allowedRow.contract.trainingStatusId,
+        trainingStatusName: allowedRow.trainingName ?? null,
+        wekalaStatus: allowedRow.contract.wekalaStatus,
+        wekalaNumber: allowedRow.contract.wekalaNumber,
+        visaStampingStatus: allowedRow.contract.visaStampingStatus,
+        travelDate: allowedRow.contract.travelDate,
+        arrivalDate: allowedRow.contract.arrivalDate,
+        arrivalTime: allowedRow.contract.arrivalTime,
+        arrivalAirport: allowedRow.contract.arrivalAirport,
+      },
+      nextFields,
+      session.role === "external_agency" ? "تحديث من بوابة المكتب الخارجي" : null,
+    );
 
-    if (partial.travelDate || partial.arrivalDate) {
-      await db
-        .update(orderTrackingEvents)
-        .set({
-          isCompleted: true,
-          completedAt: new Date(),
-          updatedByUserId: session.id,
-        })
-        .where(
-          and(
-            eq(orderTrackingEvents.contractId, contractId),
-            eq(orderTrackingEvents.stage, "flight_booking")
-          )
-        );
+    const atomicResult = await db.execute<{ contract_id: string }>(
+      updateContractOperationsAtomicQuery({
+        contractId,
+        actorId: session.id,
+        auditAction: "agency.contract.update",
+        agencyScopeId: session.role === "external_agency" ? session.agencyId! : null,
+        oldValues: {
+          medicalStatus: allowedRow.contract.medicalStatus,
+          trainingStatusId: allowedRow.contract.trainingStatusId,
+          wekalaStatus: allowedRow.contract.wekalaStatus,
+          visaStampingStatus: allowedRow.contract.visaStampingStatus,
+          travelDate: allowedRow.contract.travelDate,
+          arrivalDate: allowedRow.contract.arrivalDate,
+          arrivalAirport: allowedRow.contract.arrivalAirport,
+        },
+        newValues: nextFields,
+        transitions,
+        fields: nextFields,
+      }),
+    );
+
+    if (!atomicResult.rows.length) {
+      return { success: false, error: "غير مصرح لك بتعديل بيانات هذا العقد" };
     }
 
     revalidatePath("/admin/agency");
@@ -422,8 +423,8 @@ export async function updateAgencyCandidateOperationAction(
     revalidatePath("/track");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to update agency candidate operation:", error);
-    return { success: false, error: error?.message || "Failed to update operation" };
+    return { success: false, error: error instanceof Error ? error.message : "Failed to update operation" };
   }
 }

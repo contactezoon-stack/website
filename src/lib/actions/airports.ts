@@ -2,9 +2,10 @@
 
 import { db } from "@/db";
 import { airports, recruitmentContracts } from "@/db/schema";
-import { eq, desc, asc, sql, and, gte, lte } from "drizzle-orm";
+import { eq, desc, asc, and, gte, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
+import { hasModuleCapability } from "@/lib/auth/roles";
 import {
   type AirportItem,
   type AirportsStats,
@@ -15,31 +16,6 @@ import {
 } from "@/types/airport";
 import { ALL_SAUDI_AIRPORTS } from "@/data/saudi-airports";
 
-// ==========================================
-// DB Migration & Initialization Guard
-// ==========================================
-let isAirportsTableMigrated = false;
-
-async function ensureAirportsTableColumns() {
-  if (isAirportsTableMigrated) return;
-  try {
-    await db.execute(
-      sql`ALTER TABLE airports ADD COLUMN IF NOT EXISTS additional_price INTEGER DEFAULT 0 NOT NULL`
-    );
-    // Initialize ELQ (Qassim) to 500 if it's currently 0 or not set, as specifically requested by user
-    await db.execute(
-      sql`UPDATE airports SET additional_price = 500 WHERE iata_code = 'ELQ' AND (additional_price = 0 OR additional_price IS NULL)`
-    );
-    isAirportsTableMigrated = true;
-  } catch (e) {
-    console.warn("Could not alter airports table (may already have column):", e);
-    isAirportsTableMigrated = true;
-  }
-}
-
-// ==========================================
-// 1. Get All Airports with Stats & Arrival Counts
-// ==========================================
 export async function getAirportsAction(): Promise<{
   airports: AirportItem[];
   stats: AirportsStats;
@@ -47,13 +23,10 @@ export async function getAirportsAction(): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "airports", "canView")) {
       throw new Error("غير مصرح لك بالوصول لإدارة المطارات");
     }
 
-    await ensureAirportsTableColumns();
-
-    // 1. Fetch all airports
     const dbAirports = await db
       .select()
       .from(airports)
@@ -150,7 +123,6 @@ export async function getDynamicAirportOptionsAction(): Promise<
   AirportDropdownOption[]
 > {
   try {
-    await ensureAirportsTableColumns();
 
     const list = await db
       .select()
@@ -210,7 +182,7 @@ export async function createAirportAction(input: CreateAirportInput): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "airports", "canCreate")) {
       return { success: false, error: "غير مصرح لك بإضافة مطارات جديدة" };
     }
 
@@ -320,7 +292,7 @@ export async function updateAirportAction(input: UpdateAirportInput): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "airports", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتعديل بيانات المطار" };
     }
 
@@ -337,7 +309,7 @@ export async function updateAirportAction(input: UpdateAirportInput): Promise<{
       return { success: false, error: "المطار المطلوب غير موجود في النظام" };
     }
 
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Partial<typeof airports.$inferInsert> = {
       updatedAt: new Date(),
     };
 
@@ -444,7 +416,7 @@ export async function toggleAirportStatusAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!session || !hasModuleCapability(session, "airports", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتغيير حالة المطار" };
     }
 
@@ -471,8 +443,8 @@ export async function deleteAirportAction(id: string): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || session.role !== "admin") {
-      return { success: false, error: "الحذف متاح للمدير العام فقط" };
+    if (!session || !hasModuleCapability(session, "airports", "canDelete")) {
+      return { success: false, error: "غير مصرح لك بحذف المطارات" };
     }
 
     const [target] = await db

@@ -363,7 +363,7 @@ export function OperationsSplitView({
                           <User className="w-4 h-4 text-[#207281]" />
                           <span>{isAr ? "بيانات العميل (تلقائي من الحجز):" : "Client Details (Auto):"}</span>
                         </div>
-                        {activeContract.client.fullName !== "بانتظار تسجيل بيانات العميل" && (
+                        {currentUserRole !== "external_agency" && activeContract.client.fullName !== "بانتظار تسجيل بيانات العميل" && (
                           <button
                             type="button"
                             onClick={() => setIsEditingClient(true)}
@@ -487,39 +487,41 @@ export function OperationsSplitView({
                         <div className="text-[11px] text-slate-600 font-mono font-bold mt-1">
                           {isAr ? "جواز" : "Passport"}: {activeContract.worker.passportNumber}
                         </div>
-                        <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onReassignWorker?.(activeContract)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
-                            title={isAr ? "تغيير العاملة واختيار بديلة للعقد في حال رغب العميل بعاملة أخرى" : "Reassign worker for this contract"}
-                          >
-                            <UserCheck className="w-3 h-3 text-amber-700" />
-                            <span>{isAr ? "تغيير العاملة" : "Change Worker"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onEditWorker?.({
-                                id: activeContract.worker.id,
-                                fullNameEn: activeContract.worker.fullNameEn,
-                                fullNameAr: activeContract.worker.fullNameAr,
-                                passportNumber: activeContract.worker.passportNumber,
-                                personalPhotoUrl: activeContract.worker.personalPhotoUrl,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
-                            title={isAr ? "تعديل اسم العاملة ورقم الجواز في السيرة الذاتية (CV)" : "Edit worker CV details"}
-                          >
-                            <Edit3 className="w-3 h-3 text-slate-600" />
-                            <span>{isAr ? "تعديل بيانات العاملة" : "Edit Worker Data"}</span>
-                          </button>
-                        </div>
+                        {currentUserRole !== "external_agency" && (
+                          <div className="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onReassignWorker?.(activeContract)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
+                              title={isAr ? "تغيير العاملة واختيار بديلة للعقد في حال رغب العميل بعاملة أخرى" : "Reassign worker for this contract"}
+                            >
+                              <UserCheck className="w-3 h-3 text-amber-700" />
+                              <span>{isAr ? "تغيير العاملة" : "Change Worker"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onEditWorker?.({
+                                  id: activeContract.worker.id,
+                                  fullNameEn: activeContract.worker.fullNameEn,
+                                  fullNameAr: activeContract.worker.fullNameAr,
+                                  passportNumber: activeContract.worker.passportNumber,
+                                  personalPhotoUrl: activeContract.worker.personalPhotoUrl,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold shadow-2xs transition-colors cursor-pointer"
+                              title={isAr ? "تعديل اسم العاملة ورقم الجواز في السيرة الذاتية (CV)" : "Edit worker CV details"}
+                            >
+                              <Edit3 className="w-3 h-3 text-slate-600" />
+                              <span>{isAr ? "تعديل بيانات العاملة" : "Edit Worker Data"}</span>
+                            </button>
+                          </div>
+                        )}
                         <div className="mt-2 flex items-center gap-2">
                           <a
                             href={
                               activeContract.worker.generatedCvPdfUrl ||
-                              `/cv/${activeContract.worker.referenceCode}`
+                              `/workers/${activeContract.worker.referenceCode}`
                             }
                             target="_blank"
                             rel="noopener noreferrer"
@@ -621,7 +623,7 @@ export function OperationsSplitView({
                         options={wafidOptions}
                         onChange={(val) =>
                           onInlineUpdate(activeContract.id, {
-                            medicalStatus: val as any,
+                            medicalStatus: val as "unspecified" | "no_gcc" | "need_payment" | "new" | "under_view" | "fit" | "unfit",
                           })
                         }
                         className="w-full"
@@ -734,7 +736,7 @@ export function OperationsSplitView({
                         options={visaStampingOptions}
                         onChange={(val) =>
                           onInlineUpdate(activeContract.id, {
-                            visaStampingStatus: val as any,
+                            visaStampingStatus: val as "unspecified" | "pending" | "visa_stamped" | "visa_rejected",
                           })
                         }
                         className="w-full"

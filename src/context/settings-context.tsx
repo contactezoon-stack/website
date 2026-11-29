@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useMemo, useEffect } from "react";
 import type { SystemSettingsData } from "@/lib/actions/settings";
 import { resolveFontFamilyCss, getBrandFontById } from "@/lib/theme/fonts-config";
+import { normalizeWhatsAppDigits } from "@/lib/utils/whatsapp";
 
 export interface SettingsContextValue {
   settings: Partial<SystemSettingsData>;
@@ -47,9 +48,7 @@ export function normalizeWhatsApp(raw?: string | null): {
     };
   }
 
-  // Remove all non-digits
-  let digits = raw.replace(/\D/g, "");
-
+  const digits = normalizeWhatsAppDigits(raw);
   if (!digits) {
     return {
       normalized: DEFAULT_WHATSAPP_RAW,
@@ -57,28 +56,6 @@ export function normalizeWhatsApp(raw?: string | null): {
     };
   }
 
-  // If starts with 00966, strip 00
-  if (digits.startsWith("00966")) {
-    digits = digits.slice(2);
-  }
-
-  // If Saudi number starting with 05
-  if (digits.startsWith("05") && digits.length === 10) {
-    return {
-      normalized: `966${digits.slice(1)}`,
-      display: digits,
-    };
-  }
-
-  // If Saudi number starting with 5 (9 digits)
-  if (digits.startsWith("5") && digits.length === 9) {
-    return {
-      normalized: `966${digits}`,
-      display: `0${digits}`,
-    };
-  }
-
-  // If already starts with 966
   if (digits.startsWith("966")) {
     const localPart = digits.slice(3);
     const display = localPart.startsWith("5") ? `0${localPart}` : digits;
@@ -88,10 +65,9 @@ export function normalizeWhatsApp(raw?: string | null): {
     };
   }
 
-  // Fallback for international numbers
   return {
     normalized: digits,
-    display: raw.startsWith("+") ? raw : `+${digits}`,
+    display: raw && raw.startsWith("+") ? raw : `+${digits}`,
   };
 }
 

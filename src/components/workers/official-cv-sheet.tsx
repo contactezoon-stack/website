@@ -19,12 +19,14 @@ import {
 import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 
 interface OfficialCvSheetProps {
   worker: WorkerCV;
   onClose?: () => void;
   isModal?: boolean;
   showActions?: boolean;
+  maskPassport?: boolean;
 }
 
 export function OfficialCvSheet({
@@ -32,7 +34,13 @@ export function OfficialCvSheet({
   onClose,
   isModal = false,
   showActions = true,
+  maskPassport = true,
 }: OfficialCvSheetProps) {
+  const maskedPassport = (() => {
+    const p = (worker.passportNumber || "").trim();
+    if (!maskPassport || p.length <= 4) return p;
+    return `${p.slice(0, 2)}****${p.slice(-2)}`;
+  })();
   const [copied, setCopied] = useState(false);
   const cvRef = useRef<HTMLDivElement>(null);
   const { locale } = useTranslation();
@@ -227,7 +235,7 @@ export function OfficialCvSheet({
                 ? "Official Certified CV Form - Kafaa Recruitment Company"
                 : "نموذج السيرة الرسمية المعتمدة - شركة كفاءة للإستقدام"}
             </span>
-            <span className="text-[11px] font-mono font-bold text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-md border border-[#207281]/20">
+            <span className="text-xs font-mono font-bold text-[#207281] bg-[#f0f8f9] px-2 py-0.5 rounded-md border border-[#207281]/20">
               {worker.referenceCode}
             </span>
           </div>
@@ -285,7 +293,7 @@ export function OfficialCvSheet({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-all shadow-xs"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#15803d] hover:bg-[#166534] text-white text-xs font-bold transition-all shadow-xs"
             >
               <WhatsAppIcon className="w-3.5 h-3.5 fill-white" />
               <span>{locale === "en" ? "Book Now" : "حجز فوري"}</span>
@@ -345,6 +353,7 @@ export function OfficialCvSheet({
                   src={worker.personalPhotoUrl}
                   alt={worker.fullNameAr || worker.fullNameEn}
                   fill
+                  unoptimized={isUnoptimizedImageSrc(worker.personalPhotoUrl)}
                   className="object-cover object-top"
                   sizes="220px"
                   priority
@@ -616,8 +625,8 @@ export function OfficialCvSheet({
                   <span className="text-[#207281] text-[10px] font-bold block mb-1 print:text-[8px] print:mb-0">
                     رقم جواز السفر
                   </span>
-                  <span className="font-black text-[#0a2c3d] text-xs sm:text-sm font-mono tracking-wider print:text-[11px]">
-                    {worker.passportNumber}
+                  <span className="font-black text-[#0a2c3d] text-xs sm:text-sm font-mono tracking-wider print:text-[11px]" dir="ltr">
+                    {maskedPassport}
                   </span>
                 </div>
 

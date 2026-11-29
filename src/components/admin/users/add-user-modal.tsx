@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, UserPlus, Shield, ShieldCheck, Mail, Phone, Lock, Building2, UserCheck, AlertCircle, MessageCircle, Headphones } from "lucide-react";
+import { X, UserPlus, Shield, ShieldCheck, Mail, Phone, Lock, Building2, UserCheck, AlertCircle, MessageCircle, Headphones, Eye, EyeOff } from "lucide-react";
 import { UserRole } from "@/lib/auth/roles";
 import { createAdminUserAction } from "@/lib/actions/users-admin";
 import { useTranslation } from "@/i18n/context";
@@ -26,11 +26,12 @@ export function AddUserModal({
   const [nameEn, setNameEn] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRole>("employee");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [jobTitle, setJobTitle] = useState("خدمة العملاء والمبيعات");
-  const [showInSupport, setShowInSupport] = useState(true);
+  const [showInSupport, setShowInSupport] = useState(false);
   const [agencyId, setAgencyId] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -63,6 +64,11 @@ export function AddUserModal({
       }
     }
 
+    if (phone.trim().length > 20) {
+      setError(isAr ? "رقم الاتصال يجب ألا يتجاوز 20 خانة" : "Phone number must not exceed 20 characters");
+      return;
+    }
+
     if (role === "external_agency" && !agencyId) {
       setError(isAr ? "يرجى اختيار الوكالة الخارجية التابع لها هذا الحساب" : "Please select the overseas agency for this account");
       return;
@@ -90,8 +96,8 @@ export function AddUserModal({
       } else {
         setError(res.error || (isAr ? "فشلت عملية إنشاء الحساب" : "Failed to create user account"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setLoading(false);
     }
@@ -178,14 +184,23 @@ export function AddUserModal({
             <div className="relative">
               <Lock className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
               <input
-                type="text"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
                 placeholder={isAr ? "أدخل كلمة مرور الحساب..." : "Enter account password..."}
                 className={`w-full py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono font-medium focus:outline-hidden focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900 ${
-                  isAr ? "pr-10 pl-3.5" : "pl-10 pr-3.5"
+                  isAr ? "pr-10 pl-10" : "pl-10 pr-10"
                 }`}
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className={`absolute top-1/2 -translate-y-1/2 ${isAr ? "left-3" : "right-3"} text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer`}
+                aria-label={showPassword ? (isAr ? "إخفاء كلمة المرور" : "Hide password") : (isAr ? "عرض كلمة المرور" : "Show password")}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
             <p className="text-[10px] text-slate-400 mt-1">
               {isAr
@@ -337,6 +352,7 @@ export function AddUserModal({
                     <input
                       type="tel"
                       required
+                      maxLength={20}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0532986666"
@@ -436,6 +452,7 @@ export function AddUserModal({
                 <Phone className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
                 <input
                   type="tel"
+                  maxLength={20}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder={isAr ? "05XXXXXXXX أو +966XXXXXXXXX" : "05XXXXXXXX or +966XXXXXXXXX"}

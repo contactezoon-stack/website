@@ -52,7 +52,6 @@ export interface AdminAgencyItem {
   portalAccount?: {
     hasAccount: boolean;
     email: string;
-    savedPassword?: string | null;
     isActive: boolean;
   } | null;
 }

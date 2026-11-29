@@ -216,7 +216,8 @@ export function StatusSelectDropdown({
   const hasSearch = options.length > 7;
 
   useEffect(() => {
-    setMounted(true);
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const activeOption =
@@ -331,7 +332,7 @@ export function StatusSelectDropdown({
         type="button"
         onClick={toggleDropdown}
         className={`inline-flex items-center justify-between gap-1.5 rounded-xl border transition-all cursor-pointer font-bold select-none shadow-2xs hover:shadow-sm ${
-          size === "sm" ? "px-2 py-1 text-[10px]" : "px-3 py-1.5 text-xs"
+          size === "sm" ? "min-h-[34px] px-2.5 py-1 text-xs" : "min-h-[38px] px-3 py-1.5 text-xs"
         } ${activeOption?.badgeBg || "bg-slate-50"} ${activeOption?.badgeText || "text-slate-700"} ${
           activeOption?.badgeBorder || "border-slate-200"
         } ${triggerClassName}`}
@@ -401,7 +402,7 @@ export function StatusSelectDropdown({
                       setIsOpen(false);
                       setSearchTerm("");
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all ${isAr ? "text-right" : "text-left"} cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition-all ${isAr ? "text-right" : "text-left"} cursor-pointer ${
                       isSelected
                         ? `${opt.badgeBg} ${opt.badgeText} border ${opt.badgeBorder}`
                         : "text-slate-700 hover:bg-slate-50"

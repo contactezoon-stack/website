@@ -62,7 +62,7 @@ export function DetailedStatsGrid({
             <Sparkles className="w-4 h-4 text-[#207281]" />
             <span>{isAr ? "الإحصائيات الشاملة وتحليلات المنظومة" : "Comprehensive Platform Analytics"}</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 mt-0.5">
             {isAr 
               ? "رصد تفصيلي ودقيق لكافة الكوادر، مسار الحجوزات، المكاتب الخارجية، والخدمات اللوجستية"
               : "Detailed tracking of candidate pool, booking conversion, overseas agencies, and logistics"}
@@ -85,7 +85,7 @@ export function DetailedStatsGrid({
                 </div>
                 <div>
                   <h3 className="text-xs font-black text-slate-900">{isAr ? "الكوادر والعمالة" : "Candidates & Pool"}</h3>
-                  <span className="text-[10px] text-slate-400">{isAr ? "توزيع السير والمهن" : "CV & Profession Breakdown"}</span>
+                  <span className="text-xs text-slate-600">{isAr ? "توزيع السير والمهن" : "CV & Profession Breakdown"}</span>
                 </div>
               </div>
               <span className="text-xs font-mono font-black text-slate-900 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
@@ -96,20 +96,20 @@ export function DetailedStatsGrid({
             {/* Status Pills */}
             <div className="grid grid-cols-2 gap-1.5 mb-3.5">
               <div className="p-2 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between">
-                <span className="text-[11px] text-emerald-800 font-bold">{isAr ? "متاح للعرض" : "Available"}</span>
-                <span className="text-xs font-mono font-black text-emerald-700">{workersStats.published}</span>
+                <span className="text-xs text-emerald-800 font-bold">{isAr ? "متاح للعرض" : "Available"}</span>
+                <span className="text-xs font-mono font-black text-emerald-800">{workersStats.published}</span>
               </div>
               <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-100 flex items-center justify-between">
-                <span className="text-[11px] text-amber-800 font-bold">{isAr ? "محجوز" : "Reserved"}</span>
-                <span className="text-xs font-mono font-black text-amber-700">{workersStats.reserved}</span>
+                <span className="text-xs text-amber-800 font-bold">{isAr ? "محجوز" : "Reserved"}</span>
+                <span className="text-xs font-mono font-black text-amber-800">{workersStats.reserved}</span>
               </div>
               <div className="p-2 rounded-xl bg-blue-50/70 border border-blue-100 flex items-center justify-between">
-                <span className="text-[11px] text-blue-800 font-bold">{isAr ? "معتمد بعقد" : "Contracted"}</span>
-                <span className="text-xs font-mono font-black text-blue-700">{workersStats.contracted}</span>
+                <span className="text-xs text-blue-800 font-bold">{isAr ? "معتمد بعقد" : "Contracted"}</span>
+                <span className="text-xs font-mono font-black text-blue-800">{workersStats.contracted}</span>
               </div>
               <div className="p-2 rounded-xl bg-purple-50/70 border border-purple-100 flex items-center justify-between">
-                <span className="text-[11px] text-purple-800 font-bold">{isAr ? "قيد الاعتماد" : "Reviewing"}</span>
-                <span className="text-xs font-mono font-black text-purple-700">{workersStats.pendingReview}</span>
+                <span className="text-xs text-purple-800 font-bold">{isAr ? "قيد الاعتماد" : "Reviewing"}</span>
+                <span className="text-xs font-mono font-black text-purple-800">{workersStats.pendingReview}</span>
               </div>
             </div>
 

@@ -233,7 +233,7 @@ export function AdminSidebar({
       {/* ---------------- 1. Brand Header with Official Kafaa Logo ---------------- */}
       <Link
         href="/admin"
-        className={`h-20 flex items-center border-b border-slate-100 gap-3.5 shrink-0 hover:bg-slate-50/70 transition-colors group cursor-pointer ${
+        className={`h-16 flex items-center border-b border-slate-100 gap-3 shrink-0 hover:bg-slate-50/70 transition-colors group cursor-pointer ${
           isCollapsed ? "justify-center px-0" : "px-4"
         }`}
       >
@@ -266,7 +266,7 @@ export function AdminSidebar({
       </Link>
 
       {/* ---------------- 2. Navigation Groups ---------------- */}
-      <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5 scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-3.5 scrollbar-thin">
         {NAV_GROUPS.map((group, groupIdx) => {
           const visibleItems = group.items.filter((item) => {
             // Strict role guard: item must support the user's role
@@ -284,24 +284,32 @@ export function AdminSidebar({
 
           if (visibleItems.length === 0) return null;
 
+          const allVisibleHrefs = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+
           return (
-            <div key={groupIdx} className="space-y-1.5">
+            <div key={groupIdx} className="space-y-1">
               {/* Group Label */}
               {!isCollapsed && (
-                <div className="px-3 pb-1 text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                <div className="px-3 pb-0.5 text-[11px] font-black text-slate-400 uppercase tracking-wider flex items-center gap-2">
                   <span>{isAr ? group.labelAr : group.labelEn}</span>
                 </div>
               )}
 
               {/* Group Items */}
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
+                  const hasMoreSpecificMatch = allVisibleHrefs.some(
+                    (otherHref) =>
+                      otherHref !== item.href &&
+                      otherHref.startsWith(`${item.href}/`) &&
+                      (pathname === otherHref || pathname.startsWith(`${otherHref}/`)),
+                  );
                   const isActive =
                     item.href === "/admin" || item.href === "/admin/agency"
                       ? pathname === item.href
                       : pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`);
+                        (!hasMoreSpecificMatch && pathname.startsWith(`${item.href}/`));
 
                   return (
                     <Link
@@ -315,11 +323,11 @@ export function AdminSidebar({
                             : item.titleEn
                           : undefined
                       }
-                      className={`group flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-[14px] font-bold transition-all relative ${
+                      className={`group flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold transition-all relative ${
                         isActive
                           ? "bg-gradient-to-r from-[#207281] to-[#185864] text-white font-black shadow-md shadow-[#207281]/25"
                           : "text-slate-700 hover:text-slate-950 hover:bg-slate-100 active:scale-[0.99]"
-                      } ${isCollapsed ? "justify-center px-0 py-3" : ""}`}
+                      } ${isCollapsed ? "justify-center px-0 py-2.5" : ""}`}
                     >
                       <Icon
                         className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-110 ${

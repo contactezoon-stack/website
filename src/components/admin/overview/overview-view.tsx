@@ -128,7 +128,7 @@ export function OverviewView({
   };
 
   const defaultAirports: AirportsOverviewStats = airportsStats || {
-    totalActive: 4,
+    totalActive: 0,
     airports: [],
   };
 
@@ -141,9 +141,13 @@ export function OverviewView({
         
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-mono font-bold mb-3 border border-white/10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-mono font-bold mb-3 border border-white/15">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{isAr ? "النظام متصل وقاعدة بيانات Neon تعمل بكفاءة" : "System Connected & Neon Database Active"}</span>
+              <span>
+                {isAr
+                  ? `ملخص التشغيل المباشر • ${stats.activeContracts} عقد قيد المتابعة`
+                  : `Live Operations Summary • ${stats.activeContracts} Active Contracts`}
+              </span>
             </div>
             
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">

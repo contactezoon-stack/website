@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 import { 
   AlertTriangle, 
   Trash2, 
@@ -88,6 +89,7 @@ export function showAlert(options: Omit<SweetAlertOptions, "showCancelButton">):
  */
 export function SweetAlertContainer() {
   const [activeAlert, setActiveAlert] = useState<ActiveAlert | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const listener: AlertListener = (alert) => {
@@ -99,16 +101,12 @@ export function SweetAlertContainer() {
     };
   }, []);
 
-  // Keyboard navigation (Escape to cancel)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && activeAlert) {
-        activeAlert.resolve(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeAlert]);
+  useFocusTrap({
+    isOpen: Boolean(activeAlert),
+    containerRef: dialogRef,
+    onClose: () => activeAlert?.resolve(false),
+    lockScroll: true,
+  });
 
   if (!activeAlert) return null;
 
@@ -185,6 +183,8 @@ export function SweetAlertContainer() {
 
       {/* Modal Dialog Card */}
       <div 
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog" 
         aria-modal="true"
         className="relative z-10 w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/90 text-center animate-in zoom-in-95 fade-in duration-200 focus:outline-none"
@@ -193,7 +193,7 @@ export function SweetAlertContainer() {
         <button
           type="button"
           onClick={() => resolve(false)}
-          className="absolute top-4 start-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition cursor-pointer"
+          className="absolute top-4 start-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-600 hover:text-slate-800 p-2 rounded-full hover:bg-slate-100 transition cursor-pointer"
           aria-label="إغلاق"
         >
           <X className="w-4 h-4" />
@@ -222,7 +222,7 @@ export function SweetAlertContainer() {
             <button
               type="button"
               onClick={() => resolve(false)}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
+              className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer"
             >
               {cancelText}
             </button>
@@ -230,9 +230,9 @@ export function SweetAlertContainer() {
 
           <button
             type="button"
-            autoFocus
+            data-autofocus="true"
             onClick={() => resolve(true)}
-            className={`flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer ${getConfirmButtonClass()}`}
+            className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm transition active:scale-95 cursor-pointer ${getConfirmButtonClass()}`}
           >
             {confirmText}
           </button>

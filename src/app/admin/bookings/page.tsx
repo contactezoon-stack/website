@@ -1,3 +1,4 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ export default async function BookingsAdminPage() {
   if (!session) {
     redirect("/admin/login");
   }
+  if (!hasModuleCapability(session, "bookings", "canView")) redirect("/admin/unauthorized");
 
   if (session.role !== "admin" && session.role !== "employee") {
     redirect("/admin/unauthorized");

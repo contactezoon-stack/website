@@ -17,6 +17,7 @@ import {
   Globe,
 } from "lucide-react";
 import { loginWithCredentialsAction } from "@/lib/auth/actions";
+import { requestPasswordResetAction } from "@/lib/actions/password-reset";
 import { useTranslation } from "@/i18n/context";
 
 export function LoginForm() {
@@ -28,6 +29,27 @@ export function LoginForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetPending, setResetPending] = useState(false);
+  const [resetNotice, setResetNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleRequestReset = async () => {
+    setResetNotice(null);
+    setResetPending(true);
+    try {
+      const res = await requestPasswordResetAction(resetEmail);
+      if (res.success) {
+        setResetNotice({ type: "success", text: res.message });
+      } else {
+        setResetNotice({
+          type: "error",
+          text: res.error || (isAr ? "تعذر إرسال طلب الاستعادة" : "Could not process reset request"),
+        });
+      }
+    } finally {
+      setResetPending(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -43,10 +65,11 @@ export function LoginForm() {
         } else if (res?.success) {
           window.location.replace(res.targetPath || "/admin");
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setErrorMessage(
-          err?.message ||
-            (isAr
+          err instanceof Error && err.message
+            ? err.message
+            : (isAr
               ? "حدث خطأ أثناء تسجيل الدخول"
               : "An unexpected error occurred during sign-in")
         );
@@ -244,15 +267,42 @@ export function LoginForm() {
               </div>
             </div>
 
-            {/* Forgot password hint popover */}
+            {/* Forgot password recovery popover */}
             {showHelp && (
-              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs animate-in fade-in">
-                <p className="font-bold">{isAr ? "استعادة بيانات الدخول:" : "Account Access Recovery:"}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed">
-                  {isAr
-                    ? "يرجى التواصل مع إدارة النظام في مكتب كفاءة لإعادة تعيين كلمة المرور الخاصة بحسابك."
-                    : "Please contact Kafaa System Administration to reset your account password."}
-                </p>
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-2.5 animate-in fade-in">
+                <p className="font-bold">{isAr ? "استعادة كلمة المرور:" : "Password Recovery:"}</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="email"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder="user@kafaa-recruitment.com"
+                    className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-xs text-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={resetPending}
+                    onClick={handleRequestReset}
+                    className="px-3 py-2 rounded-xl bg-[#207281] hover:bg-[#185864] text-white font-bold text-xs shrink-0 cursor-pointer disabled:opacity-60"
+                  >
+                    {resetPending ? "..." : isAr ? "إرسال" : "Send"}
+                  </button>
+                </div>
+                {resetNotice && (
+                  <p className={`text-[11px] font-bold ${resetNotice.type === "error" ? "text-rose-600" : "text-emerald-700"}`}>
+                    {resetNotice.text}
+                  </p>
+                )}
+                <div className="flex items-center justify-between text-[11px] pt-1">
+                  <span>
+                    {isAr
+                      ? "أو أدخل رمز الاستعادة الصادر من الإدارة:"
+                      : "Or use an admin-issued reset link:"}
+                  </span>
+                  <Link href="/admin/reset-password" className="font-bold text-[#207281] hover:underline">
+                    {isAr ? "لدي رمز استعادة" : "I have a token"}
+                  </Link>
+                </div>
               </div>
             )}
 

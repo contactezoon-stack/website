@@ -200,43 +200,46 @@ export function ProceduresView({
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [faqSearch, setFaqSearch] = useState("");
 
-  const FAQS = [
-    {
-      qAr: "كم تبلغ رسوم التأشيرة الحكومية وكيف يتم سدادها؟",
-      qEn: "How much is the government visa fee and how to pay it?",
-      aAr: "تبلغ الرسوم الحكومية لإصدار تأشيرة العمالة المنزلية 2,000 ريال سعودي غير مستردة بعد استخدام التأشيرة، ويتم سدادها حصراً عبر نظام المدفوعات الحكومية «سداد» من خلال تطبيق البنك الخاص بك (تحت بند: وزارة الداخلية - استقدام العمالة المنزلية).",
-      aEn: "The government fee for issuing a domestic visa is SAR 2,000, paid exclusively via SADAD through your online banking under Government Payments - Domestic Worker Visa.",
-      cat: "fees",
-    },
-    {
-      qAr: "كم تستغرق مدة الاستقدام من توقيع العقد وحتى الوصول؟",
-      qEn: "How long does recruitment take from contract to arrival?",
-      aAr: "تتراوح المدة النظامية المعتمدة من مساند بين 30 إلى 60 يوماً كحد أقصى وفق الجنسية والدولة المختارة (مثل الفلبين، إندونيسيا، كينيا، أوغندا، سيريلانكا). مكتب كفاءة ملتزم بمتابعة المعاملة لحظة بلحظة لضمان وصول العاملة في أقصر مدة ممكنة.",
-      aEn: "Official timeframe ranges between 30 to 60 days depending on nationality. Kafaa ensures strict follow-up to minimize waiting time.",
-      cat: "timeline",
-    },
-    {
-      qAr: "ماذا يغطي ضمان الـ 90 يوماً الرسمي المعتمد من مساند؟",
-      qEn: "What does the official 90-day warranty cover?",
-      aAr: "يغطي الضمان حالات: رفض العمل دون سبب مشروع، الهروب، عدم اللياقة الطبية (أمراض سارية أو حمل)، أو عدم مطابقة المهارات المتفق عليها في العقد. وفي هذه الحالات، يتكفل مكتب كفاءة بالاستبدال الفوري بدون رسوم إضافية أو إعادة كامل التكلفة وفق بنود عقد مساند.",
-      aEn: "Warranty covers work refusal, absconding, medical unfitness, or skill mismatch. Kafaa provides free replacement or full refund according to Musaned regulations.",
-      cat: "warranty",
-    },
-    {
-      qAr: "هل يتم تحويل أي مبالغ مالية إلى حسابات شخصية؟",
-      qEn: "Are any payments transferred to personal accounts?",
-      aAr: "تحذير قطعي: لا! كافة الدفعات المالية والرسوم تتم حصراً ومباشرة من خلال منصة «مساند» الحكومية وبطاقات الدفع الرسمية (مدى، فيزا، ماستركارد). مكتب كفاءة لا يطلب أبداً أي تحويل لحسابات بنكية شخصية لحماية حقوقك 100%.",
-      aEn: "Strict warning: No! All payments are processed 100% through the official Musaned government platform. We never ask for personal transfers.",
-      cat: "safety",
-    },
-    {
-      qAr: "كيف أستعلم عن حالة طلبي لحظة بلحظة بعد توقيع العقد؟",
-      qEn: "How do I track my application status after signing?",
-      aAr: "يمكنك فوراً استخدام خدمة تتبع الطلبات برقم التأشيرة أو رقم عقد مساند عبر موقعنا (/track) أو عبر منصة مساند، لمشاهدة كافة المراحل الخمس: توثيق العقد، الوكالة الإلكترونية، فحص Wafid، حجز الطيران، وتاريخ الوصول المتوقع بدقة.",
-      aEn: "You can track your order status live at any time using your Visa Number or Musaned Contract Number via our portal (/track).",
-      cat: "timeline",
-    },
-  ];
+  const FAQS = useMemo(
+    () => [
+      {
+        qAr: "كم تبلغ رسوم التأشيرة الحكومية وكيف يتم سدادها؟",
+        qEn: "How much is the government visa fee and how to pay it?",
+        aAr: "تبلغ الرسوم الحكومية لإصدار تأشيرة العمالة المنزلية 2,000 ريال سعودي غير مستردة بعد استخدام التأشيرة، ويتم سدادها حصراً عبر نظام المدفوعات الحكومية «سداد» من خلال تطبيق البنك الخاص بك (تحت بند: وزارة الداخلية - استقدام العمالة المنزلية).",
+        aEn: "The government fee for issuing a domestic visa is SAR 2,000, paid exclusively via SADAD through your online banking under Government Payments - Domestic Worker Visa.",
+        cat: "fees",
+      },
+      {
+        qAr: "كم تستغرق مدة الاستقدام من توقيع العقد وحتى الوصول؟",
+        qEn: "How long does recruitment take from contract to arrival?",
+        aAr: "تتراوح المدة النظامية المعتمدة من مساند بين 30 إلى 60 يوماً كحد أقصى وفق الجنسية والدولة المختارة (مثل الفلبين، إندونيسيا، كينيا، أوغندا، سيريلانكا). مكتب كفاءة ملتزم بمتابعة المعاملة لحظة بلحظة لضمان وصول العاملة في أقصر مدة ممكنة.",
+        aEn: "Official timeframe ranges between 30 to 60 days depending on nationality. Kafaa ensures strict follow-up to minimize waiting time.",
+        cat: "timeline",
+      },
+      {
+        qAr: "ماذا يغطي ضمان الـ 90 يوماً الرسمي المعتمد من مساند؟",
+        qEn: "What does the official 90-day warranty cover?",
+        aAr: "يغطي الضمان حالات: رفض العمل دون سبب مشروع، الهروب، عدم اللياقة الطبية (أمراض سارية أو حمل)، أو عدم مطابقة المهارات المتفق عليها في العقد. وفي هذه الحالات، يتكفل مكتب كفاءة بالاستبدال الفوري بدون رسوم إضافية أو إعادة كامل التكلفة وفق بنود عقد مساند.",
+        aEn: "Warranty covers work refusal, absconding, medical unfitness, or skill mismatch. Kafaa provides free replacement or full refund according to Musaned regulations.",
+        cat: "warranty",
+      },
+      {
+        qAr: "هل يتم تحويل أي مبالغ مالية إلى حسابات شخصية؟",
+        qEn: "Are any payments transferred to personal accounts?",
+        aAr: "تحذير قطعي: لا! كافة الدفعات المالية والرسوم تتم حصراً ومباشرة من خلال منصة «مساند» الحكومية وبطاقات الدفع الرسمية (مدى، فيزا، ماستركارد). مكتب كفاءة لا يطلب أبداً أي تحويل لحسابات بنكية شخصية لحماية حقوقك 100%.",
+        aEn: "Strict warning: No! All payments are processed 100% through the official Musaned government platform. We never ask for personal transfers.",
+        cat: "safety",
+      },
+      {
+        qAr: "كيف أستعلم عن حالة طلبي لحظة بلحظة بعد توقيع العقد؟",
+        qEn: "How do I track my application status after signing?",
+        aAr: "يمكنك فوراً استخدام خدمة تتبع الطلبات برقم التأشيرة أو رقم عقد مساند عبر موقعنا (/track) أو عبر منصة مساند، لمشاهدة كافة المراحل الخمس: توثيق العقد، الوكالة الإلكترونية، فحص Wafid، حجز الطيران، وتاريخ الوصول المتوقع بدقة.",
+        aEn: "You can track your order status live at any time using your Visa Number or Musaned Contract Number via our portal (/track).",
+        cat: "timeline",
+      },
+    ],
+    []
+  );
 
   const filteredFaqs = useMemo(() => {
     if (!faqSearch.trim()) return FAQS;

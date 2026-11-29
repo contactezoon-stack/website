@@ -358,3 +358,52 @@ export function isRouteAllowedForRole(
 
   return isAllowed;
 }
+
+/**
+ * فحص دقيق لصلاحية تنفيذ عملية (إضافة، تعديل، حذف، عرض، تصدير) على موديول محدد
+ */
+export function hasModuleCapability(
+  user: SessionUser | null | undefined,
+  moduleKey: PermissionModuleKey,
+  capability: "allowed" | "canView" | "canCreate" | "canEdit" | "canDelete" | "canExport" = "allowed"
+): boolean {
+  if (!user || user.role === "client") return false;
+  if (user.role === "admin") return true;
+  if (user.role === "external_agency") {
+    if (!user.agencyId) return false;
+    const ceiling = getDefaultPermissionsForRole("external_agency")[moduleKey];
+    if (!ceiling.allowed || (capability !== "allowed" && ceiling[capability] !== true)) return false;
+  }
+
+  // مصفوفة افتراضية للدور
+  const roleDefaults = getDefaultPermissionsForRole(user.role);
+  const defaultPerm = roleDefaults?.[moduleKey];
+  const customPerm = user.permissions?.[moduleKey];
+  const perm = customPerm || defaultPerm;
+
+  if (!perm || !perm.allowed) return false;
+  if (capability === "allowed") return true;
+  return perm[capability] === true;
+}
+
+export function isInternalOperator(user: SessionUser | null | undefined): user is SessionUser & { role: "admin" | "employee" } {
+  return user?.role === "admin" || user?.role === "employee";
+}
+
+export function canManageInternalModule(
+  user: SessionUser | null | undefined,
+  module: PermissionModuleKey,
+  capability: NonNullable<Parameters<typeof hasModuleCapability>[2]>,
+): user is SessionUser & { role: "admin" | "employee" } {
+  return isInternalOperator(user) && hasModuleCapability(user, module, capability);
+}
+
+export function canReadWorkerPrivateData(user: SessionUser | null, agencyId: string | null) {
+  if (isInternalOperator(user)) {
+    return hasModuleCapability(user, "workers", "canView") || hasModuleCapability(user, "operations", "canView");
+  }
+  return user?.role === "external_agency"
+    && Boolean(user.agencyId)
+    && user.agencyId === agencyId
+    && (hasModuleCapability(user, "workers", "canView") || hasModuleCapability(user, "agency_portal", "canView"));
+}

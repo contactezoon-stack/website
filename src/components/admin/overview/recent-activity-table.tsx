@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 
 import { useTranslation } from "@/i18n/context";
 import { ArrowRight } from "lucide-react";
+import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
+import { showAlert } from "@/components/ui/sweet-alert";
 
 interface RecentActivityTableProps {
   activity: RecentActivityItem[];
@@ -30,7 +32,11 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
         setItemToDelete(null);
         router.refresh();
       } else {
-        alert(res.error || (isAr ? "فشل حذف الطلب" : "Failed to delete booking"));
+        await showAlert({
+          title: isAr ? "تعذر حذف الطلب" : "Delete Failed",
+          text: res.error || (isAr ? "فشل حذف الطلب" : "Failed to delete booking"),
+          icon: "danger",
+        });
       }
     });
   };
@@ -130,7 +136,12 @@ export function RecentActivityTable({ activity }: RecentActivityTableProps) {
                   <td className="py-3 px-3 text-center">
                     <div className="inline-flex items-center gap-1.5">
                       <a
-                        href={`https://wa.me/966${item.clientPhone.replace(/^0/, "")}?text=${encodeURIComponent(isAr ? `مرحباً أستاذ ${item.clientName}، بخصوص طلبك في مكتب كفاءة للإستقدام للعاملة (${item.workerName})` : `Hello ${item.clientName}, regarding your booking at Kafaa Recruitment for (${item.workerName})`)}`}
+                        href={buildWhatsAppUrl(
+                          item.clientPhone,
+                          isAr
+                            ? `مرحباً أستاذ ${item.clientName}، بخصوص طلبك في مكتب كفاءة للإستقدام للعاملة (${item.workerName})`
+                            : `Hello ${item.clientName}, regarding your booking at Kafaa Recruitment for (${item.workerName})`,
+                        )}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"

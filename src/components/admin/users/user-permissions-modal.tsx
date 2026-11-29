@@ -75,22 +75,22 @@ export function UserPermissionsModal({
   const { locale, direction } = useTranslation();
   const isAr = locale === "ar";
 
-  if (!isOpen || !user) return null;
-
-  const isSelf = user.id === currentUserId;
-
-  // Initialize permissions state from user's current permissions or role default
+  // Initialize permissions state unconditionally before early return (React Rules of Hooks)
   const [permissions, setPermissions] = useState<UserCustomPermissions>(() => {
-    if (user.permissions) {
+    if (user?.permissions) {
       return { ...user.permissions };
     }
-    return getDefaultPermissionsForRole(user.role);
+    return getDefaultPermissionsForRole(user?.role || "employee");
   });
 
   const [filterCategory, setFilterCategory] = useState<"all" | "core" | "operations" | "partners" | "setup" | "system">("all");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  if (!isOpen || !user) return null;
+
+  const isSelf = user.id === currentUserId;
 
   // Calculate allowed count
   const allowedCount = Object.values(permissions).filter((m) => m?.allowed).length;
@@ -201,15 +201,21 @@ export function UserPermissionsModal({
     }
 
     if (presetType === "readonly") {
+      const roleDefaults = getDefaultPermissionsForRole(user.role);
       const readOnlyConfig: UserCustomPermissions = { ...permissions };
       for (const m of SYSTEM_MODULES_METADATA) {
+        // Only grant view-only access to modules allowed for this user's role or currently enabled
+        const isModuleAllowed =
+          user.role === "admin"
+            ? true
+            : Boolean(roleDefaults[m.key]?.allowed);
         readOnlyConfig[m.key] = {
-          allowed: true,
-          canView: true,
+          allowed: isModuleAllowed,
+          canView: isModuleAllowed,
           canCreate: false,
           canEdit: false,
           canDelete: false,
-          canExport: true,
+          canExport: isModuleAllowed,
         };
       }
       setPermissions(readOnlyConfig);
@@ -257,8 +263,9 @@ export function UserPermissionsModal({
       setTimeout(() => {
         onClose();
       }, 1000);
-    } catch (err: any) {
-      setErrorMsg(err?.message || (isAr ? "حدث خطأ غير متوقع." : "An unexpected error occurred."));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
+      setErrorMsg(msg || (isAr ? "حدث خطأ غير متوقع." : "An unexpected error occurred."));
     } finally {
       setLoading(false);
     }

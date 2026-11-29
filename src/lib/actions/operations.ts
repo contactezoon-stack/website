@@ -1,5 +1,6 @@
 "use server";
 
+import { getWorkerMediaId, safeWorkerPublicMediaUrl } from "@/lib/security/worker-media-access";
 import { db } from "@/db";
 import { 
   recruitmentContracts, 
@@ -7,13 +8,27 @@ import {
   workerCvs, 
   users, 
   dynamicTrainingStatuses,
-  orderTrackingEvents,
   agencies,
   bookingRequests
 } from "@/db/schema";
-import { eq, desc, and, or, sql, gte, lte } from "drizzle-orm";
+import { eq, desc, and, or, sql } from "drizzle-orm";
+import { getErrorMessage } from "@/lib/utils/error";
 import { revalidatePath } from "next/cache";
+import { restoreArchivedContractQuery } from "@/lib/security/archive-query";
 import { getCurrentSession } from "@/lib/auth/session";
+import { canManageInternalModule, hasModuleCapability } from "@/lib/auth/roles";
+import { recordSystemAudit } from "@/lib/audit";
+import { normalizeDigits } from "@/lib/utils/digits";
+import { isContractDate } from "@/lib/validations/contract-date";
+import {
+  archiveContractAtomicQuery,
+  computeContractStageTransitions,
+  createContractAtomicQuery,
+  deleteContractAtomicQuery,
+  reassignContractWorkerAtomicQuery,
+  updateContractClientAtomicQuery,
+  updateContractOperationsAtomicQuery,
+} from "@/lib/functional/contract-queries";
 
 // ==========================================
 // Types
@@ -139,7 +154,8 @@ export async function getContractsAction(filters?: {
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session) {
+    if (!session || !hasModuleCapability(session, "operations", "canView")
+      || (session.role === "external_agency" && (!session.agencyId || filters?.isArchived))) {
       throw new Error("Unauthorized");
     }
 
@@ -156,7 +172,7 @@ export async function getContractsAction(filters?: {
     }
 
     // Fetch contracts with joins
-    let rows = await db
+    const rows = await db
       .select({
         contract: recruitmentContracts,
         client: clients,
@@ -231,9 +247,9 @@ export async function getContractsAction(filters?: {
           professionAr: worker?.profession || "عاملة منزلية",
           passportNumber: worker?.passportNumber || "",
           workerNationalId: worker?.workerNationalId || null,
-          generatedCvPdfUrl: worker?.generatedCvPdfUrl || null,
-          personalPhotoUrl: worker?.personalPhotoUrl || "",
-          recruitmentPrice: Number(worker?.recruitmentPrice) || 0,
+          generatedCvPdfUrl: getWorkerMediaId(worker?.generatedCvPdfUrl) ? worker!.generatedCvPdfUrl : null,
+          personalPhotoUrl: safeWorkerPublicMediaUrl(worker?.personalPhotoUrl),
+          recruitmentPrice: session.role === "external_agency" ? 0 : (Number(worker?.recruitmentPrice) || 0),
           status: worker?.status || "contracted",
         },
         assignedEmployee: employee ? {
@@ -374,7 +390,7 @@ export async function getContractsAction(filters?: {
       archivedCount,
       staffEmployees,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to fetch operations contracts:", error);
     return {
       contracts: [],
@@ -410,65 +426,131 @@ export async function updateContractStatusAction(
 ): Promise<{ success: boolean; message?: string; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتعديل بيانات العقود" };
     }
+    if ([input.travelDate, input.arrivalDate].some(date => date != null && date !== "" && !isContractDate(date))) {
+      return { success: false, error: "أدخل تاريخ السفر أو الوصول بصيغة YYYY-MM-DD" };
+    }
 
-    const updateData: any = {
-      updatedAt: new Date(),
-    };
+    const [prevContract] = await db
+      .select({
+        contract: recruitmentContracts,
+        trainingName: dynamicTrainingStatuses.nameAr,
+      })
+      .from(recruitmentContracts)
+      .leftJoin(
+        dynamicTrainingStatuses,
+        eq(recruitmentContracts.trainingStatusId, dynamicTrainingStatuses.id),
+      )
+      .where(and(eq(recruitmentContracts.id, contractId), eq(recruitmentContracts.isArchived, false)))
+      .limit(1);
 
-    if (input.medicalStatus !== undefined) updateData.medicalStatus = input.medicalStatus;
-    if (input.wekalaStatus !== undefined) updateData.wekalaStatus = input.wekalaStatus;
-    if (input.wekalaNumber !== undefined) updateData.wekalaNumber = input.wekalaNumber || null;
-    if (input.visaStampingStatus !== undefined) updateData.visaStampingStatus = input.visaStampingStatus;
-    if (input.travelDate !== undefined) updateData.travelDate = input.travelDate || null;
-    if (input.arrivalDate !== undefined) updateData.arrivalDate = input.arrivalDate || null;
-    if (input.arrivalTime !== undefined) updateData.arrivalTime = input.arrivalTime || null;
-    if (input.arrivalAirport !== undefined) updateData.arrivalAirport = input.arrivalAirport || null;
-    if (input.arrivalCity !== undefined) updateData.arrivalCity = input.arrivalCity || "القصيم";
-    if (input.musanedContractNumber !== undefined) updateData.musanedContractNumber = input.musanedContractNumber || null;
-    if (input.intermediaryNumber !== undefined) updateData.intermediaryNumber = input.intermediaryNumber || null;
+    if (!prevContract?.contract) {
+      return { success: false, error: "العقد غير موجود أو مؤرشف بالفعل" };
+    }
 
+    let resolvedTrainingId: string | null | undefined = undefined;
+    let resolvedTrainingName: string | null | undefined = undefined;
     if (input.trainingStatusName !== undefined) {
       if (!input.trainingStatusName || input.trainingStatusName.trim() === "" || input.trainingStatusName === "unspecified") {
-        updateData.trainingStatusId = null;
+        resolvedTrainingId = null;
+        resolvedTrainingName = null;
       } else {
+        const cleanTraining = input.trainingStatusName.trim();
         let [dStatus] = await db
           .select({ id: dynamicTrainingStatuses.id })
           .from(dynamicTrainingStatuses)
-          .where(eq(dynamicTrainingStatuses.nameAr, input.trainingStatusName.trim()))
+          .where(eq(dynamicTrainingStatuses.nameAr, cleanTraining))
           .limit(1);
 
         if (!dStatus) {
           const [created] = await db
             .insert(dynamicTrainingStatuses)
             .values({
-              nameAr: input.trainingStatusName.trim(),
-              nameEn: input.trainingStatusName.trim(),
+              nameAr: cleanTraining,
+              nameEn: cleanTraining,
             })
             .returning({ id: dynamicTrainingStatuses.id });
           dStatus = created;
         }
         if (dStatus) {
-          updateData.trainingStatusId = dStatus.id;
+          resolvedTrainingId = dStatus.id;
+          resolvedTrainingName = cleanTraining;
         }
       }
     }
 
-    await db
-      .update(recruitmentContracts)
-      .set(updateData)
-      .where(eq(recruitmentContracts.id, contractId));
+    const nextFields = {
+      medicalStatus: input.medicalStatus,
+      trainingStatusId: resolvedTrainingId,
+      trainingStatusName: resolvedTrainingName,
+      wekalaStatus: input.wekalaStatus,
+      wekalaNumber: input.wekalaNumber !== undefined ? normalizeDigits(input.wekalaNumber) || null : undefined,
+      visaStampingStatus: input.visaStampingStatus,
+      travelDate: input.travelDate !== undefined ? input.travelDate || null : undefined,
+      arrivalDate: input.arrivalDate !== undefined ? input.arrivalDate || null : undefined,
+      arrivalTime: input.arrivalTime !== undefined ? input.arrivalTime || null : undefined,
+      arrivalAirport: input.arrivalAirport !== undefined ? input.arrivalAirport || null : undefined,
+      arrivalCity: input.arrivalCity !== undefined ? input.arrivalCity || "القصيم" : undefined,
+      musanedContractNumber:
+        input.musanedContractNumber !== undefined ? normalizeDigits(input.musanedContractNumber) || null : undefined,
+      intermediaryNumber:
+        input.intermediaryNumber !== undefined ? normalizeDigits(input.intermediaryNumber) || null : undefined,
+    };
+
+    const transitions = computeContractStageTransitions(
+      {
+        medicalStatus: prevContract.contract.medicalStatus,
+        trainingStatusId: prevContract.contract.trainingStatusId,
+        trainingStatusName: prevContract.trainingName ?? null,
+        wekalaStatus: prevContract.contract.wekalaStatus,
+        wekalaNumber: prevContract.contract.wekalaNumber,
+        visaStampingStatus: prevContract.contract.visaStampingStatus,
+        travelDate: prevContract.contract.travelDate,
+        arrivalDate: prevContract.contract.arrivalDate,
+        arrivalTime: prevContract.contract.arrivalTime,
+        arrivalAirport: prevContract.contract.arrivalAirport,
+        arrivalCity: prevContract.contract.arrivalCity,
+        musanedContractNumber: prevContract.contract.musanedContractNumber,
+        intermediaryNumber: prevContract.contract.intermediaryNumber,
+      },
+      nextFields,
+      input.internalNote ?? null,
+    );
+
+    const atomicResult = await db.execute<{ contract_id: string }>(
+      updateContractOperationsAtomicQuery({
+        contractId,
+        actorId: session.id,
+        auditAction: "UPDATE_CONTRACT_STATUS",
+        oldValues: {
+          medicalStatus: prevContract.contract.medicalStatus,
+          trainingStatusId: prevContract.contract.trainingStatusId,
+          wekalaStatus: prevContract.contract.wekalaStatus,
+          visaStampingStatus: prevContract.contract.visaStampingStatus,
+          travelDate: prevContract.contract.travelDate,
+          arrivalDate: prevContract.contract.arrivalDate,
+          arrivalAirport: prevContract.contract.arrivalAirport,
+        },
+        newValues: nextFields,
+        transitions,
+        fields: nextFields,
+      }),
+    );
+
+    if (!atomicResult.rows.length) {
+      return { success: false, error: "تعذر تحديث العقد أو قد يكون مؤرشفاً" };
+    }
 
     revalidatePath("/admin/operations");
     revalidatePath("/admin");
     revalidatePath("/track");
 
     return { success: true, message: "تم تحديث بيانات ومسار العقد بنجاح" };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error updating contract:", error);
-    return { success: false, error: error?.message || "فشل تحديث العقد" };
+    return { success: false, error: getErrorMessage(error, "فشل تحديث العقد") };
   }
 }
 
@@ -487,47 +569,45 @@ export async function createContractAction(input: {
 }): Promise<{ success: boolean; contractId?: string; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canCreate")) {
       return { success: false, error: "غير مصرح لك بإنشاء عقود" };
     }
 
-    // Clean and validate 10-digit visa number
-    const cleanVisa = input.visaNumber.replace(/\D/g, "");
+    const cleanVisa = normalizeDigits(input.visaNumber).replace(/\D/g, "");
     if (cleanVisa.length !== 10) {
       return { success: false, error: "رقم التأشيرة يجب أن يتكون من 10 أرقام بالضبط" };
     }
+    const contractDate = input.contractDate || new Date().toISOString().split("T")[0];
+    if (!isContractDate(contractDate)) {
+      return { success: false, error: "أدخل تاريخ العقد بصيغة YYYY-MM-DD" };
+    }
 
-    const [newContract] = await db
-      .insert(recruitmentContracts)
-      .values({
+    const res = await db.execute<{ contract_id: string }>(
+      createContractAtomicQuery({
         clientId: input.clientId,
         workerCvId: input.workerCvId,
-        contractDate: input.contractDate || new Date().toISOString().split("T")[0],
+        contractDate,
         visaNumber: cleanVisa,
         arrivalCity: input.arrivalCity || "عنيزة - القصيم",
-        musanedContractNumber: input.musanedContractNumber || null,
-        intermediaryNumber: input.intermediaryNumber || null,
+        musanedContractNumber: input.musanedContractNumber ? normalizeDigits(input.musanedContractNumber) || null : null,
+        intermediaryNumber: input.intermediaryNumber ? normalizeDigits(input.intermediaryNumber) || null : null,
         assignedEmployeeId: input.assignedEmployeeId || session.id,
-        medicalStatus: "unspecified",
-        wekalaStatus: "unspecified",
-        visaStampingStatus: "unspecified",
-      })
-      .returning({ id: recruitmentContracts.id });
+        actorId: session.id,
+      }),
+    );
 
-    // Mark worker as contracted
-    await db
-      .update(workerCvs)
-      .set({ status: "contracted", updatedAt: new Date() })
-      .where(eq(workerCvs.id, input.workerCvId));
+    if (!res.rows.length) {
+      return { success: false, error: "تعذر إنشاء العقد، تحقق من توفر العاملة وعدم ارتباطها بعقد آخر" };
+    }
 
     revalidatePath("/admin/operations");
     revalidatePath("/admin");
     revalidatePath("/admin/workers");
 
-    return { success: true, contractId: newContract.id };
-  } catch (error: any) {
+    return { success: true, contractId: res.rows[0].contract_id };
+  } catch (error: unknown) {
     console.error("Error creating contract:", error);
-    return { success: false, error: error?.message || "فشل تسجيل العقد" };
+    return { success: false, error: getErrorMessage(error, "فشل تسجيل العقد") };
   }
 }
 
@@ -537,36 +617,29 @@ export async function createContractAction(input: {
 export async function deleteContractAction(contractId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || session.role !== "admin") {
+    if (!canManageInternalModule(session, "operations", "canDelete")) {
       return { success: false, error: "فقط مدير النظام (الأدمن) يمكنه حذف العقود" };
     }
 
-    const [contract] = await db
-      .select({ workerCvId: recruitmentContracts.workerCvId })
-      .from(recruitmentContracts)
-      .where(eq(recruitmentContracts.id, contractId))
-      .limit(1);
+    const res = await db.execute<{ contract_id: string }>(
+      deleteContractAtomicQuery({
+        contractId,
+        actorId: session.id,
+      }),
+    );
 
-    if (contract) {
-      // Revert worker back to published
-      await db
-        .update(workerCvs)
-        .set({ status: "published", updatedAt: new Date() })
-        .where(eq(workerCvs.id, contract.workerCvId));
+    if (!res.rows.length) {
+      return { success: false, error: "العقد غير موجود" };
     }
-
-    await db
-      .delete(recruitmentContracts)
-      .where(eq(recruitmentContracts.id, contractId));
 
     revalidatePath("/admin/operations");
     revalidatePath("/admin");
     revalidatePath("/admin/workers");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error deleting contract:", error);
-    return { success: false, error: error?.message || "فشل حذف العقد" };
+    return { success: false, error: getErrorMessage(error, "فشل حذف العقد") };
   }
 }
 
@@ -583,7 +656,7 @@ export async function updateWorkerDetailsAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتعديل بيانات العاملة" };
     }
 
@@ -609,7 +682,7 @@ export async function updateWorkerDetailsAction(
       return { success: false, error: "رقم الجواز مستخدم بالفعل لعاملة أخرى مسجلة في النظام" };
     }
 
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Partial<typeof workerCvs.$inferInsert> = {
       fullNameEn: trimmedEn,
       passportNumber: trimmedPassport,
       updatedAt: new Date(),
@@ -629,9 +702,9 @@ export async function updateWorkerDetailsAction(
     revalidatePath("/admin/agency");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error updating worker details:", error);
-    return { success: false, error: error?.message || "فشل تحديث بيانات العاملة" };
+    return { success: false, error: getErrorMessage(error, "فشل تحديث بيانات العاملة") };
   }
 }
 
@@ -659,7 +732,7 @@ export async function getAvailableWorkersForContractAction(): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canView")) {
       return { success: false, workers: [], error: "غير مصرح لك" };
     }
 
@@ -694,7 +767,7 @@ export async function getAvailableWorkersForContractAction(): Promise<{
         fullNameAr: worker.fullNameAr,
         referenceCode: worker.referenceCode,
         passportNumber: worker.passportNumber,
-        personalPhotoUrl: worker.personalPhotoUrl,
+        personalPhotoUrl: safeWorkerPublicMediaUrl(worker.personalPhotoUrl),
         profession: worker.profession || "عاملة منزلية",
         nationality: worker.nationality,
         nationalityAr: agency?.country || worker.nationality,
@@ -703,12 +776,12 @@ export async function getAvailableWorkersForContractAction(): Promise<{
       }));
 
     return { success: true, workers: available };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching available workers:", error);
     return {
       success: false,
       workers: [],
-      error: error?.message || "فشل جلب قائمة العاملات المتاحة",
+      error: getErrorMessage(error, "فشل جلب قائمة العاملات المتاحة"),
     };
   }
 }
@@ -723,7 +796,7 @@ export async function reassignContractWorkerAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتغيير العاملة" };
     }
 
@@ -743,66 +816,40 @@ export async function reassignContractWorkerAction(
 
     const oldWorkerCvId = contract.workerCvId;
 
-    // Check if new worker is currently attached to another contract
     const [otherContract] = await db
-      .select({ id: recruitmentContracts.id, serialNumber: recruitmentContracts.serialNumber })
+      .select({ id: recruitmentContracts.id })
       .from(recruitmentContracts)
       .where(and(eq(recruitmentContracts.workerCvId, newWorkerCvId), sql`${recruitmentContracts.id} != ${contractId}`))
       .limit(1);
 
     if (otherContract) {
-      // SWAP: update the other contract to hold oldWorkerCvId
-      await db
-        .update(recruitmentContracts)
-        .set({
-          workerCvId: oldWorkerCvId,
-          updatedAt: new Date(),
-        })
-        .where(eq(recruitmentContracts.id, otherContract.id));
-    } else {
-      // Release old worker back to 'published' so she is available for other clients
-      if (oldWorkerCvId) {
-        await db
-          .update(workerCvs)
-          .set({ status: "published", updatedAt: new Date() })
-          .where(eq(workerCvs.id, oldWorkerCvId));
-      }
+      return { success: false, error: "العاملة المختارة مرتبطة بعقد آخر بالفعل، يرجى اختيار عاملة متاحة" };
     }
 
-    // Set new worker status to 'contracted'
-    await db
-      .update(workerCvs)
-      .set({ status: "contracted", updatedAt: new Date() })
-      .where(eq(workerCvs.id, newWorkerCvId));
+    const [newWorker] = await db
+      .select({ fullNameEn: workerCvs.fullNameEn, referenceCode: workerCvs.referenceCode })
+      .from(workerCvs)
+      .where(eq(workerCvs.id, newWorkerCvId))
+      .limit(1);
 
-    // Update target contract to reference new worker
-    await db
-      .update(recruitmentContracts)
-      .set({
-        workerCvId: newWorkerCvId,
-        updatedAt: new Date(),
-      })
-      .where(eq(recruitmentContracts.id, contractId));
+    if (!newWorker) {
+      return { success: false, error: "العاملة البديلة غير موجودة" };
+    }
 
-    // 4. Log event
-    try {
-      const [newWorker] = await db
-        .select({ fullNameEn: workerCvs.fullNameEn, referenceCode: workerCvs.referenceCode })
-        .from(workerCvs)
-        .where(eq(workerCvs.id, newWorkerCvId))
-        .limit(1);
-
-      await db.insert(orderTrackingEvents).values({
+    const res = await db.execute<{ contract_id: string }>(
+      reassignContractWorkerAtomicQuery({
         contractId,
-        stage: "musaned_contract",
-        titleAr: "تم تغيير واستبدال العاملة في العقد",
-        titleEn: "Worker Reassigned",
-        descriptionAr: `تم استبدال العاملة بنجاح بالعاملة: ${newWorker?.fullNameEn || ""} [${newWorker?.referenceCode || ""}] ${reason ? `| السبب: ${reason}` : ""}`,
-        descriptionEn: `Worker changed to ${newWorker?.fullNameEn || ""} [${newWorker?.referenceCode || ""}]`,
-        updatedByUserId: session.id,
-      });
-    } catch (e) {
-      console.warn("Could not log reassign event:", e);
+        oldWorkerCvId,
+        newWorkerCvId,
+        newWorkerNameEn: newWorker.fullNameEn,
+        newWorkerRef: newWorker.referenceCode,
+        actorId: session.id,
+        reason: reason || "استبدال العاملة",
+      }),
+    );
+
+    if (!res.rows.length) {
+      return { success: false, error: "تعذر استبدال العاملة؛ تحقق من عدم ارتباطها بعقد آخر" };
     }
 
     revalidatePath("/admin/operations");
@@ -811,9 +858,9 @@ export async function reassignContractWorkerAction(
     revalidatePath("/track");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error reassigning worker:", error);
-    return { success: false, error: error?.message || "فشل تغيير العاملة" };
+    return { success: false, error: getErrorMessage(error, "فشل تغيير العاملة") };
   }
 }
 
@@ -835,16 +882,16 @@ export async function updateContractClientAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canEdit")) {
       return { success: false, error: "غير مصرح لك بتعديل بيانات العميل" };
     }
 
     const trimmedFullName = input.fullName.trim();
-    const cleanNationalId = input.nationalId.replace(/\D/g, "").trim();
-    const cleanVisaNumber = input.visaNumber.replace(/\D/g, "").trim();
-    const trimmedPrimaryPhone = input.primaryPhone.trim();
-    const trimmedSecondaryPhone = input.secondaryPhone?.trim() || null;
-    const trimmedHijri = input.hijriBirthDate?.trim() || null;
+    const cleanNationalId = normalizeDigits(input.nationalId).replace(/\D/g, "").trim();
+    const cleanVisaNumber = normalizeDigits(input.visaNumber).replace(/\D/g, "").trim();
+    const trimmedPrimaryPhone = normalizeDigits(input.primaryPhone).replace(/\s+/g, "").trim();
+    const trimmedSecondaryPhone = input.secondaryPhone ? normalizeDigits(input.secondaryPhone).replace(/\s+/g, "").trim() || null : null;
+    const trimmedHijri = input.hijriBirthDate ? normalizeDigits(input.hijriBirthDate).trim() || null : null;
     const trimmedCity = input.arrivalCity?.trim() || "القصيم";
 
     if (!trimmedFullName) {
@@ -863,7 +910,6 @@ export async function updateContractClientAction(
       return { success: false, error: "رقم الجوال الأساسي مطلوب" };
     }
 
-    // 1. Check duplicate national ID for another client
     const [existingNationalId] = await db
       .select({ id: clients.id })
       .from(clients)
@@ -874,7 +920,6 @@ export async function updateContractClientAction(
       return { success: false, error: "رقم الهوية الوطنية مسجل بالفعل لعميل آخر في النظام" };
     }
 
-    // 2. Check duplicate primary phone for another client
     const [existingPhone] = await db
       .select({ id: clients.id })
       .from(clients)
@@ -885,7 +930,6 @@ export async function updateContractClientAction(
       return { success: false, error: "رقم الجوال الأساسي مسجل بالفعل لعميل آخر في النظام" };
     }
 
-    // 3. Check duplicate visa number for another contract
     const [existingVisa] = await db
       .select({ id: recruitmentContracts.id })
       .from(recruitmentContracts)
@@ -896,37 +940,44 @@ export async function updateContractClientAction(
       return { success: false, error: "رقم التأشيرة مسجل بالفعل في عقد آخر" };
     }
 
-    // Update Client in clients table
-    await db
-      .update(clients)
-      .set({
+    const [currentContract] = await db
+      .select({ visaNumber: recruitmentContracts.visaNumber })
+      .from(recruitmentContracts)
+      .where(and(eq(recruitmentContracts.id, contractId), eq(recruitmentContracts.clientId, clientId)))
+      .limit(1);
+
+    if (!currentContract) {
+      return { success: false, error: "العقد أو العميل غير متطابق" };
+    }
+
+    const atomicRes = await db.execute<{ contract_id: string }>(
+      updateContractClientAtomicQuery({
+        contractId,
+        clientId,
         fullName: trimmedFullName,
         nationalId: cleanNationalId,
         primaryPhone: trimmedPrimaryPhone,
         secondaryPhone: trimmedSecondaryPhone,
         hijriBirthDate: trimmedHijri,
-        updatedAt: new Date(),
-      })
-      .where(eq(clients.id, clientId));
-
-    // Update Contract in recruitmentContracts table
-    await db
-      .update(recruitmentContracts)
-      .set({
         visaNumber: cleanVisaNumber,
         arrivalCity: trimmedCity,
-        updatedAt: new Date(),
-      })
-      .where(eq(recruitmentContracts.id, contractId));
+        actorId: session.id,
+        oldVisaNumber: currentContract.visaNumber,
+      }),
+    );
+
+    if (!atomicRes.rows.length) {
+      return { success: false, error: "تعذر تحديث بيانات العميل والعقد" };
+    }
 
     revalidatePath("/admin/operations");
     revalidatePath("/admin");
     revalidatePath("/track");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error updating client and contract:", error);
-    return { success: false, error: error?.message || "فشل تحديث بيانات العميل" };
+    return { success: false, error: getErrorMessage(error, "فشل تحديث بيانات العميل") };
   }
 }
 
@@ -939,44 +990,20 @@ export async function archiveContractAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session) throw new Error("Unauthorized");
-
-    const now = new Date();
-
-    const [existing] = await db
-      .select({ 
-        workerCvId: recruitmentContracts.workerCvId,
-        serialNumber: recruitmentContracts.serialNumber,
-      })
-      .from(recruitmentContracts)
-      .where(eq(recruitmentContracts.id, contractId))
-      .limit(1);
-
-    if (!existing) {
-      return { success: false, error: "العقد غير موجود" };
+    if (!canManageInternalModule(session, "operations", "canEdit")) {
+      return { success: false, error: "غير مصرح لك بأرشفة العقود" };
     }
 
-    // Mark contract as archived and arrived
-    await db
-      .update(recruitmentContracts)
-      .set({
-        isArchived: true,
-        archivedAt: now,
-        arrivalConfirmedAt: now,
-        archiveReason: reason,
-        updatedAt: now,
-      })
-      .where(eq(recruitmentContracts.id, contractId));
+    const res = await db.execute<{ contract_id: string }>(
+      archiveContractAtomicQuery({
+        contractId,
+        actorId: session.id,
+        reason,
+      }),
+    );
 
-    // Also update worker CV status to archived
-    if (existing.workerCvId) {
-      await db
-        .update(workerCvs)
-        .set({
-          status: "archived",
-          updatedAt: now,
-        })
-        .where(eq(workerCvs.id, existing.workerCvId));
+    if (!res.rows.length) {
+      return { success: false, error: "العقد غير موجود أو مؤرشف مسبقاً" };
     }
 
     revalidatePath("/admin/operations");
@@ -985,9 +1012,9 @@ export async function archiveContractAction(
     revalidatePath("/track");
 
     return { success: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("archiveContractAction error:", err);
-    return { success: false, error: err?.message || "فشلت عملية أرشفة المعاملة وتأكيد الوصول" };
+    return { success: false, error: getErrorMessage(err, "فشلت عملية أرشفة المعاملة وتأكيد الوصول") };
   }
 }
 
@@ -999,51 +1026,19 @@ export async function restoreArchivedContractAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session) throw new Error("Unauthorized");
+    if (!canManageInternalModule(session, "operations", "canEdit")) throw new Error("Unauthorized");
 
-    const now = new Date();
-
-    const [existing] = await db
-      .select({ 
-        workerCvId: recruitmentContracts.workerCvId,
-      })
-      .from(recruitmentContracts)
-      .where(eq(recruitmentContracts.id, contractId))
-      .limit(1);
-
-    if (!existing) {
-      return { success: false, error: "العقد غير موجود" };
-    }
-
-    await db
-      .update(recruitmentContracts)
-      .set({
-        isArchived: false,
-        archivedAt: null,
-        archiveReason: null,
-        arrivalConfirmedAt: null,
-        updatedAt: now,
-      })
-      .where(eq(recruitmentContracts.id, contractId));
-
-    if (existing.workerCvId) {
-      await db
-        .update(workerCvs)
-        .set({
-          status: "contracted",
-          updatedAt: now,
-        })
-        .where(eq(workerCvs.id, existing.workerCvId));
-    }
+    const result = await db.execute(restoreArchivedContractQuery(contractId, session.id));
+    if (!result.rows.length) return { success: false, error: "العقد ليس في الأرشيف" };
 
     revalidatePath("/admin/operations");
     revalidatePath("/admin/operations/archive");
     revalidatePath("/admin/workers");
 
     return { success: true };
-  } catch (err: any) {
-    console.error("restoreArchivedContractAction error:", err);
-    return { success: false, error: err?.message || "فشلت استعادة المعاملة من الأرشيف" };
+  } catch (_err: unknown) {
+    console.error("Could not restore archived contract");
+    return { success: false, error: "فشلت استعادة المعاملة من الأرشيف" };
   }
 }
 
@@ -1061,7 +1056,7 @@ export async function getArchivedContractsAction(filters?: {
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session) throw new Error("Unauthorized");
+    if (!canManageInternalModule(session, "operations", "canView")) throw new Error("Unauthorized");
 
     const rows = await db
       .select({
@@ -1126,8 +1121,8 @@ export async function getArchivedContractsAction(filters?: {
           professionAr: worker?.profession || "عاملة منزلية",
           passportNumber: worker?.passportNumber || "",
           workerNationalId: worker?.workerNationalId || null,
-          generatedCvPdfUrl: worker?.generatedCvPdfUrl || null,
-          personalPhotoUrl: worker?.personalPhotoUrl || "",
+          generatedCvPdfUrl: getWorkerMediaId(worker?.generatedCvPdfUrl) ? worker!.generatedCvPdfUrl : null,
+          personalPhotoUrl: safeWorkerPublicMediaUrl(worker?.personalPhotoUrl),
           recruitmentPrice: Number(worker?.recruitmentPrice) || 0,
           status: worker?.status || "archived",
         },
@@ -1170,7 +1165,7 @@ export async function getArchivedContractsAction(filters?: {
       totalArchived: mapped.length,
       arrivedThisMonth,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("getArchivedContractsAction error:", err);
     return {
       contracts: [],
@@ -1178,6 +1173,19 @@ export async function getArchivedContractsAction(filters?: {
       arrivedThisMonth: 0,
     };
   }
+}
+
+export async function getOperationsExportAction(ids: string[], archived = false) {
+  const session = await getCurrentSession();
+  if (!canManageInternalModule(session, "operations", "canView")
+    || !canManageInternalModule(session, "operations", "canExport")
+    || !Array.isArray(ids) || ids.length > 5000 || ids.some((id) => typeof id !== "string")) return null;
+  const requested = new Set(ids);
+  const source = archived ? await getArchivedContractsAction() : await getContractsAction();
+  const contracts = source.contracts.filter((contract) => requested.has(contract.id));
+  await recordSystemAudit({ userId: session.id, action: "contract.export", entityType: "contract",
+    entityId: archived ? "archive" : "active", newValues: { records: contracts.length } });
+  return contracts;
 }
 
 // ==========================================
@@ -1190,7 +1198,7 @@ export async function createDirectHireContractAction(workerId: string): Promise<
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canCreate")) {
       return { success: false, error: "غير مصرح لك بإنشاء عقود استقدام بالاسم" };
     }
 
@@ -1284,7 +1292,8 @@ export async function createDirectHireContractAction(workerId: string): Promise<
     }
 
     // Auto-enrich worker's workExperience with Ex-KSA if not already present
-    let enrichedExp: any[] = Array.isArray(worker.workExperience) ? worker.workExperience : [];
+    let enrichedExp: Array<{ country: string; position: string; durationYears: number; notes?: string }> =
+      Array.isArray(worker.workExperience) ? worker.workExperience : [];
     const hasKsaExp = enrichedExp.some((e) => 
       e.country?.includes("السعودية") || e.country?.toLowerCase()?.includes("saudi") || e.country?.toLowerCase()?.includes("ksa")
     );
@@ -1319,9 +1328,9 @@ export async function createDirectHireContractAction(workerId: string): Promise<
     revalidatePath("/admin");
 
     return { success: true, contractId: targetContractId };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("createDirectHireContractAction error:", error);
-    return { success: false, error: error?.message || "فشل إنشاء عقد الاستقدام بالاسم" };
+    return { success: false, error: getErrorMessage(error, "فشل إنشاء عقد الاستقدام بالاسم") };
   }
 }
 
@@ -1337,7 +1346,7 @@ export async function removeContractWorkerAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "operations", "canEdit")) {
       return { success: false, error: "غير مصرح لك بحذف أو تحرير العاملة من العقد" };
     }
 
@@ -1357,33 +1366,15 @@ export async function removeContractWorkerAction(
 
     const workerId = contract.workerCvId;
 
-    // 1. Delete the recruitment contract first
-    await db
-      .delete(recruitmentContracts)
-      .where(eq(recruitmentContracts.id, contractId));
-
-    // 2. Handle worker CV
     if (options?.deleteWorkerPermanently) {
-      if (session.role !== "admin") {
+      if (session.role !== "admin" || !canManageInternalModule(session, "operations", "canDelete")) {
         return { success: false, error: "فقط مدير النظام (الأدمن) يمكنه حذف السيرة الذاتية نهائياً" };
       }
-      // Delete any associated booking requests first to satisfy FK constraint
-      await db
-        .delete(bookingRequests)
-        .where(eq(bookingRequests.workerCvId, workerId));
-
-      await db
-        .delete(workerCvs)
-        .where(eq(workerCvs.id, workerId));
+      await db.execute(deleteContractAtomicQuery({ contractId, actorId: session.id }));
+      await db.delete(bookingRequests).where(eq(bookingRequests.workerCvId, workerId));
+      await db.delete(workerCvs).where(eq(workerCvs.id, workerId));
     } else {
-      // Revert worker status to published so she is available for new bookings
-      await db
-        .update(workerCvs)
-        .set({
-          status: "published",
-          updatedAt: new Date(),
-        })
-        .where(eq(workerCvs.id, workerId));
+      await db.execute(deleteContractAtomicQuery({ contractId, actorId: session.id }));
     }
 
     revalidatePath("/admin/operations");
@@ -1393,9 +1384,9 @@ export async function removeContractWorkerAction(
     revalidatePath("/workers");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("removeContractWorkerAction error:", error);
-    return { success: false, error: error?.message || "فشل حذف أو تحرير العاملة" };
+    return { success: false, error: getErrorMessage(error, "فشل حذف أو تحرير العاملة") };
   }
 }
 

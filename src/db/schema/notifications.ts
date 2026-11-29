@@ -6,7 +6,8 @@ import {
   boolean, 
   timestamp, 
   jsonb, 
-  index 
+  index,
+  primaryKey
 } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { userRoleEnum } from "./enums";
@@ -47,4 +48,16 @@ export const notifications = pgTable("notifications", {
   index("notifications_user_read_idx").on(table.userId, table.isRead),
   index("notifications_role_read_idx").on(table.targetRole, table.isRead),
   index("notifications_created_at_idx").on(table.createdAt)
+]);
+
+export const notificationUserStates = pgTable("notification_user_states", {
+  notificationId: uuid("notification_id").notNull().references(() => notifications.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  isRead: boolean("is_read").default(false).notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  isDismissed: boolean("is_dismissed").default(false).notNull(),
+  dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+}, (table) => [
+  primaryKey({ columns: [table.notificationId, table.userId] }),
+  index("notification_user_states_user_idx").on(table.userId, table.isDismissed, table.isRead),
 ]);

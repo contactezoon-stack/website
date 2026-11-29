@@ -1,3 +1,4 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ export default async function WorkersAdminPage() {
   if (!user) {
     redirect("/admin/login");
   }
+  if (!hasModuleCapability(user, "workers", "canView")) redirect("/admin/unauthorized");
 
   // Agency users can access if permitted, or Admin/Employee
   if (user.role !== "admin" && user.role !== "employee" && user.role !== "external_agency") {

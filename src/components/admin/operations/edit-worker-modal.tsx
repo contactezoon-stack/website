@@ -35,12 +35,14 @@ export function EditWorkerModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (worker) {
+    if (!worker) return;
+    const timer = window.setTimeout(() => {
       setFullNameEn(worker.fullNameEn || "");
       setFullNameAr(worker.fullNameAr || "");
       setPassportNumber(worker.passportNumber || "");
       setError(null);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [worker]);
 
   if (!isOpen || !worker) return null;
@@ -76,8 +78,12 @@ export function EditWorkerModal({
       } else {
         setError(res.error || (isAr ? "فشل تحديث بيانات العاملة" : "Failed to update worker details"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع أثناء الحفظ" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : (isAr ? "حدث خطأ غير متوقع أثناء الحفظ" : "An unexpected error occurred")
+      );
     } finally {
       setIsPending(false);
     }

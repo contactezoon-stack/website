@@ -21,6 +21,7 @@ import {
 import type { AdminAgencyItem } from "@/types/agency-admin";
 import { setAgencyCredentialsAction } from "@/lib/actions/agencies-admin";
 import { useTranslation } from "@/i18n/context";
+import { normalizeWhatsAppDigits } from "@/lib/utils/whatsapp";
 
 interface AgencyCredentialsModalProps {
   agency: AdminAgencyItem;
@@ -39,9 +40,9 @@ export function AgencyCredentialsModal({
   const isAr = locale === "ar";
 
   const [isPending, startTransition] = useTransition();
-  const [email, setEmail] = useState(agency.email || "");
-  const [password, setPassword] = useState(agency.portalAccount?.savedPassword || "");
-  const [showPassword, setShowPassword] = useState(true);
+  const [email, setEmail] = useState(agency.portalAccount?.email || agency.email || "");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -52,16 +53,8 @@ export function AgencyCredentialsModal({
     : "https://kafaa-recruitment.com/admin/login";
 
   const generateStrongPassword = () => {
-    const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const specialChars = "@#$!";
-    let randomStr = "";
-    for (let i = 0; i < 6; i++) {
-      randomStr += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    const special = specialChars.charAt(Math.floor(Math.random() * specialChars.length));
-    const generated = `Kafaa@${agency.countryCode.toLowerCase()}${special}${randomStr.slice(0, 3)}`;
-    setPassword(generated);
-    setShowPassword(true);
+    const value = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    setPassword(value);
   };
 
   const handleCopy = (text: string, fieldName: string) => {
@@ -78,7 +71,6 @@ export function AgencyCredentialsModal({
 
 🌐 رابط البوابة: ${portalUrl}
 📧 البريد الإلكتروني: ${email}
-🔑 كلمة المرور: ${password || "(يرجى حفظ كلمة المرور أولاً)"}
 
 ---
 Welcome ${agency.nameEn},
@@ -86,7 +78,6 @@ You have been verified as an official recruitment partner with Kafaa Recruitment
 Access your agency portal:
 🌐 URL: ${portalUrl}
 📧 Email: ${email}
-🔑 Password: ${password || "(Please generate password)"}
 
 مع تحيات إدارة شركة كفاءة للإستقدام.`;
   };
@@ -97,8 +88,8 @@ Access your agency portal:
       return;
     }
 
-    if (password.length < 6) {
-      setStatusMessage({ type: "error", text: isAr ? "كلمة المرور يجب ألا تقل عن 6 خانات" : "Password must be at least 6 characters" });
+    if (password.trim().length < 12 || password.length > 128) {
+      setStatusMessage({ type: "error", text: isAr ? "كلمة المرور يجب ألا تقل عن 12 خانة" : "Password must be at least 12 characters" });
       return;
     }
 
@@ -111,6 +102,8 @@ Access your agency portal:
       });
 
       if (res.success) {
+        setPassword("");
+        setShowPassword(false);
         setStatusMessage({ type: "success", text: isAr ? "تم حفظ وتفعيل حساب المكتب بنجاح! يمكن للمكتب الآن تسجيل الدخول." : "Credentials saved successfully! The agency can now log in." });
         onSuccess();
       } else {
@@ -119,7 +112,7 @@ Access your agency portal:
     });
   };
 
-  const cleanPhone = agency.phone.replace(/[^0-9]/g, "");
+  const cleanPhone = normalizeWhatsAppDigits(agency.phone);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto" dir={direction}>
@@ -285,10 +278,12 @@ Access your agency portal:
                 <Lock className="w-4 h-4 text-slate-400 absolute rtl:right-3 ltr:left-3 top-2.5" />
                 <input
                   type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  maxLength={128}
                   dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isAr ? "أدخل كلمة مرور لا تقل عن 6 خانات" : "Enter password (min 6 characters)"}
+                  placeholder={isAr ? "أدخل كلمة مرور لا تقل عن 12 خانة" : "Enter password (min 12 characters)"}
                   className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl rtl:pr-9 rtl:pl-10 ltr:pl-9 ltr:pr-10 py-2 text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#207281] focus:border-transparent outline-hidden"
                 />
                 <button

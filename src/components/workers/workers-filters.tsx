@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
-import { NATIONALITIES_LIST, PROFESSIONS_LIST, MOCK_WORKERS } from "@/data/workers-data";
+import { NATIONALITIES_LIST, PROFESSIONS_LIST } from "@/data/workers-data";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
 import { matchesProfession } from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
@@ -55,7 +55,7 @@ export function WorkersFilters({
 
   // Helper: get count per nationality
   const getNationalityCount = (natId: string) => {
-    const list = workers && workers.length > 0 ? workers : MOCK_WORKERS;
+    const list = workers ?? [];
     if (natId === "all") return list.length;
     const targetCanonical = canonicalizeNationality(natId);
     return list.filter((w) => {
@@ -66,7 +66,7 @@ export function WorkersFilters({
 
   // Helper: get count per profession
   const getProfessionCount = (profId: string) => {
-    const list = workers && workers.length > 0 ? workers : MOCK_WORKERS;
+    const list = workers ?? [];
     if (profId === "all") return list.length;
     return list.filter((w) => matchesProfession(w, profId)).length;
   };

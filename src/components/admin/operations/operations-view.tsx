@@ -39,7 +39,10 @@ import { archiveContractAction } from "@/lib/actions/operations";
 
 import { AvailableWorkerItem, getAvailableWorkersForContractAction } from "@/lib/actions/operations";
 
+import { getOperationsExportAction } from "@/lib/actions/operations";
+
 interface OperationsViewProps {
+  canExport: boolean;
   initialContracts: RecruitmentContractItem[];
   initialStats: OperationsStats;
   currentUserId: string;
@@ -52,6 +55,7 @@ interface OperationsViewProps {
 }
 
 export function OperationsView({
+  canExport,
   initialContracts,
   initialStats,
   currentUserId,
@@ -515,10 +519,10 @@ export function OperationsView({
           text: res.error || (isAr ? "فشل حفظ التعديل" : "Failed to save update"),
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
-        text: err?.message || (isAr ? "حدث خطأ أثناء الحفظ" : "An error occurred while saving"),
+        text: err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ أثناء الحفظ" : "An error occurred while saving"),
       });
     } finally {
       setTimeout(() => setInlineSavingId(null), 1200);
@@ -617,14 +621,15 @@ export function OperationsView({
         setTimeout(() => setFeedback(null), 4000);
         return { success: false, error: res.error };
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
       setFeedback({
         type: "error",
-        text: err?.message || (isAr ? "حدث خطأ أثناء تحديث بيانات العميل" : "An error occurred while updating client details"),
+        text: msg || (isAr ? "حدث خطأ أثناء تحديث بيانات العميل" : "An error occurred while updating client details"),
       });
       refreshData();
       setTimeout(() => setFeedback(null), 4000);
-      return { success: false, error: err?.message };
+      return { success: false, error: msg };
     }
   };
 
@@ -709,7 +714,10 @@ export function OperationsView({
       {/* 1. Executive Banner */}
       <OperationsBanner
         onRefresh={refreshData}
-        onExportCsv={() => exportOperationsToCsv(contracts)}
+        onExportCsv={canExport ? async () => {
+          const permitted = await getOperationsExportAction(contracts.map((contract) => contract.id));
+          if (permitted?.length) exportOperationsToCsv(permitted);
+        } : undefined}
         isPending={isPending}
         archivedCount={archivedCount}
       />
@@ -739,7 +747,7 @@ export function OperationsView({
         onActionStageChange={setSelectedActionStage}
         actionStageOptions={actionStageOptions}
         sortBy={sortBy}
-        onSortByChange={(val) => setSortBy(val as any)}
+        onSortByChange={setSortBy}
         sortOptions={sortFilterOptions}
         onResetFilters={() => {
           setSelectedAgency("all");

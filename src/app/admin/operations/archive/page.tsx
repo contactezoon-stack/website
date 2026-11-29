@@ -1,3 +1,4 @@
+import { canManageInternalModule } from "@/lib/auth/roles";
 import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -17,6 +18,7 @@ export default async function OperationsArchivePage() {
   if (!session) {
     redirect("/admin/login");
   }
+  if (!canManageInternalModule(session, "operations", "canView")) redirect("/admin/unauthorized");
 
   if (session.role !== "admin" && session.role !== "employee") {
     redirect("/admin/unauthorized");
@@ -27,6 +29,7 @@ export default async function OperationsArchivePage() {
   return (
     <OperationsArchiveView
       initialContracts={contracts}
+      canExport={canManageInternalModule(session, "operations", "canExport")}
       totalArchived={totalArchived}
       arrivedThisMonth={arrivedThisMonth}
       currentUserId={session.id}

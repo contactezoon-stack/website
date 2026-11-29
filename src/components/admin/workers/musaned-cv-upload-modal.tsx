@@ -24,6 +24,9 @@ import {
   RotateCcw
 } from "lucide-react";
 import { ParsedMusanedCv } from "@/lib/parsers/musaned";
+import { extractPdfTextWithLocalPdfJs } from "@/lib/pdf/client-extractor";
+import { uploadMediaDirect } from "@/lib/media-upload";
+import { DIRECT_UPLOAD_PROXY_THRESHOLD_BYTES } from "@/lib/security/media-policy";
 import { useTranslation } from "@/context/translation-context";
 
 // Sample test data matching real Musaned CVs provided by the user
@@ -68,13 +71,11 @@ const SAMPLE_MUSANED_CV_2 = `السيرة ةيتاذلا
 مقر فتاهلا: 0119315661 العنوان: جبرة خيشلا`;
 
 interface MusanedCvUploadModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onApply: (data: ParsedMusanedCv) => void;
 }
 
 export function MusanedCvUploadModal({
-  isOpen,
   onClose,
   onApply,
 }: MusanedCvUploadModalProps) {
@@ -88,55 +89,19 @@ export function MusanedCvUploadModal({
   const [loadingStatus, setLoadingStatus] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [parsedData, setParsedData] = useState<ParsedMusanedCv | null>(null);
+  const [originalPortraitUrl, setOriginalPortraitUrl] = useState<string>("");
+  const [isPortraitUploading, setIsPortraitUploading] = useState<boolean>(false);
+  const [hasConfirmedReview, setHasConfirmedReview] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const portraitInputRef = useRef<HTMLInputElement>(null);
   const pasteTextareaRef = useRef<HTMLTextAreaElement>(null);
 
-  if (!isOpen) return null;
-
-  // Browser-based PDF Text Extraction using PDF.js CDN with CORS-safe Blob Worker
+  // Browser-based PDF Text Extraction using local bundled PDF.js (no CDN, eval disabled)
   const extractPdfTextClient = async (file: File): Promise<string> => {
     try {
       setLoadingStatus(isAr ? "جاري قراءة نصوص ملف PDF..." : "Reading PDF text streams...");
-      if (!(window as any).pdfjsLib) {
-        await new Promise<void>((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("PDF.js library unavailable"));
-          document.head.appendChild(script);
-        });
-
-        // Initialize CORS-safe Blob Worker
-        try {
-          const workerCode = `importScripts("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js");`;
-          const blob = new Blob([workerCode], { type: "application/javascript" });
-          (window as any).pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
-        } catch {
-          (window as any).pdfjsLib.GlobalWorkerOptions.workerSrc =
-            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-        }
-      }
-
-      const pdfjsLib = (window as any).pdfjsLib;
-      const arrayBuffer = await file.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({
-        data: arrayBuffer,
-        cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
-        cMapPacked: true,
-      });
-
-      const pdf = await loadingTask.promise;
-      let text = "";
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const textContent = await page.getTextContent();
-        const pageStr = textContent.items.map((item: any) => item.str).join(" ");
-        text += pageStr + "\n";
-      }
-
-      return text;
+      return await extractPdfTextWithLocalPdfJs(file);
     } catch (err) {
       console.warn("Client PDF.js reader failed, falling back to server parser:", err);
       return "";
@@ -147,7 +112,17 @@ export function MusanedCvUploadModal({
   const extractImageOcrClient = async (file: File): Promise<string> => {
     try {
       setLoadingStatus(isAr ? "جاري تشغيل محرك التعرف الضوئي OCR على الصورة..." : "Initializing OCR Engine...");
-      if (!(window as any).Tesseract) {
+      const win = window as unknown as {
+        Tesseract?: {
+          recognize: (
+            file: File,
+            lang: string,
+            opts?: { logger?: (m: { status?: string; progress?: number }) => void }
+          ) => Promise<{ data?: { text?: string } }>;
+        };
+      };
+
+      if (!win.Tesseract) {
         await new Promise<void>((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
@@ -158,8 +133,8 @@ export function MusanedCvUploadModal({
       }
 
       setLoadingStatus(isAr ? "جاري قراءة نصوص وبيانات صورة مساند..." : "Scanning Musaned CV image...");
-      const res = await (window as any).Tesseract.recognize(file, "ara+eng", {
-        logger: (m: any) => {
+      const res = await win.Tesseract?.recognize(file, "ara+eng", {
+        logger: (m) => {
           if (m.status === "recognizing text" && typeof m.progress === "number") {
             setLoadingStatus(
               isAr
@@ -203,16 +178,37 @@ export function MusanedCvUploadModal({
       }
 
       setLoadingStatus(isAr ? "جاري رفع الملف ومطابقة بيانات مساند..." : "Uploading & matching data...");
-      const formData = new FormData();
-      formData.append("file", file);
-      if (clientExtractedText && clientExtractedText.trim().length > 15) {
-        formData.append("text", clientExtractedText);
-      }
+      let res: Response;
+      if (file.size > DIRECT_UPLOAD_PROXY_THRESHOLD_BYTES) {
+        const uploaded = await uploadMediaDirect({
+          file,
+          folder: "contract-docs",
+          onProgress: (pct) => {
+            setLoadingStatus(
+              isAr ? `جاري رفع السيرة (${pct}%)...` : `Uploading CV (${pct}%)...`
+            );
+          },
+        });
+        res = await fetch("/api/workers/parse-musaned", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: clientExtractedText,
+            pdfUrl: uploaded.publicUrl,
+          }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.append("file", file);
+        if (clientExtractedText && clientExtractedText.trim().length > 15) {
+          formData.append("text", clientExtractedText);
+        }
 
-      const res = await fetch("/api/workers/parse-musaned", {
-        method: "POST",
-        body: formData,
-      });
+        res = await fetch("/api/workers/parse-musaned", {
+          method: "POST",
+          body: formData,
+        });
+      }
 
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -245,12 +241,15 @@ export function MusanedCvUploadModal({
         );
       }
 
+      setOriginalPortraitUrl(data.personalPhotoUrl || "");
+      setHasConfirmedReview(false);
       setParsedData(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Musaned parsing error:", err);
+      const errMsg = err instanceof Error ? err.message : undefined;
       setParsedData(null);
       setErrorMessage(
-        err.message ||
+        errMsg ||
           (isAr
             ? "تعذر قراءة نصوص السيرة تلقائياً. يمكنك نسخ ولصق نص السيرة مباشرة في الأسفل لتعبئة الـ 20 حقلاً فورياً."
             : "Could not read CV text. Please paste text directly below.")
@@ -282,10 +281,13 @@ export function MusanedCvUploadModal({
         throw new Error(json.error || "فشل معالجة نص سيرة مساند");
       }
 
+      setOriginalPortraitUrl(json.data?.personalPhotoUrl || "");
+      setHasConfirmedReview(false);
       setParsedData(json.data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Musaned text parsing error:", err);
-      setErrorMessage(err.message || "حدث خطأ أثناء تحليل النص");
+      const errMsg = err instanceof Error ? err.message : undefined;
+      setErrorMessage(errMsg || "حدث خطأ أثناء تحليل النص");
     } finally {
       setIsLoading(false);
     }
@@ -298,17 +300,59 @@ export function MusanedCvUploadModal({
   };
 
   const handleConfirmApply = () => {
-    if (!parsedData) return;
-    onApply(parsedData);
+    if (!parsedData || !hasConfirmedReview) return;
+    const syncedNotes = [
+      `[بيانات سيرة مساند الرسمية]`,
+      `• رقم الهوية/الحدود: ${parsedData.workerNationalId || "غير محدد"}`,
+      parsedData.mobileNumber ? `• رقم الجوال: ${parsedData.mobileNumber}` : null,
+      parsedData.email ? `• البريد الإلكتروني: ${parsedData.email}` : null,
+      `• الجواز: ${parsedData.passportNumber || "-"} | إصدار: ${parsedData.passportIssueDate || "-"} | انتهاء: ${parsedData.passportExpiryDate || "-"} | مكان الإصدار: ${parsedData.passportPlaceOfIssue || "-"}`,
+      `• العنوان الأصلي: ${[parsedData.country, parsedData.city, parsedData.address].filter(Boolean).join(" - ") || "غير محدد"}`,
+      (parsedData.emergencyName || parsedData.emergencyPhone || parsedData.emergencyAddress)
+        ? `• جهة الطوارئ: ${parsedData.emergencyName || "-"} (${parsedData.emergencyRelation || "-"}) | هاتف: ${parsedData.emergencyPhone || "-"}${parsedData.emergencyAddress ? ` | عنوان: ${parsedData.emergencyAddress}` : ""}`
+        : null,
+      parsedData.rawSkillsText ? `• نص المهارات من مساند: ${parsedData.rawSkillsText}` : null,
+    ].filter(Boolean).join("\n");
+
+    onApply({
+      ...parsedData,
+      adminNotesFormatted: syncedNotes,
+    });
     onClose();
   };
 
   const handleReset = () => {
     setParsedData(null);
+    setOriginalPortraitUrl("");
+    setHasConfirmedReview(false);
     setSelectedFile(null);
     setPasteText("");
     setErrorMessage(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleManualPortraitUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !parsedData) return;
+    setIsPortraitUploading(true);
+    setErrorMessage(null);
+    try {
+      const uploaded = await uploadMediaDirect({
+        file,
+        folder: "personal-photos",
+      });
+      setParsedData({ ...parsedData, personalPhotoUrl: uploaded.publicUrl });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : undefined;
+      setErrorMessage(msg || (isAr ? "تعذر رفع صورة الوجه البديلة" : "Portrait upload failed"));
+    } finally {
+      setIsPortraitUploading(false);
+      if (portraitInputRef.current) portraitInputRef.current.value = "";
+    }
+  };
+
+  const updateField = <K extends keyof ParsedMusanedCv>(key: K, value: ParsedMusanedCv[K]) => {
+    setParsedData((prev) => (prev ? { ...prev, [key]: value } : prev));
   };
 
   return (
@@ -606,8 +650,8 @@ export function MusanedCvUploadModal({
                     </h3>
                     <p className="text-xs text-emerald-700 mt-0.5">
                       {isAr
-                        ? "تم التحقق من 20 حقلاً رسمياً. راجع البيانات أدناه ثم اضغط اعتماد لتعبئة المعالج."
-                        : "Verified 20 official fields. Review below and click Apply."}
+                        ? "راجع البيانات والصور المستخرجة وقارنها بالملف قبل اعتمادها."
+                        : "Compare the extracted details and images with the file before confirming."}
                     </p>
                   </div>
                 </div>
@@ -622,65 +666,171 @@ export function MusanedCvUploadModal({
                 </button>
               </div>
 
-              {/* Grid of Extracted Data */}
+              {/* Review Warning Banner for Missing / Important Fields */}
+              {(!parsedData.personalPhotoUrl || !parsedData.passportNumber || !parsedData.country || !parsedData.city) && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <div className="font-bold">
+                      {isAr ? "تنبيه مراجعة الحقول الناقصة قبل الحفظ:" : "Missing / Unverified Fields Notice:"}
+                    </div>
+                    <p className="text-[11px] text-amber-800">
+                      {[
+                        !parsedData.personalPhotoUrl && (isAr ? "صورة الوجه الشخصية غير موجودة أو مستبعدة (يمكنك رفعها هنا أو في الخطوة 4)" : "Portrait photo missing"),
+                        !parsedData.passportNumber && (isAr ? "رقم الجواز لم يُستخرج تلقائياً" : "Passport number missing"),
+                        !parsedData.country && (isAr ? "الدولة/الجنسية غير محددة في النص" : "Country missing"),
+                        !parsedData.city && (isAr ? "المدينة غير مذكورة" : "City missing"),
+                      ].filter(Boolean).join(" • ")}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Grid of Editable Reviewed Data */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Card 1: Personal & Profession Info */}
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                     <div className="flex items-center gap-2 font-bold text-xs text-[#207281]">
                       <User className="w-4 h-4" />
-                      <span>{isAr ? "البيانات الشخصية والمهنية" : "Personal & Profession"}</span>
+                      <span>{isAr ? "البيانات الشخصية والمهنية (قابلة للتعديل)" : "Personal & Profession (Editable)"}</span>
                     </div>
-                    {parsedData.personalPhotoUrl && (
+                    {parsedData.personalPhotoUrl ? (
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                         <Check className="w-3 h-3" />
-                        {isAr ? "الصورة مستخرجة" : "Photo Extracted"}
+                        {isAr ? "صورة الوجه جاهزة" : "Portrait Ready"}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
+                        {isAr ? "بدون صورة وجه" : "No Portrait"}
                       </span>
                     )}
                   </div>
 
-                  {parsedData.personalPhotoUrl && (
-                    <div className="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-slate-200">
-                      <img
-                        src={parsedData.personalPhotoUrl}
-                        alt="Personal Photo"
-                        className="w-14 h-14 rounded-xl object-cover border border-slate-200 shadow-xs shrink-0"
-                      />
-                      <div className="text-xs">
-                        <div className="font-bold text-slate-800">
-                          {isAr ? "صورة الوجه الشخصية من مساند" : "Musaned Portrait Photo"}
+                  {/* Portrait Photo Review / Exclude / Upload Control */}
+                  <div className="flex items-center justify-between gap-3 p-2.5 bg-white rounded-xl border border-slate-200">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {parsedData.personalPhotoUrl ? (
+                        <img
+                          src={parsedData.personalPhotoUrl}
+                          alt={isAr ? "صورة الوجه المستخرجة" : "Extracted portrait"}
+                          className="w-16 h-16 rounded-xl object-cover border border-slate-200 shadow-xs shrink-0 bg-slate-50"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
+                          <User className="w-6 h-6" />
                         </div>
-                        <div className="text-[11px] text-emerald-700 font-medium">
-                          {isAr ? "تم استخراجها وجاهزة للإدراج تلقائياً" : "Extracted & ready to apply"}
+                      )}
+                      <div className="text-xs min-w-0">
+                        <div className="font-bold text-slate-800">
+                          {isAr ? "صورة الوجه الشخصية للعاملة" : "Candidate Portrait Photo"}
+                        </div>
+                        <div className={`text-[11px] font-medium ${parsedData.personalPhotoUrl ? "text-emerald-700" : "text-amber-700"}`}>
+                          {parsedData.personalPhotoUrl
+                            ? (isAr ? "راجِع الصورة وتأكد من مطابقتها لصاحبة السيرة." : "Verify portrait matches candidate before applying.")
+                            : (isAr ? "لم يتم إرفاق صورة وجه — يمكنك رفعها الآن أو لاحقاً." : "No portrait attached — upload now or in Step 4.")}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                          <input
+                            ref={portraitInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleManualPortraitUpload}
+                            className="hidden"
+                          />
+                          <button
+                            type="button"
+                            disabled={isPortraitUploading}
+                            onClick={() => portraitInputRef.current?.click()}
+                            className="text-[11px] font-bold text-[#207281] hover:underline cursor-pointer disabled:opacity-50"
+                          >
+                            {isPortraitUploading
+                              ? (isAr ? "جاري الرفع..." : "Uploading...")
+                              : parsedData.personalPhotoUrl
+                                ? (isAr ? "تغيير الصورة" : "Replace")
+                                : (isAr ? "رفع صورة وجه" : "Upload Portrait")}
+                          </button>
+
+                          {parsedData.personalPhotoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setParsedData({ ...parsedData, personalPhotoUrl: "" })}
+                              className="text-[11px] font-medium text-rose-600 hover:underline cursor-pointer"
+                            >
+                              {isAr ? "استبعاد الصورة" : "Exclude"}
+                            </button>
+                          )}
+
+                          {!parsedData.personalPhotoUrl && originalPortraitUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setParsedData({ ...parsedData, personalPhotoUrl: originalPortraitUrl })}
+                              className="text-[11px] font-medium text-emerald-700 hover:underline cursor-pointer"
+                            >
+                              {isAr ? "إرجاع الصورة المستخرجة" : "Restore extracted photo"}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
-                  )}
+                  </div>
 
                   <div className="space-y-2 text-xs">
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "الاسم بالعربية:" : "Name (Ar):"}</span>
-                      <span className="font-bold text-slate-900">{parsedData.fullNameAr || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "الاسم بالعربية:" : "Name (Ar):"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.fullNameAr || ""}
+                        onChange={(e) => updateField("fullNameAr", e.target.value)}
+                        className="w-48 sm:w-56 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-900 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "الاسم بالإنجليزية:" : "Name (En):"}</span>
-                      <span className="font-bold text-slate-900 font-mono">{parsedData.fullNameEn || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "الاسم بالإنجليزية:" : "Name (En):"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={parsedData.fullNameEn || ""}
+                        onChange={(e) => updateField("fullNameEn", e.target.value)}
+                        className="w-48 sm:w-56 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-900 font-mono text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "رقم الهوية / الحدود:" : "ID / Border No:"}</span>
-                      <span className="font-bold text-emerald-700 font-mono bg-emerald-50 px-2 py-0.5 rounded">
-                        {parsedData.workerNationalId || "-"}
-                      </span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "رقم الهوية / الحدود:" : "ID / Border No:"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={parsedData.workerNationalId || ""}
+                        onChange={(e) => updateField("workerNationalId", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-800 font-mono text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "المهنة المعتمدة:" : "Profession:"}</span>
-                      <span className="font-bold text-slate-800">{parsedData.profession}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "المهنة المعتمدة:" : "Profession:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.profession || ""}
+                        onChange={(e) => updateField("profession", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "تاريخ الميلاد / العمر:" : "DOB / Age:"}</span>
-                      <span className="font-bold text-slate-800">
-                        {parsedData.dateOfBirth || "-"} ({parsedData.age} {isAr ? "سنة" : "years"})
-                      </span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "تاريخ الميلاد:" : "Date of Birth:"}</span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          dir="ltr"
+                          placeholder="YYYY-MM-DD"
+                          value={parsedData.dateOfBirth || ""}
+                          onChange={(e) => updateField("dateOfBirth", e.target.value)}
+                          className="w-32 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 font-mono text-end focus:border-[#207281] focus:outline-none"
+                        />
+                        {parsedData.age > 0 && (
+                          <span className="text-[11px] font-bold text-slate-500">
+                            ({parsedData.age} {isAr ? "س" : "y"})
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
                       <span className="text-slate-500">{isAr ? "الجنس / الديانة:" : "Gender / Religion:"}</span>
@@ -701,9 +851,15 @@ export function MusanedCvUploadModal({
                           : (isAr ? "أرملة" : "Widowed")} • {parsedData.numberOfKids} {isAr ? "أطفال" : "kids"}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center py-1">
-                      <span className="text-slate-500">{isAr ? "رقم الجوال:" : "Mobile:"}</span>
-                      <span className="font-bold font-mono text-slate-900" dir="ltr">{parsedData.mobileNumber || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1">
+                      <span className="text-slate-500 shrink-0">{isAr ? "رقم الجوال:" : "Mobile:"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={parsedData.mobileNumber || ""}
+                        onChange={(e) => updateField("mobileNumber", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold font-mono text-slate-900 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
                   </div>
                 </div>
@@ -732,47 +888,83 @@ export function MusanedCvUploadModal({
                       />
                       <div className="text-xs">
                         <div className="font-bold text-slate-800">
-                          {isAr ? "صورة جواز السفر المعتمدة" : "Official Passport Scan"}
+                          {isAr ? "صورة جواز السفر (محفوظة بالخزينة الخاصة)" : "Official Passport Scan (Private Storage)"}
                         </div>
                         <div className="text-[11px] text-blue-700 font-medium">
-                          {isAr ? "مستخرجة مباشرة وجاهزة للخطوة 4" : "Extracted & ready for Step 4"}
+                          {isAr ? "مستخرجة وجاهزة للخطوة 4 ولن تُعرض للزوار" : "Extracted for Step 4 — hidden from public visitors"}
                         </div>
                       </div>
                     </div>
                   )}
 
                   <div className="space-y-2 text-xs">
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "رقم الجواز:" : "Passport No:"}</span>
-                      <span className="font-bold text-blue-700 font-mono bg-blue-50 px-2 py-0.5 rounded">
-                        {parsedData.passportNumber || "-"}
-                      </span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "رقم الجواز:" : "Passport No:"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={parsedData.passportNumber || ""}
+                        onChange={(e) => updateField("passportNumber", e.target.value.toUpperCase())}
+                        className="w-44 px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 font-bold text-blue-800 font-mono text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "تاريخ الإصدار:" : "Issue Date:"}</span>
-                      <span className="font-bold text-slate-800 font-mono">{parsedData.passportIssueDate || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "تاريخ الإصدار:" : "Issue Date:"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        placeholder="YYYY-MM-DD"
+                        value={parsedData.passportIssueDate || ""}
+                        onChange={(e) => updateField("passportIssueDate", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 font-mono text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "تاريخ الانتهاء:" : "Expiry Date:"}</span>
-                      <span className="font-bold text-slate-800 font-mono">{parsedData.passportExpiryDate || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "تاريخ الانتهاء:" : "Expiry Date:"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        placeholder="YYYY-MM-DD"
+                        value={parsedData.passportExpiryDate || ""}
+                        onChange={(e) => updateField("passportExpiryDate", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 font-mono text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "مكان الإصدار:" : "Place of Issue:"}</span>
-                      <span className="font-bold text-slate-800">{parsedData.passportPlaceOfIssue || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "مكان الإصدار:" : "Place of Issue:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.passportPlaceOfIssue || ""}
+                        onChange={(e) => updateField("passportPlaceOfIssue", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "الدولة / الجنسية:" : "Country / Nationality:"}</span>
-                      <span className="font-bold text-emerald-800">{parsedData.country}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "الدولة / الجنسية:" : "Country:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.country || ""}
+                        onChange={(e) => updateField("country", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-emerald-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "المدينة:" : "City:"}</span>
-                      <span className="font-bold text-slate-800">{parsedData.city || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "المدينة:" : "City:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.city || ""}
+                        onChange={(e) => updateField("city", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1">
-                      <span className="text-slate-500">{isAr ? "العنوان بالتفصيل:" : "Address:"}</span>
-                      <span className="font-bold text-slate-800 truncate max-w-[220px]" title={parsedData.address}>
-                        {parsedData.address || "-"}
-                      </span>
+                    <div className="flex justify-between items-center gap-2 py-1">
+                      <span className="text-slate-500 shrink-0">{isAr ? "العنوان بالتفصيل:" : "Address:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.address || ""}
+                        onChange={(e) => updateField("address", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
                   </div>
                 </div>
@@ -824,7 +1016,13 @@ export function MusanedCvUploadModal({
                     <div className="flex justify-between items-center py-1 border-t border-slate-200/60 pt-2">
                       <span className="text-slate-500">{isAr ? "مستوى اللغة العربية:" : "Arabic:"}</span>
                       <span className="font-bold text-slate-800">
-                        {parsedData.arabicLevel === "good" ? (isAr ? "جيد / يتحدث" : "Good") : (isAr ? "مبتدئ / أساسي" : "Basic")}
+                        {parsedData.arabicLevel === "fluent"
+                          ? (isAr ? "ممتاز / متحدث" : "Fluent")
+                          : parsedData.arabicLevel === "good"
+                            ? (isAr ? "جيد" : "Good")
+                            : parsedData.arabicLevel === "none"
+                              ? (isAr ? "لا يتحدث" : "None")
+                              : (isAr ? "مبتدئ / أساسي" : "Basic")}
                       </span>
                     </div>
 
@@ -848,29 +1046,48 @@ export function MusanedCvUploadModal({
                   </div>
 
                   <div className="space-y-2 text-xs">
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "اسم جهة الطوارئ:" : "Contact Name:"}</span>
-                      <span className="font-bold text-slate-900">{parsedData.emergencyName || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "اسم جهة الطوارئ:" : "Contact Name:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.emergencyName || ""}
+                        onChange={(e) => updateField("emergencyName", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-900 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "صلة القرابة:" : "Relation:"}</span>
-                      <span className="font-bold text-slate-800">{parsedData.emergencyRelation || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "صلة القرابة:" : "Relation:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.emergencyRelation || ""}
+                        onChange={(e) => updateField("emergencyRelation", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
-                      <span className="text-slate-500">{isAr ? "رقم الهاتف للطوارئ:" : "Emergency Phone:"}</span>
-                      <span className="font-bold font-mono text-slate-900">{parsedData.emergencyPhone || "-"}</span>
+                    <div className="flex justify-between items-center gap-2 py-1 border-b border-slate-200/60">
+                      <span className="text-slate-500 shrink-0">{isAr ? "رقم الهاتف للطوارئ:" : "Emergency Phone:"}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={parsedData.emergencyPhone || ""}
+                        onChange={(e) => updateField("emergencyPhone", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold font-mono text-slate-900 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
-                    <div className="flex justify-between items-center py-1">
-                      <span className="text-slate-500">{isAr ? "عنوان الطوارئ:" : "Emergency Address:"}</span>
-                      <span className="font-bold text-slate-800 truncate max-w-[220px]">
-                        {parsedData.emergencyAddress || "-"}
-                      </span>
+                    <div className="flex justify-between items-center gap-2 py-1">
+                      <span className="text-slate-500 shrink-0">{isAr ? "عنوان الطوارئ:" : "Emergency Address:"}</span>
+                      <input
+                        type="text"
+                        value={parsedData.emergencyAddress || ""}
+                        onChange={(e) => updateField("emergencyAddress", e.target.value)}
+                        className="w-44 px-2 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800 text-end focus:border-[#207281] focus:outline-none"
+                      />
                     </div>
 
                     {parsedData.uploadedCvPdfUrl && (
                       <div className="mt-2 p-2 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-between">
                         <span className="text-[11px] font-bold text-teal-800">
-                          {isAr ? "ملف السيرة الرسمي المرفوع (Cloudflare R2)" : "Uploaded PDF File"}
+                          {isAr ? "ملف السيرة الرسمي (تخزين خاص)" : "Official CV File (Private Storage)"}
                         </span>
                         <a
                           href={parsedData.uploadedCvPdfUrl}
@@ -885,6 +1102,21 @@ export function MusanedCvUploadModal({
                   </div>
                 </div>
               </div>
+
+              {/* Mandatory Confirmation Checkbox before applying extracted data */}
+              <label className="flex items-start gap-3 p-4 rounded-2xl bg-[#f0f8f9] border border-[#207281]/30 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={hasConfirmedReview}
+                  onChange={(e) => setHasConfirmedReview(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#207281] rounded cursor-pointer shrink-0"
+                />
+                <span className="text-xs font-bold text-[#0a2c3d] leading-relaxed">
+                  {isAr
+                    ? "أؤكد أنني راجعت جميع البيانات المستخرجة وصورة الوجه المرفوعة وقارنتها بمستند مساند الأصلي قبل تعبئة المعالج."
+                    : "I confirm that I have reviewed all extracted details and the portrait photo against the original Musaned file before applying."}
+                </span>
+              </label>
             </div>
           )}
         </div>
@@ -909,12 +1141,13 @@ export function MusanedCvUploadModal({
             {parsedData && (
               <button
                 type="button"
+                disabled={!hasConfirmedReview}
                 onClick={handleConfirmApply}
-                className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-lg shadow-emerald-900/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs shadow-lg shadow-emerald-900/20 transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-200" />
                 <span>
-                  {isAr ? "اعتماد وتعبئة المعالج تلقائياً (20 حقلاً)" : "Apply Data to Wizard (20 Fields)"}
+                  {isAr ? "تأكيد المراجعة وتعبئة المعالج" : "Confirm Review & Apply"}
                 </span>
               </button>
             )}

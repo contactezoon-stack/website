@@ -7,7 +7,7 @@ import { useTranslation } from "@/lib/i18n";
 
 interface OperationsBannerProps {
   onRefresh: () => void;
-  onExportCsv: () => void;
+  onExportCsv?: () => void;
   isPending: boolean;
   archivedCount?: number;
 }
@@ -77,11 +77,12 @@ export function OperationsBanner({
           <button
             type="button"
             onClick={onExportCsv}
+            disabled={!onExportCsv}
             className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-2 border border-white/15 cursor-pointer transition-colors"
-            title={isAr ? "تصدير بيانات العمليات كملف إكسل CSV" : "Export operations data as Excel CSV"}
+            title={isAr ? "تصدير بيانات العمليات كملف CSV متوافق مع إكسل" : "Export operations data as Excel-compatible CSV"}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{isAr ? "تصدير Excel" : "Export Excel"}</span>
+            <span>{isAr ? "تصدير CSV" : "Export CSV"}</span>
           </button>
         </div>
       </div>

@@ -36,8 +36,7 @@ export function HomeAbout() {
                 src="/imgs/about-worker.png"
                 alt={locale === "en" ? "Kafaa Recruitment Company - Qualified & Trusted Domestic Labor" : "شركة كفاءة للاستقدام - كوادر مؤهلة وموثوقة"}
                 fill
-                unoptimized
-                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-contain object-center"
               />
             </div>

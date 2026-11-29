@@ -60,7 +60,10 @@ export function ReassignWorkerModal({
 
   // Load available workers on modal open (instant if preloaded)
   useEffect(() => {
-    if (isOpen && contract) {
+    if (!isOpen || !contract) return;
+    let isActive = true;
+    const timer = window.setTimeout(() => {
+      if (!isActive) return;
       setActiveTab("replace");
       setSelectedWorkerId(null);
       setReason("");
@@ -74,25 +77,34 @@ export function ReassignWorkerModal({
       } else {
         setIsLoadingWorkers(true);
       }
+    }, 0);
 
-      // Quick background fetch to ensure fresh list
-      getAvailableWorkersForContractAction()
-        .then((res) => {
-          if (res.success) {
-            setWorkers(res.workers);
-          } else if (!preloadedWorkers || preloadedWorkers.length === 0) {
-            setError(res.error || (isAr ? "فشل جلب قائمة العاملات المتاحة" : "Failed to load available workers"));
-          }
-        })
-        .catch((err) => {
-          if (!preloadedWorkers || preloadedWorkers.length === 0) {
-            setError(err?.message || (isAr ? "حدث خطأ أثناء تحميل السير المتاحة" : "Error loading available workers"));
-          }
-        })
-        .finally(() => {
+    // Quick background fetch to ensure fresh list
+    getAvailableWorkersForContractAction()
+      .then((res) => {
+        if (!isActive) return;
+        if (res.success) {
+          setWorkers(res.workers);
+        } else if (!preloadedWorkers || preloadedWorkers.length === 0) {
+          setError(res.error || (isAr ? "فشل جلب قائمة العاملات المتاحة" : "Failed to load available workers"));
+        }
+      })
+      .catch((err) => {
+        if (!isActive) return;
+        if (!preloadedWorkers || preloadedWorkers.length === 0) {
+          setError(err?.message || (isAr ? "حدث خطأ أثناء تحميل السير المتاحة" : "Error loading available workers"));
+        }
+      })
+      .finally(() => {
+        if (isActive) {
           setIsLoadingWorkers(false);
-        });
-    }
+        }
+      });
+
+    return () => {
+      isActive = false;
+      window.clearTimeout(timer);
+    };
   }, [isOpen, contract, preloadedWorkers, isAr]);
 
   // Extract nationalities for filter
@@ -164,8 +176,8 @@ export function ReassignWorkerModal({
       } else {
         setError(res.error || (isAr ? "فشل تغيير العاملة" : "Failed to replace worker"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ أثناء استبدال العاملة" : "An error occurred while replacing worker"));
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ أثناء استبدال العاملة" : "An error occurred while replacing worker"));
     } finally {
       setIsSubmitting(false);
     }
@@ -216,8 +228,8 @@ export function ReassignWorkerModal({
       } else {
         setError(res.error || (isAr ? "فشل تحرير العاملة" : "Failed to release worker"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setIsDeleting(false);
     }
@@ -268,8 +280,8 @@ export function ReassignWorkerModal({
       } else {
         setError(res.error || (isAr ? "فشل حذف العاملة" : "Failed to delete worker"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setIsDeleting(false);
     }

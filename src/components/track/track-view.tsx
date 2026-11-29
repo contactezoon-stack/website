@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useTransition } from "react";
+import React, { useState, useEffect, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
-import { TrackOrder } from "@/types/track";
+import type { TrackSearchResult } from "@/types/track";
 import { useTranslation } from "@/i18n/context";
 import { getTrackOrderByQueryAction } from "@/lib/actions/track";
+import { normalizeDigits } from "@/lib/utils/digits";
 import {
   Search,
   CheckCircle2,
@@ -39,6 +40,26 @@ import {
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { useSystemSettings } from "@/context/settings-context";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
+
+const bookingStatusCopy = {
+  pending: {
+    ar: ["الحجز قيد المتابعة", "تم استلام الحجز. سيظهر هنا عند تحويله إلى عقد."],
+    en: ["Booking in progress", "Your booking was received. Check here for its conversion to a contract."],
+  },
+  converted: {
+    ar: ["تم تحويل الحجز إلى عقد", "لمتابعة تفاصيل العقد ومراحله، ابحث برقم التأشيرة أو رقم عقد مساند."],
+    en: ["Booking converted to a contract", "Use the visa number or Musaned contract number to see contract details and progress."],
+  },
+  cancelled: {
+    ar: ["الحجز غير نشط", "تواصل مع المكتب إذا احتجت إلى متابعة هذا الرقم."],
+    en: ["Booking inactive", "Contact the office if you need help with this tracking number."],
+  },
+  contract_unavailable: {
+    ar: ["تعذر العثور على العقد المرتبط", "تواصل مع المكتب للتحقق من رقم الحجز والعقد."],
+    en: ["Linked contract unavailable", "Contact the office to check the booking and contract."],
+  },
+} as const;
 
 export function TrackView() {
   const { locale, direction } = useTranslation();
@@ -46,41 +67,59 @@ export function TrackView() {
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [query, setQuery] = useState("");
-  const [selectedOrder, setSelectedOrder] = useState<TrackOrder | null>(null);
-  const [searchError, setSearchError] = useState(false);
+  const [verificationInput, setVerificationInput] = useState("");
+  const [verificationError, setVerificationError] = useState<"verification_failed" | "rate_limited" | null>(null);
+  const [searchResult, setSearchResult] = useState<TrackSearchResult | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isVerifying, startVerifyTransition] = useTransition();
   const [arrivalPhotoModalOpen, setArrivalPhotoModalOpen] = useState(false);
+  const selectedOrder = searchResult?.success ? searchResult.data : undefined;
+  const selectedSummary = searchResult?.success ? searchResult.summary : undefined;
+  const selectedBooking = searchResult?.success ? searchResult.booking : undefined;
+  const searchError = searchResult?.success === false ? searchResult.error : null;
+  const bookingCopy = selectedBooking ? bookingStatusCopy[selectedBooking.status][locale === "en" ? "en" : "ar"] : undefined;
 
-  // 1. Search handler via Server Action
-  const handleSearch = (searchVal?: string) => {
-    const term = (searchVal !== undefined ? searchVal : query).trim();
+  const search = useCallback((value: string) => {
+    const term = normalizeDigits(value);
     if (!term) return;
 
+    setVerificationInput("");
+    setVerificationError(null);
     startTransition(async () => {
-      const res = await getTrackOrderByQueryAction(term);
+      setSearchResult(await getTrackOrderByQueryAction(term));
+    });
+  }, [startTransition]);
+
+  const submitVerification = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSummary) return;
+    const cleanVerifier = normalizeDigits(verificationInput);
+    if (!cleanVerifier) return;
+
+    setVerificationError(null);
+    startVerifyTransition(async () => {
+      const res = await getTrackOrderByQueryAction(selectedSummary.queryRef, cleanVerifier);
       if (res.success && res.data) {
-        setSelectedOrder(res.data);
-        setSearchError(false);
+        setSearchResult(res);
+      } else if (!res.success && (res.error === "verification_failed" || res.error === "rate_limited")) {
+        setVerificationError(res.error);
       } else {
-        setSelectedOrder(null);
-        setSearchError(true);
+        setSearchResult(res);
       }
     });
-  };
+  }, [selectedSummary, verificationInput]);
 
-  // 2. Check for URL search param on mount (e.g. /track?q=1300894211)
+  // Open searches directly from a booking confirmation link or an existing tracking link.
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const urlQuery =
-        params.get("q") || params.get("visa") || params.get("contract");
-      if (urlQuery && urlQuery.trim()) {
-        const clean = urlQuery.trim();
-        setQuery(clean);
-        handleSearch(clean);
-      }
-    }
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const urlQuery = normalizeDigits(params.get("query") || params.get("q") || params.get("visa") || params.get("contract"));
+    if (!urlQuery) return;
+    const timer = window.setTimeout(() => {
+      setQuery(urlQuery);
+      search(urlQuery);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   return (
     <div
@@ -103,27 +142,27 @@ export function TrackView() {
               <span>/</span>
               <span className="text-white font-bold">
                 {locale === "en"
-                  ? "Order Tracking (Visa / Musaned)"
-                  : "تتبع الطلبات (رقم التأشيرة / عقد مساند)"}
+                  ? "Order Tracking"
+                  : "تتبع الطلبات"}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300 font-bold bg-emerald-950/60 px-2 py-0.5 rounded-full">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 {locale === "en"
-                  ? "Live Database Sync"
-                  : "مربوط بقاعدة البيانات الحية"}
+                  ? "Live Order Updates"
+                  : "تحديث فوري لحالة الطلب"}
               </span>
             </nav>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
               {locale === "en"
-                ? "Track Recruitment Status by Visa or Musaned Contract"
-                : "تتبع حالة طلب الاستقدام برقم التأشيرة أو عقد مساند"}
+                ? "Track Your Recruitment Request"
+                : "تتبع حالة طلب الاستقدام"}
             </h1>
 
             <p className="mt-4 text-xs sm:text-base text-white/90 max-w-2xl mx-auto leading-relaxed font-medium">
               {locale === "en"
-                ? "Live digital tracking for all 5 official recruitment stages using your Visa Number or Musaned Contract Number."
-                : "نظام رقمي فوري يتيح لك متابعة مراحل طلبك الـ 5 المعتمدة برقم التأشيرة أو رقم عقد مساند: الفحص الطبي، إصدار الوكالة، ختم التأشيرة، وجدولة الاستقبال في المطار."}
+                ? "Use your booking tracking code to check its status, or enter the visa or Musaned contract number for contract details."
+                : "استخدم رقم تتبع الحجز لمعرفة حالته، أو أدخل رقم التأشيرة أو عقد مساند لعرض تفاصيل العقد ومراحله."}
             </p>
 
             {/* Search Input Box */}
@@ -134,11 +173,11 @@ export function TrackView() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  onKeyDown={(e) => e.key === "Enter" && !isPending && search(query)}
                   placeholder={
                     locale === "en"
-                      ? "Enter Visa Number or Musaned Contract (e.g. 1300894211 or MSN-894211)..."
-                      : "أدخل رقم التأشيرة أو رقم عقد مساند (مثال: 1300894211 أو MSN-894211)..."
+                      ? "Booking tracking code, visa number or Musaned contract number"
+                      : "رقم تتبع الحجز أو رقم التأشيرة أو رقم عقد مساند"
                   }
                   style={{ border: "none", outline: "none", boxShadow: "none" }}
                   className="no-focus-ring w-full rtl:pr-11 rtl:pl-4 ltr:pl-11 ltr:pr-4 py-3 bg-transparent text-xs sm:text-sm font-bold text-slate-800 border-0 border-none outline-none shadow-none focus:outline-none focus:ring-0"
@@ -147,7 +186,7 @@ export function TrackView() {
 
               <button
                 type="button"
-                onClick={() => handleSearch()}
+                onClick={() => search(query)}
                 disabled={isPending}
                 className="w-full sm:w-auto px-6 py-3.5 bg-[#207281] hover:bg-[#185864] text-white rounded-2xl text-xs sm:text-sm font-black transition-all shadow-md flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-75"
               >
@@ -185,9 +224,136 @@ export function TrackView() {
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 {locale === "en"
-                  ? "Connecting to Neon PostgreSQL"
-                  : "مزامنة لحظية مباشرة مع قاعدة البيانات"}
+                  ? "Fetching latest contract updates"
+                  : "جاري جلب أحدث بيانات المعاملة"}
               </p>
+            </div>
+          ) : selectedBooking && bookingCopy ? (
+            <div role="status" className="bg-white rounded-3xl border border-slate-200/80 p-10 text-center max-w-lg mx-auto shadow-xs">
+              <div className="w-16 h-16 rounded-2xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center mx-auto mb-4">
+                {selectedBooking.status === "converted" ? <CheckCircle2 className="w-8 h-8" /> : <Clock className="w-8 h-8" />}
+              </div>
+              <p dir="ltr" className="mb-2 text-sm font-mono text-[#207281]">{selectedBooking.trackingCode}</p>
+              <h3 className="text-xl font-black text-[#0a2c3d]">{bookingCopy[0]}</h3>
+              <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">{bookingCopy[1]}</p>
+            </div>
+          ) : selectedSummary ? (
+            <div className="space-y-6 max-w-3xl mx-auto">
+              {/* Public Non-Identifying Stage Summary */}
+              <div className="bg-white rounded-3xl border border-[#e8edf0] shadow-sm p-6 sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#207281] bg-[#f0f8f9] px-3 py-1 rounded-full border border-[#207281]/20 mb-2">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      {locale === "en"
+                        ? "Protected Status Summary"
+                        : "ملخص حالة الطلب المحمي"}
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-black text-[#0a2c3d]">
+                      {locale === "en"
+                        ? selectedSummary.stageTitleEn
+                        : selectedSummary.stageTitleAr}
+                    </h2>
+                    {selectedSummary.contractMonthYear && (
+                      <p className="text-xs text-slate-500 mt-1">
+                        {locale === "en" ? "Contract Period:" : "فترة التعاقد:"}{" "}
+                        <span className="font-mono font-bold text-slate-700" dir="ltr">
+                          {selectedSummary.contractMonthYear}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  <div className="bg-[#f8fafb] px-4 py-3 rounded-2xl border border-slate-200/80 text-center">
+                    <span className="block text-[10px] font-bold text-slate-400">
+                      {locale === "en" ? "STAGE" : "المرحلة الحالية"}
+                    </span>
+                    <span className="text-lg font-black text-[#207281]">
+                      {selectedSummary.stageNumber} / {selectedSummary.totalStages}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Safe 5-Stage Progress Overview (No PII) */}
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 pt-5">
+                  {selectedSummary.stages.map((st) => (
+                    <div
+                      key={st.id}
+                      className={`p-3 rounded-2xl border text-xs ${
+                        st.status === "completed"
+                          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                          : st.status === "current"
+                            ? "bg-[#f0f8f9] border-[#207281]/40 text-[#0a2c3d]"
+                            : "bg-slate-50 border-slate-200/70 text-slate-500"
+                      }`}
+                    >
+                      <div className="font-mono text-[10px] font-bold mb-1">
+                        {locale === "en" ? `Step ${st.stepNumber}` : `المرحلة ${st.stepNumber}`}
+                      </div>
+                      <div className="font-bold leading-snug">
+                        {locale === "en" ? st.titleEn : st.titleAr}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Owner Verification Form */}
+              <form
+                onSubmit={submitVerification}
+                className="bg-white rounded-3xl border border-[#207281]/25 shadow-sm p-6 sm:p-8 space-y-4"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-black text-[#0a2c3d]">
+                      {locale === "en"
+                        ? "Verify Ownership to View Full Contract Details"
+                        : "تحقق من هويتك لعرض تفاصيل العقد والوصول"}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      {locale === "en"
+                        ? "For client and worker privacy, full names, photos, and travel dates are shown after entering the registered mobile number, national ID, or visa number (different from your search query)."
+                        : "حفاظاً على خصوصية بيانات العميل والعاملة، تظهر الأسماء والصور وتفاصيل السفر والوصول بعد إدخال رقم الجوال المسجل في العقد أو رقم الهوية الوطنية أو رقم التأشيرة (بشرط أن يختلف عن رقم البحث)."}
+                    </p>
+                  </div>
+                </div>
+
+                {verificationError && (
+                  <div role="alert" className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>
+                      {verificationError === "rate_limited"
+                        ? (locale === "en" ? "Too many failed verification attempts. Please wait 15 minutes." : "تم تجاوز عدد محاولات التحقق. يرجى المحاولة بعد 15 دقيقة.")
+                        : (locale === "en" ? "Verification number did not match this contract." : "بيانات التحقق غير مطابقة للبيانات المسجلة لهذا الطلب.")}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="text"
+                    required
+                    value={verificationInput}
+                    onChange={(e) => setVerificationInput(e.target.value)}
+                    placeholder={
+                      locale === "en"
+                        ? "Registered phone (e.g. 05xxxxxxxx), National ID, or Visa No."
+                        : "رقم الجوال المسجل (مثل 05xxxxxxxx) أو الهوية أو التأشيرة"
+                    }
+                    className="flex-1 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 focus:outline-hidden focus:border-[#207281]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isVerifying}
+                    className="px-6 py-3 rounded-2xl bg-[#207281] hover:bg-[#185864] text-white text-xs sm:text-sm font-black transition flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60"
+                  >
+                    {isVerifying && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>{locale === "en" ? "Verify & Reveal Details" : "تحقق وعرض التفاصيل"}</span>
+                  </button>
+                </div>
+              </form>
             </div>
           ) : selectedOrder ? (
             <div className="space-y-8">
@@ -277,8 +443,8 @@ export function TrackView() {
                           <Database className="w-3.5 h-3.5 text-emerald-600" />
                           <span>
                             {locale === "en"
-                              ? "Neon DB Live"
-                              : "سجل موثق في قاعدة البيانات"}
+                              ? "Verified Record"
+                              : "سجل رسمي موثق"}
                           </span>
                         </span>
                       )}
@@ -520,6 +686,9 @@ export function TrackView() {
                           src={selectedOrder.workerPhotoUrl}
                           alt={selectedOrder.workerNameAr}
                           fill
+                          unoptimized={isUnoptimizedImageSrc(
+                            selectedOrder.workerPhotoUrl,
+                          )}
                           className="object-cover object-top"
                         />
                       </div>
@@ -757,14 +926,16 @@ export function TrackView() {
                 <AlertCircle className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-black text-[#0a2c3d]">
-                {locale === "en"
-                  ? "No Active Order Found in Database"
-                  : "لم يتم العثور على عقد بهذا الرقم في قاعدة البيانات"}
+                {searchError === "rate_limited"
+                  ? (locale === "en" ? "Please try again in a few minutes" : "يرجى إعادة المحاولة بعد بضع دقائق")
+                  : searchError === "server_error"
+                    ? (locale === "en" ? "Tracking is temporarily unavailable" : "خدمة التتبع غير متاحة مؤقتًا")
+                    : (locale === "en" ? "No order found for this number" : "لم يتم العثور على طلب بهذا الرقم")}
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
                 {locale === "en"
-                  ? "Please verify the Visa Number or Musaned Contract Number and try again."
-                  : "يرجى التأكد من كتابة رقم التأشيرة أو رقم عقد مساند بشكل صحيح والمحاولة مرة أخرى."}
+                  ? "Check your booking tracking code, visa number or Musaned contract number and try again."
+                  : "تأكد من رقم تتبع الحجز أو رقم التأشيرة أو عقد مساند، ثم حاول مرة أخرى."}
               </p>
             </div>
           ) : (
@@ -780,8 +951,8 @@ export function TrackView() {
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 max-w-xl mx-auto leading-relaxed">
                 {locale === "en"
-                  ? "Enter your Visa Number or Musaned Contract Number above to view live progress from medical fitness to airport arrival."
-                  : "يرجى إدخال رقم التأشيرة أو رقم عقد مساند في مربع البحث أعلاه لمتابعة التحديثات المباشرة لمراحل استقدام العاملة حتى موعد الوصول والاستلام."}
+                  ? "Enter a booking tracking code, visa number or Musaned contract number above."
+                  : "أدخل رقم تتبع الحجز أو رقم التأشيرة أو عقد مساند في مربع البحث أعلاه."}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-8 border-t border-slate-100 text-start">
@@ -794,8 +965,8 @@ export function TrackView() {
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-1 leading-normal">
                     {locale === "en"
-                      ? "Visa number or Musaned contract code"
-                      : "رقم التأشيرة الصادرة أو رقم عقد مساند"}
+                      ? "Booking tracking code, visa or contract number"
+                      : "رقم تتبع الحجز أو رقم التأشيرة أو عقد مساند"}
                   </p>
                 </div>
 
@@ -916,6 +1087,10 @@ export function TrackView() {
                 }
                 alt={selectedOrder.workerNameAr}
                 fill
+                unoptimized={isUnoptimizedImageSrc(
+                  selectedOrder.standingPhotoUrl ||
+                    selectedOrder.workerPhotoUrl,
+                )}
                 className="object-contain"
               />
             </div>

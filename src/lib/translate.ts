@@ -115,7 +115,9 @@ export async function translateText({
       const json = await res.json();
       if (Array.isArray(json) && Array.isArray(json[0])) {
         const translated = json[0]
-          .map((chunk: any) => (chunk && chunk[0] ? chunk[0] : ""))
+          .map((chunk: unknown) =>
+            Array.isArray(chunk) && typeof chunk[0] === "string" ? chunk[0] : ""
+          )
           .join("");
 
         if (translated) {

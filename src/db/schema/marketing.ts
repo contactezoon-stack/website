@@ -5,8 +5,10 @@ import {
   text, 
   timestamp, 
   boolean, 
-  integer 
+  integer,
+  index
 } from "drizzle-orm/pg-core";
+import { users } from "./auth";
 
 // ==========================================
 // 1. ADS & MARKETING CAMPAIGN LANDING PAGES
@@ -65,7 +67,11 @@ export const campaignLeads = pgTable("campaign_leads", {
   city: varchar("city", { length: 100 }),
   notes: text("notes"),
   campaignSlug: varchar("campaign_slug", { length: 100 }).default("offer"),
-  status: varchar("status", { length: 50 }).default("new").notNull(), // new, contacted, qualified, converted, cancelled
+  trackingCode: varchar("tracking_code", { length: 50 }),
+  assignedEmployeeId: text("assigned_employee_id").references(() => users.id, { onDelete: "set null" }),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  internalNotes: text("internal_notes"),
+  status: varchar("status", { length: 50 }).default("new").notNull(), // new, claimed, contacted, converted, cancelled, deleted
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });

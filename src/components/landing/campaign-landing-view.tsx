@@ -27,6 +27,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
 import { submitCampaignLeadAction } from "@/lib/actions/campaign-leads";
+import { extractDigits } from "@/lib/utils/digits";
 import {
   trackLeadConversion,
   trackContactWhatsApp,
@@ -226,7 +227,7 @@ export function CampaignLandingView({
     e.preventDefault();
     setErrorMessage(null);
 
-    const cleanDigits = phone.trim().replace(/\D/g, "");
+    const cleanDigits = extractDigits(phone);
     if (!cleanDigits || cleanDigits.length < 8) {
       setErrorMessage(
         locale === "en"
@@ -283,10 +284,11 @@ export function CampaignLandingView({
 
       setSubmittedSuccess(true);
       setIsSubmitting(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMessage(
-        err?.message ||
-          (locale === "en"
+        err instanceof Error && err.message
+          ? err.message
+          : (locale === "en"
             ? "An unexpected error occurred. Please contact us via WhatsApp."
             : "حدث خطأ غير متوقع، يرجى التواصل عبر الواتساب."),
       );
@@ -301,19 +303,19 @@ export function CampaignLandingView({
     >
       {/* 1. Header (Clean, Focused, High Trust) */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 group select-none">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-16 sm:h-18 flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="flex items-center gap-2 group select-none min-w-0 shrink">
             <BrandLogo isScrolled={true} isDark={false} />
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Language Switcher */}
             <button
               type="button"
               onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 text-xs font-bold text-slate-700 hover:border-[#207281] hover:text-[#207281] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-full border border-slate-200 text-xs font-bold text-slate-700 hover:border-[#207281] hover:text-[#207281] transition cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <Globe className="w-3.5 h-3.5 text-[#207281]" />
+              <Globe className="w-3.5 h-3.5 text-[#207281] shrink-0" />
               <span>{locale === "ar" ? "English" : "العربية"}</span>
             </button>
 
@@ -323,18 +325,18 @@ export function CampaignLandingView({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => handleWhatsAppClick("header_whatsapp")}
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-md hover:scale-105 active:scale-95 transition-all group"
+              className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] px-3 sm:px-4 py-2 rounded-full bg-[#15803d] hover:bg-[#166534] text-white text-xs sm:text-sm font-bold shadow-md hover:scale-105 active:scale-95 transition-all group shrink-0 whitespace-nowrap"
             >
-              <span className="relative flex h-2.5 w-2.5">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
               </span>
-              <WhatsAppIcon className="w-4 h-4 fill-current" />
-              <span className="hidden xs:inline font-mono">
+              <WhatsAppIcon className="w-4 h-4 fill-current shrink-0" />
+              <span className="hidden sm:inline font-mono">
                 {whatsappDisplay}
               </span>
-              <span className="xs:hidden">
-                {locale === "en" ? "Chat" : "واتساب"}
+              <span className="sm:hidden">
+                {locale === "en" ? "WhatsApp" : "واتساب"}
               </span>
             </a>
 
@@ -357,7 +359,7 @@ export function CampaignLandingView({
         <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#207281]/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
-          <div className=" gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Copy & Trust Pillars (7 Cols) */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-start">
               {/* High-Converting Main Title */}
@@ -450,6 +452,218 @@ export function CampaignLandingView({
                 </div>
               </div>
             </div>
+
+            {/* Interactive Offer Booking Lead Form (5 Cols) */}
+            <div id="lead-form-section" className="lg:col-span-5">
+              <div className="bg-white dark:bg-[#0b2535] text-[#0a2c3d] dark:text-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/90 dark:border-[#144358]">
+                {submittedSuccess ? (
+                  <div className="py-8 text-center space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                      <CheckCircle2 className="w-9 h-9" />
+                    </div>
+                    <h3 className="text-xl font-black">
+                      {locale === "en" ? "Request Received Successfully!" : "تم تسجيل طلبك وحجز العرض بنجاح!"}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {locale === "en"
+                        ? "Our recruitment consultant will contact you shortly via WhatsApp or phone."
+                        : "سيتواصل معك مستشار الاستقدام المختص خلال دقائق لتأكيد تفاصيل العرض والبدء بالإجراءات."}
+                    </p>
+                    {createdTrackingCode && (
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] flex items-center justify-between gap-2">
+                        <span className="font-mono font-black text-sm text-[#207281] dark:text-teal-300">{createdTrackingCode}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyTrackingCode(createdTrackingCode)}
+                          className="px-3 py-1.5 rounded-lg bg-[#207281] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          <span>{copiedCode ? (locale === "en" ? "Copied" : "تم النسخ") : (locale === "en" ? "Copy Code" : "نسخ الكود")}</span>
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubmittedSuccess(false);
+                        setFullName("");
+                        setPhone("");
+                        setNotes("");
+                      }}
+                      className="w-full py-3 rounded-xl bg-slate-100 dark:bg-[#071f2d] hover:bg-slate-200 dark:hover:bg-[#144358] text-slate-700 dark:text-slate-200 text-xs font-black transition cursor-pointer"
+                    >
+                      {locale === "en" ? "Submit Another Request" : "تسجيل طلب جديد"}
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <h2 className="text-lg sm:text-xl font-black tracking-tight">
+                        {locale === "en" ? "Claim Your Exclusive Offer" : "سجّل طلبك واحجز العرض الآن"}
+                      </h2>
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#207281] dark:text-teal-300 border border-[#207281]/20">
+                        {locale === "en" ? "Free Consult" : "استشارة مجانية"}
+                      </span>
+                    </div>
+
+                    {errorMessage && (
+                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{errorMessage}</span>
+                      </div>
+                    )}
+
+                    <div>
+                      <label htmlFor="offer-fullname" className="block text-xs font-bold mb-1">
+                        {locale === "en" ? "Full Name *" : "الاسم الكامل *"}
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
+                        <input
+                          id="offer-fullname"
+                          type="text"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder={locale === "en" ? "Enter your full name" : "اكتب اسمك الثلاثي..."}
+                          className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-xs font-bold focus:outline-hidden focus:border-[#207281]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="offer-phone" className="block text-xs font-bold mb-1">
+                        {locale === "en" ? "Mobile Number (WhatsApp) *" : "رقم الجوال (واتساب) *"}
+                      </label>
+                      <div className="flex items-center bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] rounded-xl overflow-hidden" dir="ltr">
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setIsCallingCodeOpen((prev) => !prev)}
+                            className="h-10 px-2.5 bg-slate-100 dark:bg-[#0b2535] border-r border-slate-200 dark:border-[#144358] text-xs font-mono font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>{selectedCallingCodeObj.flag}</span>
+                            <span>{selectedCallingCodeObj.code}</span>
+                            <ChevronDown className="w-3 h-3 text-slate-400" />
+                          </button>
+                          {isCallingCodeOpen && (
+                            <div className="absolute top-11 left-0 z-30 w-52 bg-white dark:bg-[#0b2535] border border-slate-200 dark:border-[#144358] rounded-xl shadow-xl p-1 max-h-48 overflow-y-auto">
+                              {COUNTRY_CALLING_CODES.map((c) => (
+                                <button
+                                  key={c.code}
+                                  type="button"
+                                  onClick={() => {
+                                    setCallingCode(c.code);
+                                    setIsCallingCodeOpen(false);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 text-left text-xs hover:bg-slate-100 dark:hover:bg-[#144358] rounded-lg flex items-center justify-between cursor-pointer"
+                                >
+                                  <span>{c.flag} {locale === "en" ? c.shortNameEn : c.shortNameAr}</span>
+                                  <span className="font-mono text-slate-500">{c.code}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <input
+                          id="offer-phone"
+                          type="tel"
+                          required
+                          value={phone}
+                          onChange={(e) => {
+                            const normalized = e.target.value
+                              .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+                              .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+                            setPhone(normalized);
+                          }}
+                          placeholder={selectedCallingCodeObj.placeholder}
+                          className="w-full h-10 px-3 bg-transparent text-xs font-mono font-bold focus:outline-hidden"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label htmlFor="offer-nationality" className="block text-xs font-bold mb-1">
+                          {locale === "en" ? "Nationality" : "الجنسية المطلوبة"}
+                        </label>
+                        <select
+                          id="offer-nationality"
+                          value={nationality}
+                          onChange={(e) => setNationality(e.target.value)}
+                          className="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-xs font-bold focus:outline-hidden"
+                        >
+                          {packagesList.map((pkg) => (
+                            <option key={pkg.code || pkg.id} value={pkg.countryAr}>
+                              {locale === "en" ? pkg.countryEn : pkg.countryAr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="offer-profession" className="block text-xs font-bold mb-1">
+                          {locale === "en" ? "Profession" : "المهنة"}
+                        </label>
+                        <select
+                          id="offer-profession"
+                          value={profession}
+                          onChange={(e) => setProfession(e.target.value)}
+                          className="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-xs font-bold focus:outline-hidden"
+                        >
+                          {PROFESSIONS.map((prof) => (
+                            <option key={prof.id} value={prof.id}>
+                              {locale === "en" ? prof.labelEn : prof.labelAr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="offer-city" className="block text-xs font-bold mb-1">
+                        {locale === "en" ? "City" : "المدينة"}
+                      </label>
+                      <select
+                        id="offer-city"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-xs font-bold focus:outline-hidden"
+                      >
+                        {POPULAR_CITIES.map((c) => (
+                          <option key={c.ar} value={c.ar}>
+                            {locale === "en" ? c.en : c.ar}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="offer-notes" className="block text-xs font-bold mb-1">
+                        {locale === "en" ? "Notes (Optional)" : "ملاحظات إضافية (اختياري)"}
+                      </label>
+                      <textarea
+                        id="offer-notes"
+                        rows={2}
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder={locale === "en" ? "Preferred experience, language..." : "الديانة، الخبرة المطلوبة، أو أي استفسار..."}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#071f2d] border border-slate-200 dark:border-[#144358] text-xs resize-none focus:outline-hidden"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full py-3.5 rounded-xl bg-[#207281] hover:bg-[#165662] text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                      <span>{locale === "en" ? "Submit Request & Get Offer" : "إرسال الطلب وحجز العرض الآن"}</span>
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -493,7 +707,7 @@ export function CampaignLandingView({
             </div>
             <div>
               <div className="text-3xl sm:text-4xl font-black text-white font-mono flex items-center justify-center gap-1">
-                <span>4.4</span>
+                <span>4.9</span>
                 <Star className="w-5 h-5 text-amber-400 fill-amber-400 inline" />
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 font-bold">
@@ -578,7 +792,7 @@ export function CampaignLandingView({
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => handleWhatsAppClick("sticky_mobile_whatsapp")}
-          className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-95 transition-all"
+          className="flex-1 min-h-[44px] py-3 px-4 rounded-xl bg-[#15803d] hover:bg-[#166534] text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-95 transition-all"
         >
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>

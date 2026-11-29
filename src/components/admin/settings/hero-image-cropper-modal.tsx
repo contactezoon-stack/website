@@ -46,11 +46,16 @@ export function HeroImageCropperModal({
   const isAr = locale === "ar";
 
   // Aspect ratio mode: "16:9" matches the standard 16:9 hero section perfectly
-  const [aspectRatioMode, setAspectRatioMode] = useState<"16:9" | "21:9">("16:9");
+  const [aspectRatioMode, setAspectRatioMode] = useState<"16:9" | "21:9">(
+    "16:9",
+  );
   const currentTargetHeight = aspectRatioMode === "16:9" ? 1080 : 820;
 
   const [imageSrc, setImageSrc] = useState<string | null>(null);
-  const [naturalDimensions, setNaturalDimensions] = useState<{ width: number; height: number }>({
+  const [naturalDimensions, setNaturalDimensions] = useState<{
+    width: number;
+    height: number;
+  }>({
     width: 0,
     height: 0,
   });
@@ -74,7 +79,10 @@ export function HeroImageCropperModal({
   const imgRef = useRef<HTMLImageElement | null>(null);
   const activeBlobUrlRef = useRef<string | null>(null);
 
-  const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
+  const [containerSize, setContainerSize] = useState<{
+    width: number;
+    height: number;
+  }>({
     width: 800,
     height: 450,
   });
@@ -123,94 +131,110 @@ export function HeroImageCropperModal({
         URL.revokeObjectURL(activeBlobUrlRef.current);
         activeBlobUrlRef.current = null;
       }
-      setImageSrc(null);
-      setNaturalDimensions({ width: 0, height: 0 });
-      return;
+      const timer = window.setTimeout(() => {
+        setImageSrc(null);
+        setNaturalDimensions({ width: 0, height: 0 });
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
 
     let isCurrent = true;
 
-    // Reset transform states
-    setRotation(0);
-    setFlipH(false);
-    setFlipV(false);
-    setZoom(1);
-    setPanX(0);
-    setPanY(0);
-    setIsLoadingImage(true);
+    // Reset transform states and start image load asynchronously to avoid cascading renders
+    const loadTimer = window.setTimeout(() => {
+      if (!isCurrent) return;
+      setRotation(0);
+      setFlipH(false);
+      setFlipV(false);
+      setZoom(1);
+      setPanX(0);
+      setPanY(0);
+      setIsLoadingImage(true);
 
-    if (file) {
-      if (activeBlobUrlRef.current) {
-        URL.revokeObjectURL(activeBlobUrlRef.current);
-      }
-      const url = URL.createObjectURL(file);
-      activeBlobUrlRef.current = url;
-      setImageSrc(url);
-
-      const probe = new Image();
-      probe.onload = () => {
-        if (isCurrent) {
-          setNaturalDimensions({ width: probe.naturalWidth, height: probe.naturalHeight });
-          setIsLoadingImage(false);
+      if (file) {
+        if (activeBlobUrlRef.current) {
+          URL.revokeObjectURL(activeBlobUrlRef.current);
         }
-      };
-      probe.onerror = () => {
-        if (isCurrent) setIsLoadingImage(false);
-      };
-      probe.src = url;
-    } else if (imageUrl) {
-      (async () => {
-        try {
-          const fetchTarget =
-            imageUrl.startsWith("blob:") || imageUrl.startsWith("data:")
-              ? imageUrl
-              : `/api/proxy-image?url=${encodeURIComponent(imageUrl)}`;
+        const url = URL.createObjectURL(file);
+        activeBlobUrlRef.current = url;
+        setImageSrc(url);
 
-          const res = await fetch(fetchTarget);
-          if (!res.ok) throw new Error(`Proxy image fetch status: ${res.status}`);
-
-          const blob = await res.blob();
-          if (!isCurrent) return;
-
-          if (activeBlobUrlRef.current) {
-            URL.revokeObjectURL(activeBlobUrlRef.current);
+        const probe = new Image();
+        probe.onload = () => {
+          if (isCurrent) {
+            setNaturalDimensions({
+              width: probe.naturalWidth,
+              height: probe.naturalHeight,
+            });
+            setIsLoadingImage(false);
           }
-          const blobUrl = URL.createObjectURL(blob);
-          activeBlobUrlRef.current = blobUrl;
-          setImageSrc(blobUrl);
+        };
+        probe.onerror = () => {
+          if (isCurrent) setIsLoadingImage(false);
+        };
+        probe.src = url;
+      } else if (imageUrl) {
+        (async () => {
+          try {
+            const fetchTarget =
+              imageUrl.startsWith("blob:") || imageUrl.startsWith("data:")
+                ? imageUrl
+                : `/api/proxy-image?url=${encodeURIComponent(imageUrl)}`;
 
-          const probe = new Image();
-          probe.onload = () => {
-            if (isCurrent) {
-              setNaturalDimensions({ width: probe.naturalWidth, height: probe.naturalHeight });
-              setIsLoadingImage(false);
+            const res = await fetch(fetchTarget);
+            if (!res.ok)
+              throw new Error(`Proxy image fetch status: ${res.status}`);
+
+            const blob = await res.blob();
+            if (!isCurrent) return;
+
+            if (activeBlobUrlRef.current) {
+              URL.revokeObjectURL(activeBlobUrlRef.current);
             }
-          };
-          probe.onerror = () => {
-            if (isCurrent) setIsLoadingImage(false);
-          };
-          probe.src = blobUrl;
-        } catch (err) {
-          console.warn("Proxy load fallback:", err);
-          if (!isCurrent) return;
-          setImageSrc(imageUrl);
-          const probe = new Image();
-          probe.onload = () => {
-            if (isCurrent) {
-              setNaturalDimensions({ width: probe.naturalWidth, height: probe.naturalHeight });
-              setIsLoadingImage(false);
-            }
-          };
-          probe.onerror = () => {
-            if (isCurrent) setIsLoadingImage(false);
-          };
-          probe.src = imageUrl;
-        }
-      })();
-    }
+            const blobUrl = URL.createObjectURL(blob);
+            activeBlobUrlRef.current = blobUrl;
+            setImageSrc(blobUrl);
+
+            const probe = new Image();
+            probe.onload = () => {
+              if (isCurrent) {
+                setNaturalDimensions({
+                  width: probe.naturalWidth,
+                  height: probe.naturalHeight,
+                });
+                setIsLoadingImage(false);
+              }
+            };
+            probe.onerror = () => {
+              if (isCurrent) setIsLoadingImage(false);
+            };
+            probe.src = blobUrl;
+          } catch (err) {
+            console.warn("Proxy load fallback:", err);
+            if (!isCurrent) return;
+            setImageSrc(imageUrl);
+            const probe = new Image();
+            probe.onload = () => {
+              if (isCurrent) {
+                setNaturalDimensions({
+                  width: probe.naturalWidth,
+                  height: probe.naturalHeight,
+                });
+                setIsLoadingImage(false);
+              }
+            };
+            probe.onerror = () => {
+              if (isCurrent) setIsLoadingImage(false);
+            };
+            probe.src = imageUrl;
+          }
+        })();
+      }
+    }, 0);
 
     return () => {
       isCurrent = false;
+      window.clearTimeout(loadTimer);
     };
   }, [isOpen, file, imageUrl]);
 
@@ -232,16 +256,13 @@ export function HeroImageCropperModal({
     panStartRef.current = { x: panX, y: panY };
   };
 
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isDraggingRef.current) return;
-      const deltaX = e.clientX - dragStartRef.current.x;
-      const deltaY = e.clientY - dragStartRef.current.y;
-      setPanX(panStartRef.current.x + deltaX);
-      setPanY(panStartRef.current.y + deltaY);
-    },
-    []
-  );
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!isDraggingRef.current) return;
+    const deltaX = e.clientX - dragStartRef.current.x;
+    const deltaY = e.clientY - dragStartRef.current.y;
+    setPanX(panStartRef.current.x + deltaX);
+    setPanY(panStartRef.current.y + deltaY);
+  }, []);
 
   const handleMouseUp = useCallback(() => {
     isDraggingRef.current = false;
@@ -269,7 +290,10 @@ export function HeroImageCropperModal({
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 1) {
       isDraggingRef.current = true;
-      dragStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      dragStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
       panStartRef.current = { x: panX, y: panY };
       initialPinchDistRef.current = null;
     } else if (e.touches.length === 2) {
@@ -292,7 +316,10 @@ export function HeroImageCropperModal({
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const currentDist = Math.hypot(dx, dy);
       const scaleMultiplier = currentDist / initialPinchDistRef.current;
-      const newZoom = Math.max(0.8, Math.min(3.0, +(initialZoomRef.current * scaleMultiplier).toFixed(2)));
+      const newZoom = Math.max(
+        0.8,
+        Math.min(3.0, +(initialZoomRef.current * scaleMultiplier).toFixed(2)),
+      );
       setZoom(newZoom);
     }
   };
@@ -304,7 +331,8 @@ export function HeroImageCropperModal({
 
   // Dimensions & Scale Math
   const cW = containerSize.width || 800;
-  const cH = containerSize.height || (cW / (aspectRatioMode === "16:9" ? 16 / 9 : 21 / 9));
+  const cH =
+    containerSize.height || cW / (aspectRatioMode === "16:9" ? 16 / 9 : 21 / 9);
   const natW = naturalDimensions.width || 1920;
   const natH = naturalDimensions.height || 1080;
 
@@ -334,7 +362,9 @@ export function HeroImageCropperModal({
   };
 
   // Quick alignment
-  const handleAlign = (type: "center" | "top" | "bottom" | "left" | "right") => {
+  const handleAlign = (
+    type: "center" | "top" | "bottom" | "left" | "right",
+  ) => {
     if (type === "center") {
       setPanX(0);
       setPanY(0);
@@ -361,7 +391,9 @@ export function HeroImageCropperModal({
       // GUARANTEE: The image drawn to canvas MUST be from a local same-origin blob: URL
       let safeSrc = imageSrc;
       if (!safeSrc.startsWith("blob:") && !safeSrc.startsWith("data:")) {
-        const proxyRes = await fetch(`/api/proxy-image?url=${encodeURIComponent(safeSrc)}`);
+        const proxyRes = await fetch(
+          `/api/proxy-image?url=${encodeURIComponent(safeSrc)}`,
+        );
         if (proxyRes.ok) {
           const blob = await proxyRes.blob();
           tempExportBlobUrl = URL.createObjectURL(blob);
@@ -377,7 +409,8 @@ export function HeroImageCropperModal({
         if (cleanImg.complete && cleanImg.naturalWidth > 0) resolve();
         else {
           cleanImg.onload = () => resolve();
-          cleanImg.onerror = () => reject(new Error("Failed to load image for cropping"));
+          cleanImg.onerror = () =>
+            reject(new Error("Failed to load image for cropping"));
         }
       });
 
@@ -432,14 +465,20 @@ export function HeroImageCropperModal({
       if (!blob) throw new Error("Failed to generate cropped image blob");
 
       const rawName = file?.name || imageUrl?.split("/").pop() || "hero-banner";
-      const baseName = rawName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const baseName = rawName
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^a-zA-Z0-9_-]/g, "_");
       const cleanName = `${baseName}-${Date.now()}-${targetWidth}x${finalCanvasHeight}.jpg`;
       const croppedFile = new File([blob], cleanName, { type: "image/jpeg" });
 
       onCropComplete(croppedFile);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Cropping error:", err);
-      alert(isAr ? "تعذر تعديل وحفظ الصورة، يرجى المحاولة مرة أخرى" : "Failed to crop image");
+      alert(
+        isAr
+          ? "تعذر تعديل وحفظ الصورة، يرجى المحاولة مرة أخرى"
+          : "Failed to crop image",
+      );
     } finally {
       if (tempExportBlobUrl) {
         URL.revokeObjectURL(tempExportBlobUrl);
@@ -470,8 +509,8 @@ export function HeroImageCropperModal({
                       ? "تعديل اتجاه وزوم كادر الهيرو"
                       : "Edit Hero Banner Orientation & Zoom"
                     : isAr
-                    ? "تحديد كادر وقص الصورة للهيرو"
-                    : "Crop & Position Hero Banner"}
+                      ? "تحديد كادر وقص الصورة للهيرو"
+                      : "Crop & Position Hero Banner"}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#207281]/15 text-[#207281] font-bold">
                   {targetWidth} × {currentTargetHeight} px
@@ -506,7 +545,9 @@ export function HeroImageCropperModal({
                     ? "bg-[#207281] text-white shadow-xs"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
                 }`}
-                title={isAr ? "كادر الهيرو القياسي (16:9)" : "Standard 16:9 Hero"}
+                title={
+                  isAr ? "كادر الهيرو القياسي (16:9)" : "Standard 16:9 Hero"
+                }
               >
                 <Tv className="w-3.5 h-3.5" />
                 <span>{isAr ? "كادر الهيرو (16:9)" : "Hero (16:9)"}</span>
@@ -540,26 +581,28 @@ export function HeroImageCropperModal({
         {/* Modal Body: Interactive Cropper Viewport & Controls */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
           {/* Vertical orientation notice */}
-          {naturalDimensions.height > naturalDimensions.width && naturalDimensions.width > 0 && rotation === 0 && (
-            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-between gap-3 animate-in fade-in">
-              <div className="flex items-center gap-2">
-                <Info className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>
-                  {isAr
-                    ? `💡 تم رصد صورة طولية (${naturalDimensions.width}×${naturalDimensions.height}): يمكنك تدويرها 90° إذا كانت أفقية بالمقلوب، أو سحبها لتوسيط الوجه.`
-                    : `💡 Portrait image detected (${naturalDimensions.width}x${naturalDimensions.height}): Rotate 90° or drag to reposition.`}
-                </span>
+          {naturalDimensions.height > naturalDimensions.width &&
+            naturalDimensions.width > 0 &&
+            rotation === 0 && (
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-between gap-3 animate-in fade-in">
+                <div className="flex items-center gap-2">
+                  <Info className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>
+                    {isAr
+                      ? `💡 تم رصد صورة طولية (${naturalDimensions.width}×${naturalDimensions.height}): يمكنك تدويرها 90° إذا كانت أفقية بالمقلوب، أو سحبها لتوسيط الوجه.`
+                      : `💡 Portrait image detected (${naturalDimensions.width}x${naturalDimensions.height}): Rotate 90° or drag to reposition.`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRotateCw}
+                  className="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700 transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>{isAr ? "تدوير 90°" : "Rotate 90°"}</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleRotateCw}
-                className="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700 transition-colors shrink-0 flex items-center gap-1 cursor-pointer"
-              >
-                <RotateCw className="w-3.5 h-3.5" />
-                <span>{isAr ? "تدوير 90°" : "Rotate 90°"}</span>
-              </button>
-            </div>
-          )}
+            )}
 
           {/* Interactive Viewport Container matching exactly the chosen aspect ratio */}
           <div
@@ -602,7 +645,9 @@ export function HeroImageCropperModal({
             {isLoadingImage && (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950/80 text-white gap-2">
                 <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span className="text-xs font-bold">{isAr ? "جاري تحميل وتجهيز الصورة..." : "Loading image..."}</span>
+                <span className="text-xs font-bold">
+                  {isAr ? "جاري تحميل وتجهيز الصورة..." : "Loading image..."}
+                </span>
               </div>
             )}
 
@@ -630,23 +675,30 @@ export function HeroImageCropperModal({
                 {/* Top Navbar Area Guide */}
                 <div className="w-full flex items-center justify-center py-1.5 border-b border-amber-300/30 bg-black/35 backdrop-blur-xs rounded-lg">
                   <span className="text-[10px] text-amber-300 font-bold">
-                    {isAr ? "▲ منطقة شريط التنقل العلوي (النافبار) ▲" : "▲ Top Navbar Header Area ▲"}
+                    {isAr
+                      ? "▲ منطقة شريط التنقل العلوي (النافبار) ▲"
+                      : "▲ Top Navbar Header Area ▲"}
                   </span>
                 </div>
 
                 {/* Center Hero Content Guide */}
                 <div className="flex flex-col items-center justify-center text-center my-auto">
                   <span className="text-xs font-bold text-amber-300 drop-shadow mb-1">
-                    {isAr ? "معاينة النصوص والأزرار في واجهة الموقع:" : "Live text & buttons placement:"}
+                    {isAr
+                      ? "معاينة النصوص والأزرار في واجهة الموقع:"
+                      : "Live text & buttons placement:"}
                   </span>
                   <h4 className="text-xl sm:text-2xl font-black text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                     {isAr ? (
                       <>
-                        شركة <span className="text-[#207281]">كفاءة</span> للاستقدام
+                        شركة <span className="text-[#207281]">كفاءة</span>{" "}
+                        للاستقدام
                       </>
                     ) : (
                       <>
-                        Kafaa <span className="text-[#207281]">Recruitment</span> Company
+                        Kafaa{" "}
+                        <span className="text-[#207281]">Recruitment</span>{" "}
+                        Company
                       </>
                     )}
                   </h4>
@@ -670,7 +722,11 @@ export function HeroImageCropperModal({
             {/* Drag Hint Pill */}
             <div className="absolute bottom-3 start-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-white text-[11px] font-bold flex items-center gap-1.5 pointer-events-none">
               <Move className="w-3.5 h-3.5 text-teal-300" />
-              <span>{isAr ? "انقر واسحب بالماوس لتحريك موضع الصورة" : "Click & drag to reposition"}</span>
+              <span>
+                {isAr
+                  ? "انقر واسحب بالماوس لتحريك موضع الصورة"
+                  : "Click & drag to reposition"}
+              </span>
             </div>
 
             {/* Viewport Overlay Controls (Toggle Text & Grid) */}
@@ -683,9 +739,17 @@ export function HeroImageCropperModal({
                     ? "bg-[#207281] text-white"
                     : "bg-black/60 text-white/70 hover:bg-black/80 hover:text-white"
                 }`}
-                title={isAr ? "إظهار / إخفاء معاينة نصوص الهيرو" : "Toggle text preview"}
+                title={
+                  isAr
+                    ? "إظهار / إخفاء معاينة نصوص الهيرو"
+                    : "Toggle text preview"
+                }
               >
-                {showTextOverlay ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                {showTextOverlay ? (
+                  <Eye className="w-3 h-3" />
+                ) : (
+                  <EyeOff className="w-3 h-3" />
+                )}
                 <span>{isAr ? "نصوص الهيرو" : "Text"}</span>
               </button>
 
@@ -727,7 +791,11 @@ export function HeroImageCropperModal({
                   type="button"
                   onClick={handleRotateCw}
                   className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#207281] hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                  title={isAr ? "تدوير 90 درجة مع عقارب الساعة" : "Rotate 90° Clockwise"}
+                  title={
+                    isAr
+                      ? "تدوير 90 درجة مع عقارب الساعة"
+                      : "Rotate 90° Clockwise"
+                  }
                 >
                   <RotateCw className="w-3.5 h-3.5 text-[#207281] group-hover:text-white" />
                   <span>{isAr ? "تدوير 90° لليمين" : "Rotate 90° CW"}</span>
@@ -738,7 +806,11 @@ export function HeroImageCropperModal({
                   type="button"
                   onClick={handleRotateCcw}
                   className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-[#207281] hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                  title={isAr ? "تدوير 90 درجة عكس عقارب الساعة" : "Rotate 90° Counter-Clockwise"}
+                  title={
+                    isAr
+                      ? "تدوير 90 درجة عكس عقارب الساعة"
+                      : "Rotate 90° Counter-Clockwise"
+                  }
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{isAr ? "تدوير 90° لليسار" : "Rotate 90° CCW"}</span>
@@ -780,7 +852,11 @@ export function HeroImageCropperModal({
                 type="button"
                 onClick={handleResetAll}
                 className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-slate-500 hover:text-rose-600 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs ms-auto"
-                title={isAr ? "إعادة تعيين كافة الأبعاد والدوران والزوم" : "Reset all transforms"}
+                title={
+                  isAr
+                    ? "إعادة تعيين كافة الأبعاد والدوران والزوم"
+                    : "Reset all transforms"
+                }
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>{isAr ? "إعادة ضبط شاملة" : "Reset All"}</span>
@@ -793,7 +869,9 @@ export function HeroImageCropperModal({
               <div className="flex items-center gap-3 flex-1">
                 <button
                   type="button"
-                  onClick={() => setZoom((prev) => Math.max(0.8, +(prev - 0.1).toFixed(2)))}
+                  onClick={() =>
+                    setZoom((prev) => Math.max(0.8, +(prev - 0.1).toFixed(2)))
+                  }
                   className="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-[#207281] hover:text-white transition-colors cursor-pointer shrink-0"
                   title={isAr ? "تصغير" : "Zoom out"}
                 >
@@ -804,9 +882,13 @@ export function HeroImageCropperModal({
                   <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
                     <span className="flex items-center gap-1">
                       <ZoomIn className="w-3.5 h-3.5 text-[#207281]" />
-                      <span>{isAr ? "نسبة التكبير والزوم (Zoom)" : "Zoom Level"}</span>
+                      <span>
+                        {isAr ? "نسبة التكبير والزوم (Zoom)" : "Zoom Level"}
+                      </span>
                     </span>
-                    <span className="font-mono text-[#207281] font-black">{zoom.toFixed(2)}x</span>
+                    <span className="font-mono text-[#207281] font-black">
+                      {zoom.toFixed(2)}x
+                    </span>
                   </div>
                   <input
                     type="range"
@@ -821,7 +903,9 @@ export function HeroImageCropperModal({
 
                 <button
                   type="button"
-                  onClick={() => setZoom((prev) => Math.min(3.0, +(prev + 0.1).toFixed(2)))}
+                  onClick={() =>
+                    setZoom((prev) => Math.min(3.0, +(prev + 0.1).toFixed(2)))
+                  }
                   className="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-[#207281] hover:text-white transition-colors cursor-pointer shrink-0"
                   title={isAr ? "تكبير" : "Zoom in"}
                 >
@@ -921,7 +1005,11 @@ export function HeroImageCropperModal({
                 onClick={() => onCropComplete(file)}
                 disabled={isProcessing}
                 className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 hidden sm:inline-block"
-                title={isAr ? "رفع الصورة الأصلية بدون قص الكادر" : "Upload original without cropping"}
+                title={
+                  isAr
+                    ? "رفع الصورة الأصلية بدون قص الكادر"
+                    : "Upload original without cropping"
+                }
               >
                 {isAr ? "رفع الأصلية بدون قص" : "Upload Original"}
               </button>
@@ -936,7 +1024,9 @@ export function HeroImageCropperModal({
               {isProcessing ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>{isAr ? "جاري معالجة وتصدير الكادر..." : "Processing..."}</span>
+                  <span>
+                    {isAr ? "جاري معالجة وتصدير الكادر..." : "Processing..."}
+                  </span>
                 </>
               ) : (
                 <>
@@ -947,8 +1037,8 @@ export function HeroImageCropperModal({
                         ? `حفظ وتطبيق تعديل الاتجاه والقص (${targetWidth}×${currentTargetHeight})`
                         : `Apply & Save Frame (${targetWidth}×${currentTargetHeight})`
                       : isAr
-                      ? `اعتماد وقص الصورة (${targetWidth}×${currentTargetHeight})`
-                      : `Crop & Apply (${targetWidth}×${currentTargetHeight})`}
+                        ? `اعتماد وقص الصورة (${targetWidth}×${currentTargetHeight})`
+                        : `Crop & Apply (${targetWidth}×${currentTargetHeight})`}
                   </span>
                 </>
               )}

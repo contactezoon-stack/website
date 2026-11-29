@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AutoTranslateButton } from "@/components/ui/auto-translate-button";
 import { MediaUploaderCard } from "./media-uploader-card";
-import { createWorkerCvAction, checkPassportDuplicateAction, CreateWorkerInput } from "@/lib/actions/workers";
+import { createWorkerCvAction, checkPassportDuplicateAction, CreateWorkerInput, DuplicateWorkerPreview } from "@/lib/actions/workers";
+import { getErrorMessage } from "@/lib/utils/error";
 import { createDirectHireContractAction } from "@/lib/actions/operations";
 import { showAlert, confirmAlert } from "@/components/ui/sweet-alert";
 import { AgencySelectDropdown } from "./agency-select-dropdown";
@@ -142,7 +143,7 @@ export function AddWorkerWizard({
     status: string;
     passportNumber?: string;
   } | null>(null);
-  const [fullDuplicateWorker, setFullDuplicateWorker] = useState<any>(null);
+  const [fullDuplicateWorker, setFullDuplicateWorker] = useState<DuplicateWorkerPreview | null>(null);
   const [passportDuplicateError, setPassportDuplicateError] = useState<string | null>(null);
   const [canRehireWorker, setCanRehireWorker] = useState<boolean>(false);
   const [isActiveContractWorker, setIsActiveContractWorker] = useState<boolean>(false);
@@ -247,7 +248,11 @@ export function AddWorkerWizard({
     setExperiences((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const updateExperienceItem = (index: number, field: string, val: any) => {
+  const updateExperienceItem = (
+    index: number,
+    field: "country" | "position" | "durationYears" | "notes",
+    val: string | number
+  ) => {
     setExperiences((prev) =>
       prev.map((item, i) => (i === index ? { ...item, [field]: val } : item))
     );
@@ -459,7 +464,7 @@ export function AddWorkerWizard({
 
     // Add Saudi Arabia experience automatically
     const prevExp = Array.isArray(fullDuplicateWorker.workExperience) ? fullDuplicateWorker.workExperience : [];
-    const hasKsa = prevExp.some((e: any) => e.country?.includes("السعودية") || e.country?.toLowerCase()?.includes("saudi"));
+    const hasKsa = prevExp.some((e) => e.country?.includes("السعودية") || e.country?.toLowerCase()?.includes("saudi"));
     const updatedExp = hasKsa 
       ? prevExp 
       : [
@@ -533,11 +538,11 @@ export function AddWorkerWizard({
           confirmVariant: "danger",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Direct hire error:", err);
       await showAlert({
         title: isAr ? "خطأ غير متوقع" : "Unexpected Error",
-        text: err?.message || (isAr ? "حدث خطأ غير متوقع أثناء المعالجة." : "An unexpected error occurred."),
+        text: getErrorMessage(err, isAr ? "حدث خطأ غير متوقع أثناء المعالجة." : "An unexpected error occurred."),
         icon: "danger",
         confirmText: isAr ? "إغلاق" : "Close",
         confirmVariant: "danger",
@@ -552,28 +557,33 @@ export function AddWorkerWizard({
 
   useEffect(() => {
     if (searchParams?.get("import") === "musaned") {
-      setIsMusanedModalOpen(true);
+      const timer = window.setTimeout(() => setIsMusanedModalOpen(true), 0);
+      return () => window.clearTimeout(timer);
     }
   }, [searchParams]);
 
   const handleApplyMusanedCv = async (data: ParsedMusanedCv) => {
-    // 1. Resolve matching agency based on detected nationality/country
-    let targetAgency = agencies.find((a) => {
-      const nat = getNationalityForAgency(a);
-      return (
-        nat.id === data.nationalityId ||
-        (a.country && (a.country.includes(data.country) || data.country.includes(a.country))) ||
-        (a.countryCode && data.nationalityId && a.countryCode.toLowerCase() === data.nationalityId.slice(0, 2).toLowerCase())
-      );
-    });
+    // 1. Resolve matching agency based strictly on detected nationality/country (do not switch randomly if unknown)
+    let targetAgency = (data.nationalityId || data.country)
+      ? agencies.find((a) => {
+          const nat = getNationalityForAgency(a);
+          return (
+            (data.nationalityId && nat.id === data.nationalityId) ||
+            (a.country && data.country && (a.country.includes(data.country) || data.country.includes(a.country))) ||
+            (a.countryCode && data.nationalityId && a.countryCode.toLowerCase() === data.nationalityId.slice(0, 2).toLowerCase())
+          );
+        })
+      : undefined;
 
-    if (!targetAgency && agencies.length > 0) {
-      targetAgency = agencies[0];
+    if (!targetAgency && agencies.length > 0 && !data.nationalityId) {
+      targetAgency = undefined;
     }
 
-    const matchedNat = targetAgency ? getNationalityForAgency(targetAgency) : NATIONALITIES[0];
+    const matchedNat = targetAgency
+      ? getNationalityForAgency(targetAgency)
+      : (data.nationalityId ? NATIONALITIES.find((n) => n.id === data.nationalityId) : undefined);
 
-    // 2. Populate form fields with extracted data from Musaned
+    // 2. Populate form fields with reviewed data from Musaned
     setFormData((prev) => ({
       ...prev,
       fullNameAr: data.fullNameAr || prev.fullNameAr,
@@ -590,9 +600,9 @@ export function AddWorkerWizard({
       educationLevel: data.educationLevel || prev.educationLevel,
       profession: data.profession || prev.profession,
       agencyId: (userRole === "external_agency" && currentUserAgencyId) ? currentUserAgencyId : (targetAgency ? targetAgency.id : prev.agencyId),
-      nationality: matchedNat.id,
-      monthlySalary: matchedNat.defaultSalary,
-      recruitmentPrice: matchedNat.defaultPrice,
+      nationality: matchedNat?.id || prev.nationality,
+      monthlySalary: matchedNat?.defaultSalary || prev.monthlySalary,
+      recruitmentPrice: matchedNat?.defaultPrice || prev.recruitmentPrice,
       arabicLevel: data.arabicLevel || prev.arabicLevel,
       englishLevel: data.englishLevel || prev.englishLevel,
       skillChildCare: data.skills.skillChildCare,
@@ -605,8 +615,10 @@ export function AddWorkerWizard({
       skillSpecialNeedsCare: data.skills.skillSpecialNeedsCare,
       adminNotes: data.adminNotesFormatted || prev.adminNotes,
       generatedCvPdfUrl: data.uploadedCvPdfUrl || prev.generatedCvPdfUrl,
-      personalPhotoUrl: data.personalPhotoUrl || prev.personalPhotoUrl,
-      standingPhotoUrl: data.personalPhotoUrl || prev.standingPhotoUrl,
+      personalPhotoUrl:
+        data.personalPhotoUrl === ""
+          ? ""
+          : (data.personalPhotoUrl || prev.personalPhotoUrl),
       passportPhotoUrl: data.passportPhotoUrl || prev.passportPhotoUrl,
     }));
 
@@ -620,8 +632,8 @@ export function AddWorkerWizard({
     await showAlert({
       title: isAr ? "تم استيراد سيرة مساند بنجاح! 🇸🇦" : "Musaned CV Imported Successfully! 🇸🇦",
       text: isAr
-        ? `تم استخراج كافة بيانات (${candidateName}) وتعبئة 20 حقلاً معتمداً وفق معايير مساند (الهوية، الجواز، العنوان، والمهارات).`
-        : `All fields for (${candidateName}) have been auto-populated from official Musaned CV.`,
+        ? `تمت تعبئة البيانات المستخرجة لـ(${candidateName}). راجع الحقول والمرفقات وأكمل أي بيانات ناقصة قبل حفظ السيرة.`
+        : `Extracted details for ${candidateName} were filled in. Review the fields and attachments and complete missing details before saving.`,
       icon: "success",
       confirmText: isAr ? "ممتاز، مراجعة البيانات" : "Great, Review Fields",
       confirmVariant: "emerald",
@@ -719,11 +731,12 @@ export function AddWorkerWizard({
           confirmVariant: "amber",
         });
       }
-    } catch (err: any) {
-      setErrorMessage(err?.message || (isAr ? "فشل الاتصال بالخادم" : "Server connection failed"));
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, isAr ? "فشل الاتصال بالخادم" : "Server connection failed");
+      setErrorMessage(msg);
       await showAlert({
         title: isAr ? "خطأ في الاتصال" : "Connection Error",
-        text: err?.message || (isAr ? "تعذر الاتصال بالخادم، يرجى التحقق من الشبكة." : "Unable to reach the server, please check your connection."),
+        text: getErrorMessage(err, isAr ? "تعذر الاتصال بالخادم، يرجى التحقق من الشبكة." : "Unable to reach the server, please check your connection."),
         icon: "danger",
         confirmVariant: "danger",
       });
@@ -1102,7 +1115,7 @@ export function AddWorkerWizard({
               {/* Full Name AR */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">
+                  <label htmlFor="wizard-full-name-ar" className="text-xs font-bold text-slate-700">
                     {isAr ? "الاسم باللغة العربية" : "Full Name (Arabic)"}
                   </label>
                   <AutoTranslateButton
@@ -1118,6 +1131,7 @@ export function AddWorkerWizard({
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="wizard-full-name-ar"
                     type="text"
                     value={formData.fullNameAr}
                     onChange={(e) => setFormData({ ...formData, fullNameAr: e.target.value })}
@@ -1130,7 +1144,7 @@ export function AddWorkerWizard({
               {/* Full Name EN */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">
+                  <label htmlFor="wizard-full-name-en" className="text-xs font-bold text-slate-700">
                     {isAr ? "الاسم باللغة الإنجليزية" : "Full Name (English)"} <span className="text-rose-500">*</span>
                   </label>
                   <AutoTranslateButton
@@ -1148,6 +1162,7 @@ export function AddWorkerWizard({
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="wizard-full-name-en"
                     type="text"
                     required
                     value={formData.fullNameEn}
@@ -1161,20 +1176,20 @@ export function AddWorkerWizard({
               {/* Passport Number (المرجع الرئيسي لمنع التكرار) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <label htmlFor="wizard-passport-number" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     <span>{isAr ? "رقم جواز السفر (المرجع الرئيسي)" : "Passport Number (Primary Key)"}</span>
                     <span className="text-rose-500">*</span>
                   </label>
                   
                   {/* Status Indicator */}
                   {passportCheckStatus === "checking" && (
-                    <span className="text-[11px] text-teal-700 font-semibold flex items-center gap-1.5 animate-pulse bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
+                    <span className="text-xs text-teal-700 font-semibold flex items-center gap-1.5 animate-pulse bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
                       <span className="w-2 h-2 rounded-full bg-teal-500 animate-ping"></span>
                       {isAr ? "جاري فحص تفرد الجواز وتاريخ السجلات..." : "Checking passport uniqueness & history..."}
                     </span>
                   )}
                   {passportCheckStatus === "unique" && (
-                    <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                    <span className="text-xs text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                       {isRehireMode 
                         ? (isAr ? "نمط إعادة استقدام معتمد (Ex-KSA)" : "Approved Re-hire Mode (Ex-KSA)") 
@@ -1182,13 +1197,13 @@ export function AddWorkerWizard({
                     </span>
                   )}
                   {passportCheckStatus === "can_rehire" && (
-                    <span className="text-[11px] text-amber-800 font-black flex items-center gap-1.5 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-300">
+                    <span className="text-xs text-amber-800 font-black flex items-center gap-1.5 bg-amber-100/90 px-2.5 py-0.5 rounded-md border border-amber-300">
                       <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                       {isAr ? "مستقدمة سابقاً (متاحة لإعادة الاستقدام)" : "Previously Recruited (Eligible for Re-hire)"}
                     </span>
                   )}
                   {passportCheckStatus === "duplicate" && (
-                    <span className="text-[11px] text-rose-700 font-black flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-300">
+                    <span className="text-xs text-rose-700 font-black flex items-center gap-1 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-300">
                       <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
                       {isActiveContractWorker 
                         ? (isAr ? "على رأس العمل / عقد سارٍ" : "Active / Currently Under Contract") 
@@ -1204,6 +1219,7 @@ export function AddWorkerWizard({
                     passportCheckStatus === "unique" ? "text-emerald-500" : "text-slate-400"
                   }`} />
                   <input
+                    id="wizard-passport-number"
                     type="text"
                     required
                     value={formData.passportNumber}
@@ -1551,7 +1567,7 @@ export function AddWorkerWizard({
                       type="button"
                       onClick={() => setFormData((prev) => ({ 
                         ...prev, 
-                        maritalStatus: item.val as any,
+                        maritalStatus: item.val as CreateWorkerInput["maritalStatus"],
                       }))}
                       className={`py-2.5 px-2 rounded-xl border-2 text-xs font-bold transition cursor-pointer text-center ${
                         formData.maritalStatus === item.val
@@ -1690,7 +1706,7 @@ export function AddWorkerWizard({
                 </label>
                 <select
                   value={formData.arabicLevel}
-                  onChange={(e) => setFormData({ ...formData, arabicLevel: e.target.value as any })}
+                  onChange={(e) => setFormData({ ...formData, arabicLevel: e.target.value as CreateWorkerInput["arabicLevel"] })}
                   className="w-full bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#207281] focus:bg-white cursor-pointer shadow-2xs h-[38px]"
                 >
                   <option value="none">{isAr ? "لا تجيد العربية" : "Does not speak Arabic"}</option>
@@ -2264,17 +2280,19 @@ export function AddWorkerWizard({
                   </div>
                 </div>
 
-                <div className="text-start sm:text-end">
-                  <div className="text-xs text-slate-500 font-medium">
-                    {isAr ? "سعر الاستقدام المعتمد" : "Approved Recruitment Price"}
+                {(userRole === "admin" || userRole === "employee") && (
+                  <div className="text-start sm:text-end">
+                    <div className="text-xs text-slate-500 font-medium">
+                      {isAr ? "سعر الاستقدام المعتمد" : "Approved Recruitment Price"}
+                    </div>
+                    <div className="text-2xl font-black text-emerald-700 font-mono mt-0.5">
+                      {Number(formData.recruitmentPrice).toLocaleString()} {isAr ? "ر.س" : "SAR"}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      {isAr ? "شامل ضريبة القيمة المضافة" : "Inclusive of VAT"}
+                    </div>
                   </div>
-                  <div className="text-2xl font-black text-emerald-700 font-mono mt-0.5">
-                    {Number(formData.recruitmentPrice).toLocaleString()} {isAr ? "ر.س" : "SAR"}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {isAr ? "شامل ضريبة القيمة المضافة" : "Inclusive of VAT"}
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* 4 Media Verification Strip */}
@@ -2362,11 +2380,12 @@ export function AddWorkerWizard({
       </div>
 
       {/* Musaned Official CV Auto-Import Modal */}
-      <MusanedCvUploadModal
-        isOpen={isMusanedModalOpen}
-        onClose={() => setIsMusanedModalOpen(false)}
-        onApply={handleApplyMusanedCv}
-      />
+      {isMusanedModalOpen && (
+        <MusanedCvUploadModal
+          onClose={() => setIsMusanedModalOpen(false)}
+          onApply={handleApplyMusanedCv}
+        />
+      )}
 
     </div>
   );

@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Uploaded documents must not enter Git
+/.private-media/
+/public/uploads/
+/debug-last-uploaded.pdf

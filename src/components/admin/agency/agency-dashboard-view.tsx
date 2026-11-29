@@ -26,6 +26,7 @@ import {
 import { AgencyCandidateItem, AgencyPortalStats } from "@/lib/actions/agency";
 import { useTranslation } from "@/i18n/context";
 import { resolveNationality } from "@/lib/utils/nationality";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 
 interface AgencyDashboardViewProps {
   agencyInfo: {
@@ -372,7 +373,7 @@ export function AgencyDashboardView({
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
                         {c.photoUrl ? (
-                          <Image src={c.photoUrl} alt={c.candidateName} fill className="object-cover" />
+                          <Image src={c.photoUrl} alt={c.candidateName} fill unoptimized={isUnoptimizedImageSrc(c.photoUrl)} className="object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xs font-black text-slate-500">
                             {c.candidateName.slice(0, 2).toUpperCase()}
@@ -473,7 +474,7 @@ export function AgencyDashboardView({
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
                         {w.photoUrl ? (
-                          <Image src={w.photoUrl} alt={w.candidateName} fill className="object-cover" />
+                          <Image src={w.photoUrl} alt={w.candidateName} fill unoptimized={isUnoptimizedImageSrc(w.photoUrl)} className="object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xs font-black text-slate-500">
                             {w.candidateName.slice(0, 2).toUpperCase()}

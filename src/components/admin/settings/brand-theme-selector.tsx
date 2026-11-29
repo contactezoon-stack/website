@@ -115,17 +115,14 @@ export function BrandThemeSelector({
 
   // Sync incoming props
   useEffect(() => {
-    if (primaryColor) setPrimary(primaryColor);
-  }, [primaryColor]);
-  useEffect(() => {
-    if (headingColor) setHeading(headingColor);
-  }, [headingColor]);
-  useEffect(() => {
-    if (backgroundColor) setBackground(backgroundColor);
-  }, [backgroundColor]);
-  useEffect(() => {
-    if (textColor) setText(textColor);
-  }, [textColor]);
+    const timer = window.setTimeout(() => {
+      if (primaryColor) setPrimary(primaryColor);
+      if (headingColor) setHeading(headingColor);
+      if (backgroundColor) setBackground(backgroundColor);
+      if (textColor) setText(textColor);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [primaryColor, headingColor, backgroundColor, textColor]);
 
   // Apply colors live to the document root for instant real-time feedback
   const applyLiveColors = (

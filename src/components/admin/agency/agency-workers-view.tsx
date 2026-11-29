@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { AgencyCandidateItem, AgencyPortalStats } from "@/lib/actions/agency";
 import { useTranslation } from "@/i18n/context";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 
 interface AgencyWorkersViewProps {
   initialCandidates: AgencyCandidateItem[];
@@ -283,7 +284,7 @@ export function AgencyWorkersView({
                 <div>
                   <div className="relative aspect-4/3 w-full rounded-xl overflow-hidden bg-slate-100 mb-3 border border-slate-100">
                     {c.photoUrl ? (
-                      <Image src={c.photoUrl} alt={c.candidateName} fill className="object-cover" />
+                      <Image src={c.photoUrl} alt={c.candidateName} fill unoptimized={isUnoptimizedImageSrc(c.photoUrl)} className="object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center font-black text-slate-400 text-lg">
                         {c.candidateName.slice(0, 2).toUpperCase()}
@@ -359,7 +360,7 @@ export function AgencyWorkersView({
                         <div className="flex items-center gap-2.5">
                           <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
                             {c.photoUrl ? (
-                              <Image src={c.photoUrl} alt={c.candidateName} fill className="object-cover" />
+                              <Image src={c.photoUrl} alt={c.candidateName} fill unoptimized={isUnoptimizedImageSrc(c.photoUrl)} className="object-cover" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center font-bold text-slate-400 text-xs">
                                 {c.candidateName.slice(0, 2)}

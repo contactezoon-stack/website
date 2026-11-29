@@ -11,15 +11,17 @@ export function RouteTopLoader() {
 
   // When pathname or searchParams change, mark loading complete
   useEffect(() => {
-    if (isLoading) {
-      setProgress(100);
-      const timer = setTimeout(() => {
-        setIsLoading(false);
-        setProgress(0);
-      }, 250);
-      return () => clearTimeout(timer);
-    }
-  }, [pathname, searchParams]);
+    if (!isLoading) return;
+    const progressTimer = setTimeout(() => setProgress(100), 0);
+    const resetTimer = setTimeout(() => {
+      setIsLoading(false);
+      setProgress(0);
+    }, 250);
+    return () => {
+      clearTimeout(progressTimer);
+      clearTimeout(resetTimer);
+    };
+  }, [pathname, searchParams, isLoading]);
 
   // Listen to navigation clicks on internal links
   useEffect(() => {

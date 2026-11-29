@@ -21,7 +21,7 @@ import { SystemSettingsData } from "@/lib/actions/settings";
 
 interface TrackingPixelsCardProps {
   settings: SystemSettingsData;
-  handleChange: (field: keyof SystemSettingsData, value: any) => void;
+  handleChange: <K extends keyof SystemSettingsData>(field: K, value: SystemSettingsData[K]) => void;
   handleSave: () => void;
   isPending: boolean;
   isAr: boolean;

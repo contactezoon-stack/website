@@ -29,10 +29,13 @@ export function EditContractModal({
   const { language, direction } = useTranslation();
   const isAr = language === "ar";
 
-  const [medicalStatus, setMedicalStatus] = useState<any>("unspecified");
-  const [wekalaStatus, setWekalaStatus] = useState<any>("unspecified");
+  const [medicalStatus, setMedicalStatus] =
+    useState<RecruitmentContractItem["medicalStatus"]>("unspecified");
+  const [wekalaStatus, setWekalaStatus] =
+    useState<RecruitmentContractItem["wekalaStatus"]>("unspecified");
   const [wekalaNumber, setWekalaNumber] = useState("");
-  const [visaStampingStatus, setVisaStampingStatus] = useState<any>("unspecified");
+  const [visaStampingStatus, setVisaStampingStatus] =
+    useState<RecruitmentContractItem["visaStampingStatus"]>("unspecified");
   const [musanedContractNumber, setMusanedContractNumber] = useState("");
   const [travelDate, setTravelDate] = useState("");
   const [arrivalDate, setArrivalDate] = useState("");
@@ -46,7 +49,8 @@ export function EditContractModal({
       : getAirportOptions(isAr);
 
   useEffect(() => {
-    if (contract) {
+    if (!contract) return;
+    const timer = window.setTimeout(() => {
       setMedicalStatus(contract.medicalStatus || "unspecified");
       setWekalaStatus(contract.wekalaStatus || "unspecified");
       setWekalaNumber(contract.wekalaNumber || "");
@@ -57,7 +61,8 @@ export function EditContractModal({
       setArrivalTime(contract.arrivalTime || "");
       setArrivalAirport(contract.arrivalAirport || "");
       setArrivalCity(contract.arrivalCity || "");
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [contract]);
 
   if (!isOpen || !contract) return null;
@@ -120,7 +125,11 @@ export function EditContractModal({
               </label>
               <select
                 value={medicalStatus}
-                onChange={(e) => setMedicalStatus(e.target.value as any)}
+                onChange={(e) =>
+                  setMedicalStatus(
+                    e.target.value as RecruitmentContractItem["medicalStatus"]
+                  )
+                }
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-hidden focus:border-[#207281] text-xs cursor-pointer"
               >
                 <option value="unspecified">{isAr ? "— غير محدد —" : "— Unspecified —"}</option>
@@ -170,7 +179,11 @@ export function EditContractModal({
               )}
               <select
                 value={wekalaStatus}
-                onChange={(e) => setWekalaStatus(e.target.value as any)}
+                onChange={(e) =>
+                  setWekalaStatus(
+                    e.target.value as RecruitmentContractItem["wekalaStatus"]
+                  )
+                }
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-hidden focus:border-[#207281] text-xs cursor-pointer"
               >
                 {wekalaStatus === "need_wekala" && (
@@ -215,7 +228,11 @@ export function EditContractModal({
               </label>
               <select
                 value={visaStampingStatus}
-                onChange={(e) => setVisaStampingStatus(e.target.value as any)}
+                onChange={(e) =>
+                  setVisaStampingStatus(
+                    e.target.value as RecruitmentContractItem["visaStampingStatus"]
+                  )
+                }
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-hidden focus:border-[#207281] text-xs cursor-pointer"
               >
                 <option value="unspecified">{isAr ? "— غير محدد —" : "— Unspecified —"}</option>

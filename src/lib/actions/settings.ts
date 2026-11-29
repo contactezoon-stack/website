@@ -2,9 +2,15 @@
 
 import { db } from "@/db";
 import { systemSettings, SystemSettingsSelect, SystemSettingsInsert, bookingRequests } from "@/db/schema";
-import { eq, desc, and, sql } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { getCurrentSession } from "@/lib/auth/session";
-import { revalidatePath } from "next/cache";
+import { canManageInternalModule } from "@/lib/auth/roles";
+import { recordSystemAudit } from "@/lib/audit";
+import { validPixelId } from "@/lib/tracking/consent";
+import { safeBrandColor, safeBrandFont } from "@/lib/security/theme";
+import { publicDomain } from "@/lib/r2";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { runPublicCachedQuery } from "@/lib/utils/cache";
 
 export type SystemSettingsData = SystemSettingsSelect;
 
@@ -17,61 +23,19 @@ export async function getSystemSettingsAction(): Promise<{
   error?: string;
 }> {
   try {
-    try {
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS hero_banner_images jsonb DEFAULT '[]'::jsonb;`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_theme varchar(50) DEFAULT 'teal';`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_primary_color varchar(50) DEFAULT '#207281';`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_heading_color varchar(50) DEFAULT '#0a2c3d';`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_background_color varchar(50) DEFAULT '#ffffff';`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_text_color varchar(50) DEFAULT '#212529';`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS is_tracking_enabled boolean DEFAULT true;`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS snapchat_pixel_id varchar(100);`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS tiktok_pixel_id varchar(100);`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS meta_pixel_id varchar(100);`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS google_tag_id varchar(100);`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS twitter_pixel_id varchar(100);`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS brand_font varchar(50) DEFAULT 'aktiv';`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS custom_font_url text;`
-      );
-      await db.execute(
-        sql`ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS custom_font_name varchar(100);`
-      );
-    } catch {
-      // Columns might already exist or handled
-    }
-
-    const [existing] = await db
-      .select()
-      .from(systemSettings)
-      .where(eq(systemSettings.id, "default"))
-      .limit(1);
+    const existing = await runPublicCachedQuery(
+      ["system-settings-default"],
+      ["public-settings"],
+      300,
+      async () => {
+        const [row] = await db
+          .select()
+          .from(systemSettings)
+          .where(eq(systemSettings.id, "default"))
+          .limit(1);
+        return row ?? null;
+      }
+    );
 
     if (existing) {
       return {
@@ -89,27 +53,10 @@ export async function getSystemSettingsAction(): Promise<{
       };
     }
 
-    // إذا لم تكن موجودة، نقوم بإنشاء السجل الافتراضي
-    const [created] = await db
-      .insert(systemSettings)
-      .values({ id: "default" })
-      .returning();
-
-    return {
-      success: true,
-      settings: {
-        ...created,
-        brandTheme: created.brandTheme || "teal",
-        brandFont: created.brandFont || "aktiv",
-        customFontUrl: created.customFontUrl || null,
-        customFontName: created.customFontName || null,
-        heroBannerImages: Array.isArray(created.heroBannerImages)
-          ? created.heroBannerImages
-          : [],
-      },
-    };
-  } catch (error: any) {
-    console.error("Failed to get system settings:", error);
+  } catch {
+    console.error("Failed to read system settings");
+  }
+  {
     // إرجاع قيم افتراضية آمنة في حال أي تعذر مؤقت
     const fallbackSettings: SystemSettingsData = {
       id: "default",
@@ -174,6 +121,13 @@ export async function updateSystemSettingsAction(
     }
 
     const { id, updatedAt, ...updatePayload } = data;
+    const invalidPixel = [updatePayload.snapchatPixelId, updatePayload.tiktokPixelId, updatePayload.metaPixelId,
+      updatePayload.googleTagId, updatePayload.twitterPixelId].some((value) => value && !validPixelId(value));
+    const invalidColor = [updatePayload.brandPrimaryColor, updatePayload.brandHeadingColor, updatePayload.brandBackgroundColor,
+      updatePayload.brandTextColor].some((value) => value !== undefined && !safeBrandColor(value));
+    if (invalidPixel || invalidColor || (updatePayload.customFontUrl && !safeBrandFont(updatePayload.customFontUrl, publicDomain))) {
+      return { success: false, error: "إعداد الهوية أو التتبع غير صالح" };
+    }
 
     const [updated] = await db
       .insert(systemSettings)
@@ -191,6 +145,8 @@ export async function updateSystemSettingsAction(
       })
       .returning();
 
+    await recordSystemAudit({ userId: session.id, action: "settings.update", entityType: "settings", entityId: "default" });
+    revalidateTag("public-settings", "max");
     revalidatePath("/admin/settings");
     revalidatePath("/admin/bookings");
     revalidatePath("/", "layout");
@@ -208,11 +164,11 @@ export async function updateSystemSettingsAction(
       settings: updated,
       message: "تم حفظ وتطبيق الإعدادات بنجاح!",
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to update system settings:", error);
     return {
       success: false,
-      error: error?.message || "حدث خطأ أثناء حفظ الإعدادات",
+      error: error instanceof Error ? error.message : "حدث خطأ أثناء حفظ الإعدادات",
     };
   }
 }
@@ -228,7 +184,8 @@ export async function checkEmployeeCooldownAction(employeeId?: string): Promise<
 }> {
   try {
     const session = await getCurrentSession();
-    const targetUserId = employeeId || session?.id;
+    const targetUserId = canManageInternalModule(session, "bookings", "canView")
+      ? (session.role === "admin" ? employeeId || session.id : session.id) : null;
 
     if (!targetUserId) {
       return { inCooldown: false, remainingSeconds: 0, cooldownMinutes: 0 };

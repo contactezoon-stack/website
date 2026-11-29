@@ -179,8 +179,7 @@ export function HomeHeroSlider() {
                   src={slide.image}
                   alt={slide.title}
                   fill
-                  unoptimized
-                  priority={idx < 2}
+                  preload={idx === 0}
                   className="object-cover object-center [image-rendering:-webkit-optimize-contrast] contrast-[1.02] brightness-[1.01]"
                   sizes="(max-width: 768px) 100vw, 400px"
                 />

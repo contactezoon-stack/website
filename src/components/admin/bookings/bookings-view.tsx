@@ -48,6 +48,8 @@ import {
 import { checkEmployeeCooldownAction } from "@/lib/actions/settings";
 import { useTranslation } from "@/i18n/context";
 import { ArrowLeft } from "lucide-react";
+import { extractDigits } from "@/lib/utils/digits";
+import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
 
 interface BookingsViewProps {
   initialLeads: BookingLeadItem[];
@@ -639,25 +641,6 @@ export function BookingsView({
             const isUnassigned = lead.status === "unassigned_new";
             const isMyLead = lead.assignedEmployee?.id === currentUserId;
             
-            // Clean and format phone for WhatsApp international link
-            const rawPhoneDigits = lead.client.primaryPhone.replace(/\D/g, "");
-            const hasCountryCode = 
-              rawPhoneDigits.startsWith("966") ||
-              rawPhoneDigits.startsWith("972") ||
-              rawPhoneDigits.startsWith("970") ||
-              rawPhoneDigits.startsWith("971") ||
-              rawPhoneDigits.startsWith("965") ||
-              rawPhoneDigits.startsWith("974") ||
-              rawPhoneDigits.startsWith("973") ||
-              rawPhoneDigits.startsWith("968") ||
-              rawPhoneDigits.startsWith("962") ||
-              rawPhoneDigits.startsWith("20");
-            const whatsappPhone = hasCountryCode 
-              ? rawPhoneDigits 
-              : rawPhoneDigits.startsWith("0") 
-              ? `966${rawPhoneDigits.slice(1)}` 
-              : `966${rawPhoneDigits}`;
-
             const isWebsiteInquiry = lead.trackingCode.startsWith("KFR-INQ") || lead.notes?.includes("استفسار من الموقع");
             const whatsappMsg = isWebsiteInquiry
               ? (isAr 
@@ -666,7 +649,7 @@ export function BookingsView({
               : (isAr 
                   ? `السلام عليكم أ. ${lead.client.fullName}، معك ${currentUserName} من مكتب كفاءة للإستقدام بخصوص طلب حجز العاملة (${lead.worker.fullNameAr || lead.worker.fullNameEn}) بالكود [${lead.worker.referenceCode}]. نسعد بخدمتك لإتمام العقد عبر مساند.`
                   : `Hello ${lead.client.fullName}, this is ${currentUserName} from Kafaa Recruitment regarding your booking for (${lead.worker.fullNameEn || lead.worker.fullNameAr}) [${lead.worker.referenceCode}]. We are pleased to assist you with Musaned processing.`);
-            const whatsappUrl = `https://api.whatsapp.com/send?phone=${whatsappPhone}&text=${encodeURIComponent(whatsappMsg)}`;
+            const whatsappUrl = buildWhatsAppUrl(lead.client.primaryPhone, whatsappMsg);
 
             return (
               <div
@@ -1221,7 +1204,7 @@ export function BookingsView({
                       <button
                         type="button"
                         disabled={isPending}
-                        onClick={() => handleUpdateStatus(selectedLead.id, selectedLead.status as any)}
+                        onClick={() => handleUpdateStatus(selectedLead.id, selectedLead.status as Parameters<typeof handleUpdateStatus>[1])}
                         className="px-4 py-2 rounded-xl bg-[#207281] hover:bg-[#185864] active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -1466,7 +1449,7 @@ export function BookingsView({
                   required
                   pattern="[0-9]{10}"
                   value={convertVisaNumber}
-                  onChange={(e) => setConvertVisaNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  onChange={(e) => setConvertVisaNumber(extractDigits(e.target.value).slice(0, 10))}
                   placeholder={isAr ? "مثال: 1094827163" : "e.g. 1094827163"}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs font-bold text-[#207281] focus:outline-hidden focus:border-[#207281] focus:bg-white"
                 />

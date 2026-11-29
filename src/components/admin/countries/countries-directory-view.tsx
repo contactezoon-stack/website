@@ -33,6 +33,7 @@ import {
 import { AddCountryModal } from "./add-country-modal";
 import { EditCountryModal } from "./edit-country-modal";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { confirmAlert, showAlert } from "@/components/ui/sweet-alert";
 import { useTranslation } from "@/i18n/context";
 
 interface CountriesDirectoryViewProps {
@@ -102,25 +103,36 @@ export function CountriesDirectoryView({
         setCountriesList((prev) =>
           prev.map((item) => (item.id === country.id ? { ...item, isActive: country.isActive } : item))
         );
-        alert(res.error || (isAr ? "فشل تغيير حالة الدولة" : "Failed to toggle country status"));
+        await showAlert({
+          title: isAr ? "تعذر تغيير حالة الدولة" : "Status Update Failed",
+          text: res.error || (isAr ? "فشل تغيير حالة الدولة" : "Failed to toggle country status"),
+          icon: "danger",
+        });
       }
     } catch {
       setCountriesList((prev) =>
         prev.map((item) => (item.id === country.id ? { ...item, isActive: country.isActive } : item))
       );
-      alert(isAr ? "حدث خطأ في الاتصال" : "Connection error occurred");
+      await showAlert({
+        title: isAr ? "خطأ في الاتصال" : "Connection Error",
+        text: isAr ? "حدث خطأ في الاتصال" : "Connection error occurred",
+        icon: "danger",
+      });
     }
   };
 
   // Seed / Reset defaults
   const handleSeedDefaults = async () => {
-    if (
-      !window.confirm(
-        isAr
-          ? "هل تريد تحديث واستيراد قائمة دول الاستقدام المعتمدة الافتراضية؟ لن يتم حذف أي دولة مخصصة قمت بإضافتها."
-          : "Do you want to re-sync and import the default recruitment countries? No custom countries will be deleted."
-      )
-    ) {
+    const confirmed = await confirmAlert({
+      title: isAr ? "استيراد الدول الافتراضية" : "Sync Default Countries",
+      text: isAr
+        ? "هل تريد تحديث واستيراد قائمة دول الاستقدام المعتمدة الافتراضية؟ لن يتم حذف أي دولة مخصصة قمت بإضافتها."
+        : "Do you want to re-sync and import the default recruitment countries? No custom countries will be deleted.",
+      icon: "question",
+      confirmText: isAr ? "نعم، استيراد" : "Sync Now",
+      cancelText: isAr ? "إلغاء" : "Cancel",
+    });
+    if (!confirmed) {
       return;
     }
     setIsSeeding(true);
@@ -129,10 +141,18 @@ export function CountriesDirectoryView({
       if (res.success) {
         window.location.reload();
       } else {
-        alert(res.error || (isAr ? "فشل استيراد الدول الافتراضية" : "Failed to seed default countries"));
+        await showAlert({
+          title: isAr ? "تعذر الاستيراد" : "Import Failed",
+          text: res.error || (isAr ? "فشل استيراد الدول الافتراضية" : "Failed to seed default countries"),
+          icon: "danger",
+        });
       }
     } catch {
-      alert(isAr ? "حدث خطأ أثناء استيراد البيانات" : "An error occurred while importing data");
+      await showAlert({
+        title: isAr ? "خطأ غير متوقع" : "Unexpected Error",
+        text: isAr ? "حدث خطأ أثناء استيراد البيانات" : "An error occurred while importing data",
+        icon: "danger",
+      });
     } finally {
       setIsSeeding(false);
     }
@@ -576,7 +596,7 @@ export function CountriesDirectoryView({
                         />
                         <div>
                           <div>{isAr ? country.nameAr : country.nameEn}</div>
-                          <div className="text-[10px] text-slate-400 font-medium font-sans">
+                          <div className="text-xs text-slate-600 font-medium font-sans">
                             {isAr ? country.nameEn : country.nameAr}
                           </div>
                         </div>
@@ -622,10 +642,10 @@ export function CountriesDirectoryView({
                       <button
                         type="button"
                         onClick={() => handleToggleActive(country)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${
+                        className={`inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition ${
                           country.isActive
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-slate-100 text-slate-500 border border-slate-200"
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : "bg-slate-100 text-slate-700 border border-slate-200"
                         }`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${country.isActive ? "bg-emerald-600" : "bg-slate-400"}`} />

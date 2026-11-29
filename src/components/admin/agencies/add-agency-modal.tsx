@@ -109,9 +109,7 @@ export function AddAgencyModal({
   };
 
   const handleGeneratePassword = () => {
-    const rand = Math.floor(100 + Math.random() * 900);
-    const countryTag = (selectedCountry.code || "kf").toLowerCase();
-    setPortalPassword(`Kafaa@2026!${countryTag}${rand}`);
+    setPortalPassword(Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join(""));
   };
 
   const handleSubmit = (e: React.FormEvent) => {

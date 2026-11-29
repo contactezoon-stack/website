@@ -1,3 +1,5 @@
+import { csvCell } from "@/lib/security/csv";
+import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { RecruitmentContractItem } from "@/lib/actions/operations";
 
 export interface ContractDurationInfo {
@@ -77,11 +79,9 @@ export function generateContractWhatsAppUrl(c: RecruitmentContractItem): string 
         ? "بانتظار تفويض الوكالة"
         : "المعاملة قيد الإجراء الطبي والمتابعة";
 
-  const msg = encodeURIComponent(
-    `مرحباً أستاذ ${c.client.fullName}، نفيدك من مكتب كفاءة للإستقدام بتحديث حالة معاملة استقدام العاملة (${c.worker.fullNameAr || c.worker.fullNameEn}) - رقم التأشيرة: ${c.visaNumber}. الحالة الحالية: ${currentStatusDesc}.`
-  );
-  const cleanPhone = c.client.primaryPhone.replace(/^0/, "");
-  return `https://wa.me/966${cleanPhone}?text=${msg}`;
+  const msg =
+    `مرحباً أستاذ ${c.client.fullName}، نفيدك من مكتب كفاءة للإستقدام بتحديث حالة معاملة استقدام العاملة (${c.worker.fullNameAr || c.worker.fullNameEn}) - رقم التأشيرة: ${c.visaNumber}. الحالة الحالية: ${currentStatusDesc}.`;
+  return buildWhatsAppUrl(c.client.primaryPhone, msg);
 }
 
 /**
@@ -125,36 +125,36 @@ export function exportOperationsToCsv(contracts: RecruitmentContractItem[]): voi
       : (c.worker.nationalityAr || "غير محدد");
     return [
       c.serialNumber,
-      `"${durText}"`,
-      `"${agencyText}"`,
+      durText,
+      agencyText,
       c.contractDate,
-      `"${c.assignedEmployee?.name || "—"}"`,
-      `"${c.arrivalCity || "—"}"`,
-      `"${c.client.fullName}"`,
-      `'${c.visaNumber}`,
-      `'${c.client.nationalId}${c.client.hijriBirthDate ? ` (${c.client.hijriBirthDate})` : ""}`,
-      `"${c.musanedContractNumber || "—"}"`,
-      `"${c.intermediaryNumber || "—"}"`,
-      `'${c.client.primaryPhone}`,
-      `'${c.client.secondaryPhone || "—"}`,
-      `"${c.worker.fullNameAr || c.worker.fullNameEn}"`,
-      `"${c.worker.passportNumber}"`,
-      `"${c.worker.workerNationalId || "—"} [${c.worker.referenceCode}]"`,
-      `"${c.medicalStatus}"`,
-      `"${c.trainingStatusName || "—"}"`,
-      `"${c.wekalaStatus === "wekala_done" ? "تمت الوكالة" : c.wekalaStatus === "need_wekala" ? "المكتب يطلب وكالة" : "غير محدد"}"`,
-      `"${c.wekalaNumber || "—"}"`,
-      `"${c.visaStampingStatus}"`,
-      `"${c.travelDate || ""}"`,
-      `"${c.arrivalDate || ""}"`,
-      `"${c.arrivalTime || ""}"`,
-      `"${c.arrivalAirport || ""}"`,
+      c.assignedEmployee?.name || "—",
+      c.arrivalCity || "—",
+      c.client.fullName,
+      c.visaNumber,
+      `${c.client.nationalId || ""}${c.client.hijriBirthDate ? ` (${c.client.hijriBirthDate})` : ""}`,
+      c.musanedContractNumber || "—",
+      c.intermediaryNumber || "—",
+      c.client.primaryPhone,
+      c.client.secondaryPhone || "—",
+      c.worker.fullNameAr || c.worker.fullNameEn,
+      c.worker.passportNumber,
+      `${c.worker.workerNationalId || "—"} [${c.worker.referenceCode}]`,
+      c.medicalStatus,
+      c.trainingStatusName || "—",
+      c.wekalaStatus === "wekala_done" ? "تمت الوكالة" : c.wekalaStatus === "need_wekala" ? "المكتب يطلب وكالة" : "غير محدد",
+      c.wekalaNumber || "—",
+      c.visaStampingStatus,
+      c.travelDate || "",
+      c.arrivalDate || "",
+      c.arrivalTime || "",
+      c.arrivalAirport || "",
     ];
   });
 
   const csvContent =
     "\uFEFF" +
-    [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    [headers.map((h) => csvCell(h)).join(","), ...rows.map((r) => r.map((cell) => csvCell(cell)).join(","))].join("\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

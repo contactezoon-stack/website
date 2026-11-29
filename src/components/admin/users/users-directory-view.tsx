@@ -27,9 +27,12 @@ import {
   UserX,
   RotateCcw,
   Sparkles,
+  Link2,
+  Loader2,
 } from "lucide-react";
 import type { AdminUserItem, AdminUsersStats } from "@/types/user-admin";
 import { toggleUserActiveAction } from "@/lib/actions/users-admin";
+import { generateAdminPasswordResetLinkAction } from "@/lib/actions/password-reset";
 import { AddUserModal } from "./add-user-modal";
 import { EditUserModal } from "./edit-user-modal";
 import { DeleteUserModal } from "./delete-user-modal";
@@ -37,6 +40,7 @@ import { UserPermissionsModal } from "./user-permissions-modal";
 import { PermissionsMatrix } from "./permissions-matrix";
 import { UserRole, UserCustomPermissions } from "@/lib/auth/roles";
 import { useTranslation } from "@/i18n/context";
+import { buildWhatsAppUrl, normalizeWhatsAppDigits } from "@/lib/utils/whatsapp";
 
 interface UsersDirectoryViewProps {
   initialUsers: AdminUserItem[];
@@ -69,6 +73,14 @@ export function UsersDirectoryView({
   const [userToEdit, setUserToEdit] = useState<AdminUserItem | null>(null);
   const [userToDelete, setUserToDelete] = useState<AdminUserItem | null>(null);
   const [userForPermissions, setUserForPermissions] = useState<AdminUserItem | null>(null);
+  const [generatingResetForId, setGeneratingResetForId] = useState<string | null>(null);
+  const [resetLinkModal, setResetLinkModal] = useState<{
+    userName: string;
+    email: string;
+    resetUrl: string;
+    rawToken: string;
+    expiresInMinutes: number;
+  } | null>(null);
 
   const handlePermissionsUpdated = (userId: string, updatedPermissions: UserCustomPermissions) => {
     setUsersList((prev) =>
@@ -90,6 +102,53 @@ export function UsersDirectoryView({
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleGenerateResetLink = async (user: AdminUserItem) => {
+    if (currentUserRole !== "admin") return;
+    if (!user.isActive) {
+      showFeedback(
+        isAr ? "لا يمكن توليد رابط استعادة لحساب معطّل." : "Cannot generate a reset link for a suspended user.",
+        "error"
+      );
+      return;
+    }
+
+    setGeneratingResetForId(user.id);
+    try {
+      const res = await generateAdminPasswordResetLinkAction(user.id);
+      if (!res.success || !res.resetPath) {
+        showFeedback(
+          res.error || (isAr ? "تعذر توليد رابط الاستعادة" : "Failed to generate reset link"),
+          "error"
+        );
+        return;
+      }
+
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const resetUrl = `${origin}${res.resetPath}`;
+      let rawToken = "";
+      try {
+        rawToken = new URL(res.resetPath, "http://localhost").searchParams.get("token") || "";
+      } catch {
+        rawToken = "";
+      }
+
+      setResetLinkModal({
+        userName: user.name,
+        email: user.email,
+        resetUrl,
+        rawToken,
+        expiresInMinutes: res.expiresInMinutes ?? 30,
+      });
+    } catch (err: unknown) {
+      showFeedback(
+        err instanceof Error && err.message ? err.message : (isAr ? "تعذر توليد رابط الاستعادة" : "Failed to generate reset link"),
+        "error"
+      );
+    } finally {
+      setGeneratingResetForId(null);
+    }
   };
 
   // Toggle user active status
@@ -121,12 +180,12 @@ export function UsersDirectoryView({
         );
         showFeedback(res.error || (isAr ? "فشل تغيير حالة الحساب" : "Failed to change account status"), "error");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Revert
       setUsersList((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, isActive: user.isActive } : u))
       );
-      showFeedback(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"), "error");
+      showFeedback(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"), "error");
     }
   };
 
@@ -170,8 +229,11 @@ export function UsersDirectoryView({
   }, [usersList, activeTab, statusFilter, searchQuery]);
 
   useEffect(() => {
-    setUsersList(initialUsers);
-    setStats(initialStats);
+    const timer = window.setTimeout(() => {
+      setUsersList(initialUsers);
+      setStats(initialStats);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [initialUsers, initialStats]);
 
   const refreshAfterAction = () => {
@@ -477,7 +539,7 @@ export function UsersDirectoryView({
             {/* Status Filter */}
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
+              onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer"
             >
               <option value="all">{isAr ? "كافة الحالات" : "All Statuses"}</option>
@@ -565,7 +627,7 @@ export function UsersDirectoryView({
                   const isSelf = user.id === currentUserId;
                   const initials = user.name.slice(0, 2).toUpperCase();
                   const rawWhatsapp = user.whatsapp || user.phone || "";
-                  const whatsappClean = rawWhatsapp.replace(/[^0-9]/g, "");
+                  const whatsappClean = normalizeWhatsAppDigits(rawWhatsapp);
 
                   return (
                     <tr
@@ -711,6 +773,21 @@ export function UsersDirectoryView({
                       {/* Actions */}
                       <td className="p-3.5 text-center">
                         <div className="flex items-center justify-center gap-1">
+                          {currentUserRole === "admin" && user.isActive && (
+                            <button
+                              type="button"
+                              disabled={generatingResetForId === user.id}
+                              onClick={() => handleGenerateResetLink(user)}
+                              className="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer disabled:opacity-50"
+                              title={isAr ? "توليد رابط استعادة كلمة المرور (30 دقيقة)" : "Generate password reset link (30 min)"}
+                            >
+                              {generatingResetForId === user.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Link2 className="w-4 h-4" />
+                              )}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => setUserForPermissions(user)}
@@ -827,7 +904,7 @@ export function UsersDirectoryView({
                       <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                         <span>{isAr ? "الواتساب:" : "WhatsApp:"}</span>
                         <a
-                          href={`https://wa.me/${user.whatsapp.replace(/[^0-9]/g, "")}`}
+                          href={buildWhatsAppUrl(user.whatsapp)}
                           target="_blank"
                           rel="noreferrer"
                           className="font-mono font-bold text-emerald-600 hover:underline direction-ltr"
@@ -865,6 +942,21 @@ export function UsersDirectoryView({
                     {isAr ? `منذ ${user.createdAt.split("T")[0]}` : `Since ${user.createdAt.split("T")[0]}`}
                   </span>
                   <div className="flex items-center gap-1.5">
+                    {currentUserRole === "admin" && user.isActive && (
+                      <button
+                        type="button"
+                        disabled={generatingResetForId === user.id}
+                        onClick={() => handleGenerateResetLink(user)}
+                        className="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 transition cursor-pointer disabled:opacity-50"
+                        title={isAr ? "توليد رابط استعادة كلمة المرور (30 دقيقة)" : "Generate password reset link (30 min)"}
+                      >
+                        {generatingResetForId === user.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Link2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setUserForPermissions(user)}
@@ -934,6 +1026,94 @@ export function UsersDirectoryView({
         onPermissionsUpdated={handlePermissionsUpdated}
         currentUserId={currentUserId}
       />
+
+      {/* Generated Direct Password Reset Link Modal */}
+      {resetLinkModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          dir={direction}
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden">
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-amber-50/60 dark:bg-amber-950/20">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
+                  <Link2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+                    {isAr ? `رابط استعادة كلمة المرور: ${resetLinkModal.userName}` : `Password Reset Link: ${resetLinkModal.userName}`}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">{resetLinkModal.email}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetLinkModal(null)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label={isAr ? "إغلاق" : "Close"}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 leading-relaxed">
+                {isAr
+                  ? `هذا الرابط والرمز صالحان لمرة واحدة فقط لمدة ${resetLinkModal.expiresInMinutes} دقيقة، وسيتم إبطال أي جلسات دخول سابقة عند استخدامه.`
+                  : `This one-time link and token expire in ${resetLinkModal.expiresInMinutes} minutes. All existing sessions will be revoked once used.`}
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                  {isAr ? "الرابط المباشر للاستعادة:" : "Direct Recovery Link:"}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={resetLinkModal.resetUrl}
+                    dir="ltr"
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(resetLinkModal.resetUrl, "modal-reset-url")}
+                    className="px-3 py-2 rounded-xl bg-[#207281] hover:bg-[#185864] text-white font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    {copiedId === "modal-reset-url" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedId === "modal-reset-url" ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ الرابط" : "Copy Link")}</span>
+                  </button>
+                </div>
+              </div>
+
+              {resetLinkModal.rawToken && (
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    {isAr ? "رمز الاستعادة فقط (Token):" : "Raw Recovery Token:"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={resetLinkModal.rawToken}
+                      dir="ltr"
+                      className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(resetLinkModal.rawToken, "modal-reset-token")}
+                      className="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      {copiedId === "modal-reset-token" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedId === "modal-reset-token" ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ الرمز" : "Copy Token")}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,24 +1,18 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { extractDigits } from "@/lib/utils/digits";
+import { normalizeWhatsAppDigits } from "@/lib/utils/whatsapp";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 export function cleanDigits(val: string): string {
-  return val.replace(/\D/g, "");
+  return extractDigits(val);
 }
 
 export function formatWhatsAppNumber(val?: string | null): string {
-  if (!val) return "";
-  let digits = cleanDigits(val);
-  if (digits.startsWith("05") && digits.length === 10) {
-    return "966" + digits.slice(1);
-  }
-  if (digits.startsWith("5") && digits.length === 9) {
-    return "966" + digits;
-  }
-  return digits;
+  return normalizeWhatsAppDigits(val);
 }
 
 export function formatDisplayPhone(val?: string | null): string {

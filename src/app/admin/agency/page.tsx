@@ -1,3 +1,4 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
@@ -24,6 +25,7 @@ export default async function AgencyDashboardPage({
   if (!session) {
     redirect("/admin/login");
   }
+  if (!hasModuleCapability(session, "agency_portal", "canView")) redirect("/admin/unauthorized");
 
   const { agencyId } = await searchParams;
   const portalData = await getAgencyPortalDataAction(agencyId);

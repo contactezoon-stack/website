@@ -73,9 +73,26 @@ export function AdminHeader({
   };
 
   useEffect(() => {
-    loadNotifications();
-    const interval = setInterval(loadNotifications, 10000); // Polling every 10s
-    return () => clearInterval(interval);
+    let active = true;
+    const fetchLatest = async () => {
+      try {
+        const res = await getNotificationsAction();
+        if (active) {
+          setNotifications(res.notifications);
+          setUnreadCount(res.unreadCount);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    void fetchLatest();
+    const interval = setInterval(() => {
+      void fetchLatest();
+    }, 10000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [user.id, user.role]);
 
   const handleLogout = async () => {

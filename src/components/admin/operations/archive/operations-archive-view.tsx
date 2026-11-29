@@ -28,9 +28,14 @@ import { useTranslation } from "@/context/translation-context";
 import {
   RecruitmentContractItem,
   restoreArchivedContractAction,
+  getOperationsExportAction,
 } from "@/lib/actions/operations";
 
+import { csvCell } from "@/lib/security/csv";
+import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
+
 interface OperationsArchiveViewProps {
+  canExport: boolean;
   initialContracts: RecruitmentContractItem[];
   totalArchived: number;
   arrivedThisMonth: number;
@@ -39,6 +44,7 @@ interface OperationsArchiveViewProps {
 }
 
 export function OperationsArchiveView({
+  canExport,
   initialContracts,
   totalArchived,
   arrivedThisMonth,
@@ -122,8 +128,10 @@ export function OperationsArchiveView({
   };
 
   // Export CSV
-  const handleExportCsv = () => {
-    if (filteredContracts.length === 0) return;
+  const handleExportCsv = async () => {
+    if (!canExport || filteredContracts.length === 0) return;
+    const permitted = await getOperationsExportAction(filteredContracts.map((contract) => contract.id), true);
+    if (!permitted?.length) return;
 
     const headers = isAr
       ? [
@@ -153,21 +161,23 @@ export function OperationsArchiveView({
           "Archived Date",
         ];
 
-    const rows = filteredContracts.map((c) => [
+    const rows = permitted.map((c) => [
       c.serialNumber,
-      `"${c.client.fullName.replace(/"/g, '""')}"`,
-      `"${c.client.nationalId}"`,
-      `"${c.client.primaryPhone}"`,
-      `"${c.worker.fullNameEn.replace(/"/g, '""')}"`,
-      `"${c.worker.passportNumber}"`,
-      `"${isAr ? c.worker.nationalityAr : (c.worker.nationality || c.worker.nationalityAr)}"`,
-      `"${c.visaNumber}"`,
-      `"${c.arrivalDate || ""}"`,
-      `"${c.arrivalAirport || ""}"`,
-      `"${c.archivedAt?.slice(0, 10) || ""}"`,
+      c.client.fullName,
+      c.client.nationalId,
+      c.client.primaryPhone,
+      c.worker.fullNameEn,
+      c.worker.passportNumber,
+      isAr ? c.worker.nationalityAr : (c.worker.nationality || c.worker.nationalityAr),
+      c.visaNumber,
+      c.arrivalDate || "",
+      c.arrivalAirport || "",
+      c.archivedAt?.slice(0, 10) || "",
     ]);
 
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+    const csvContent =
+      "\uFEFF" +
+      [headers.map((h) => csvCell(h)).join(","), ...rows.map((e) => e.map((cell) => csvCell(cell)).join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -226,10 +236,11 @@ export function OperationsArchiveView({
           <button
             type="button"
             onClick={handleExportCsv}
+            aria-disabled={!canExport}
             className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{isAr ? `تصدير إكسل (${filteredContracts.length})` : `Export Excel (${filteredContracts.length})`}</span>
+            <span>{isAr ? `تصدير CSV (${filteredContracts.length})` : `Export CSV (${filteredContracts.length})`}</span>
           </button>
         </div>
       </div>
@@ -470,7 +481,7 @@ export function OperationsArchiveView({
               <div className="p-4 bg-slate-50/90 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2">
                   <a
-                    href={`https://wa.me/${c.client.primaryPhone.replace(/[^0-9]/g, "")}`}
+                    href={buildWhatsAppUrl(c.client.primaryPhone)}
                     target="_blank"
                     rel="noreferrer"
                     className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 flex items-center gap-1.5 transition-colors cursor-pointer"

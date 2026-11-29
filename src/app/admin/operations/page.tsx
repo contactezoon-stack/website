@@ -1,3 +1,4 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -18,6 +19,7 @@ export default async function OperationsPage() {
   if (!session) {
     redirect("/admin/login");
   }
+  if (!hasModuleCapability(session, "operations", "canView")) redirect("/admin/unauthorized");
 
   // Admin, Staff, and External Agency can access operations
   if (session.role !== "admin" && session.role !== "employee" && session.role !== "external_agency") {
@@ -37,6 +39,7 @@ export default async function OperationsPage() {
   return (
     <OperationsView
       initialContracts={contracts}
+      canExport={session.role !== "external_agency" && hasModuleCapability(session, "operations", "canExport")}
       initialStats={stats}
       currentUserId={currentUserId}
       currentUserRole={currentUserRole}

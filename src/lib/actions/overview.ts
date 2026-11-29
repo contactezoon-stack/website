@@ -1,4 +1,5 @@
-      "use server";
+import { getCurrentSession } from "@/lib/auth/session";
+import { canManageInternalModule } from "@/lib/auth/roles";
 
 import { db } from "@/db";
 import { 
@@ -11,6 +12,7 @@ import {
   airports
 } from "@/db/schema";
 import { eq, desc, sql, gte, lte, and, or } from "drizzle-orm";
+import { getErrorMessage } from "@/lib/utils/error";
 
 export interface ArrivalFlightDetail {
   contractId: string;
@@ -246,6 +248,7 @@ function getStatusMeta(status: string) {
 }
 
 export async function getDashboardOverviewData(): Promise<DashboardOverviewData> {
+  if (!canManageInternalModule(await getCurrentSession(), "dashboard", "canView")) throw new Error("Unauthorized");
   try {
     // 1. Worker Stats & Nationality Breakdown
     const [workersCountRes] = await db
@@ -499,7 +502,7 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
         workerCode: worker.referenceCode,
         nationality: natMeta.name,
         flag: natMeta.flag,
-        status: booking.status as any,
+        status: booking.status as RecentActivityItem["status"],
         statusLabel: statusMeta.label,
         statusColor: statusMeta.color,
         assignedTo: employee?.name || undefined,
@@ -582,7 +585,16 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
     // 6. Comprehensive Statistics Aggregations
     // ==========================================
     // A. Workers Detailed Stats
-    let workerStatsAgg: any = null;
+    let workerStatsAgg: {
+      total: number;
+      published: number;
+      reserved: number;
+      contracted: number;
+      pendingReview: number;
+      archived: number;
+      muslimCount: number;
+      experiencedCount: number;
+    } | null = null;
     try {
       const [res] = await db
         .select({
@@ -607,7 +619,7 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
     const wMuslim = workerStatsAgg?.muslimCount || 0;
     const wNonMuslim = Math.max(0, wTotal - wMuslim);
 
-    let rawProfessions: any[] = [];
+    let rawProfessions: { profession: string | null; count: number }[] = [];
     try {
       rawProfessions = await db
         .select({
@@ -647,7 +659,21 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
     };
 
     // B. Musaned Contract Stages Pipeline (Using exact PostgreSQL Enums)
-    let contractsAgg: any = null;
+    let contractsAgg: {
+      totalActive: number;
+      medicalFit: number;
+      medicalUnderProcess: number;
+      medicalUnfit: number;
+      medicalUnspecified: number;
+      wekalaIssued: number;
+      wekalaNeed: number;
+      visaStamped: number;
+      visaUnderProcess: number;
+      visaRejected: number;
+      flightsScheduled: number;
+      flightsArrived: number;
+      completedContracts: number;
+    } | null = null;
     try {
       const [res] = await db
         .select({
@@ -693,7 +719,14 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
     };
 
     // C. Bookings Funnel & Conversion Stats
-    let bookingAgg: any = null;
+    let bookingAgg: {
+      total: number;
+      unassignedNew: number;
+      claimed: number;
+      contacted: number;
+      convertedToContract: number;
+      cancelled: number;
+    } | null = null;
     try {
       const [res] = await db
         .select({
@@ -758,7 +791,7 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
     };
 
     // E. Airports Overview & Contract Arrival Destination
-    let airportsList: any[] = [];
+    let airportsList: AirportsOverviewStats["airports"] = [];
     try {
       const activeAirports = await db
         .select({
@@ -825,7 +858,7 @@ export async function getDashboardOverviewData(): Promise<DashboardOverviewData>
       agenciesStats,
       airportsStats,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error fetching dashboard overview data:", error);
     // Fallback in case of temporary DB network hiccup
     return {

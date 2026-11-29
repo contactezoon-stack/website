@@ -87,7 +87,7 @@ export function TrainingPipelineModal({
   const handleUpdateField = (
     index: number,
     field: "nameAr" | "nameEn" | "isActive",
-    value: any
+    value: string | boolean
   ) => {
     const updated = [...stages];
     updated[index] = { ...updated[index], [field]: value };
@@ -133,7 +133,7 @@ export function TrainingPipelineModal({
 
       if (res.success) {
         setSuccessMsg(isAr ? "تم حفظ مسار وحالات التدريب بنجاح!" : "Training pipeline saved successfully!");
-        onSuccess(stages as any);
+        onSuccess(stages as AdminAgencyItem["trainingStages"]);
         setTimeout(() => {
           onClose();
         }, 800);

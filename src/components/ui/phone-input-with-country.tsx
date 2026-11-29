@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { ChevronDown, Search, Check, Globe } from "lucide-react";
+import { extractDigits } from "@/lib/utils/digits";
 
 export interface CountryCallingCode {
   code: string;         // e.g. "+966"
@@ -269,7 +270,7 @@ export function validatePhoneNumber(
   locale: string = "ar"
 ): string {
   const isAr = locale !== "en";
-  const clean = localPhone.trim().replace(/\D/g, "");
+  const clean = extractDigits(localPhone);
 
   if (!clean) {
     return isAr ? "رقم الجوال مطلوب" : "Phone number is required";
@@ -361,7 +362,7 @@ export function PhoneInputWithCountry({
 
   // Compute full international number
   const computeFullNumber = (callingCode: string, rawLocal: string): string => {
-    const cleanDigits = rawLocal.replace(/\D/g, "");
+    const cleanDigits = extractDigits(rawLocal);
     if (!cleanDigits) return "";
 
     // If already starts with the dialCode digits or another recognized dialCode
@@ -376,9 +377,12 @@ export function PhoneInputWithCountry({
     return `${callingCode}${normalizedLocal}`;
   };
 
-  // Smart handler: automatically detect pasted/typed country prefixes
+  // Smart handler: automatically detect pasted/typed country prefixes & Arabic digits
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let inputVal = e.target.value.replace(/[^\d+]/g, "");
+    const normalizedInput = e.target.value
+      .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+    const inputVal = normalizedInput.replace(/[^\d+]/g, "");
 
     // Check if user pasted/typed a number with international prefix (e.g. 972592855602, 00972592855602, +972592855602)
     let cleanDigits = inputVal.replace(/\D/g, "");
@@ -429,12 +433,12 @@ export function PhoneInputWithCountry({
             type="button"
             disabled={disabled}
             onClick={() => setIsOpen(!isOpen)}
-            className="h-10 px-3 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 border-r border-slate-200 dark:border-slate-700 rounded-l-xl text-xs font-mono font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer select-none"
+            className="min-h-[44px] px-3 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 border-r border-slate-200 dark:border-slate-700 rounded-l-xl text-xs font-mono font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer select-none"
             title={isAr ? "اختيار مفتاح الدولة" : "Select Country Code"}
           >
             <span className="text-base leading-none">{selectedCountry.flag}</span>
-            <span className="font-bold text-[11px]">{selectedCountry.code}</span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <span className="font-bold text-xs">{selectedCountry.code}</span>
+            <ChevronDown className="w-3 h-3 text-slate-500" />
           </button>
 
           {/* Country Codes Dropdown Popover */}
@@ -477,8 +481,8 @@ export function PhoneInputWithCountry({
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           <span
-                            className={`font-mono text-[11px] font-bold ${
-                              isSelected ? "text-white/90" : "text-slate-400 dark:text-slate-500"
+                            className={`font-mono text-xs font-bold ${
+                              isSelected ? "text-white" : "text-slate-600 dark:text-slate-300"
                             }`}
                           >
                             {c.code}
@@ -489,7 +493,7 @@ export function PhoneInputWithCountry({
                     );
                   })
                 ) : (
-                  <div className="py-4 text-center text-xs text-slate-400">
+                  <div className="py-4 text-center text-xs text-slate-600 dark:text-slate-300">
                     {isAr ? "لا توجد نتائج مطابقة" : "No matching countries"}
                   </div>
                 )}
@@ -510,14 +514,14 @@ export function PhoneInputWithCountry({
           onChange={handleInputChange}
           onBlur={onBlur}
           placeholder={placeholder || selectedCountry.placeholder}
-          className="w-full h-10 px-3.5 bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden"
+          className="w-full min-h-[44px] px-3.5 bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white placeholder-slate-500 focus:outline-hidden"
         />
       </div>
 
       {/* Error Message */}
       {error && (
-        <p className="text-[11px] font-bold text-red-600 dark:text-red-400 mt-1.5 flex items-center gap-1" dir={isAr ? "rtl" : "ltr"}>
-          <span>⚠</span>
+        <p role="alert" className="text-xs font-bold text-red-700 dark:text-red-400 mt-1.5 flex items-center gap-1" dir={isAr ? "rtl" : "ltr"}>
+          <span aria-hidden="true">⚠</span>
           <span>{error}</span>
         </p>
       )}

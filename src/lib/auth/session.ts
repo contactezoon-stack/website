@@ -1,58 +1,16 @@
 import { cookies } from "next/headers";
-import { SessionUser, UserRole } from "./roles";
+import { randomBytes } from "crypto";
+import { SessionUser, UserRole, UserCustomPermissions } from "./roles";
+import { db } from "@/db";
+import { users, sessions, agencies } from "@/db/schema";
+import { and, eq, gt } from "drizzle-orm";
+import { signSessionPayload, verifySessionToken } from "./cookie-sign";
 
 export const AUTH_COOKIE_NAME = "kafaa_admin_session";
-
-export const DEMO_STAFF_USERS: SessionUser[] = [
-  {
-    id: "usr_admin_01",
-    name: "م. فهد التميمي",
-    email: "admin@kafaa-recruitment.com",
-    role: "admin",
-    image: null,
-  },
-  {
-    id: "usr_emp_02",
-    name: "سارة العلي (خدمة عملاء)",
-    email: "sara@kafaa-recruitment.com",
-    role: "employee",
-    image: null,
-  },
-  {
-    id: "usr_emp_03",
-    name: "خالد المنصور (مبيعات واستقدام)",
-    email: "khalid@kafaa-recruitment.com",
-    role: "employee",
-    image: null,
-  },
-  {
-    id: "usr_agency_03",
-    name: "Global Manpower Agency (Manila)",
-    email: "manila.partner@globalmanpower.ph",
-    role: "external_agency",
-    agencyId: "9e8b667e-adff-4821-962c-6854243ad599",
-    agencyName: "مكتب مانيلا الدولي للتوظيف",
-    image: null,
-  },
-];
-
-// مستخدم تجريبي افتراضي لكل دور لتسهيل التطوير والتنقل السريع
-export const DEMO_USERS: Record<UserRole, SessionUser> = {
-  admin: DEMO_STAFF_USERS[0],
-  employee: DEMO_STAFF_USERS[1],
-  external_agency: DEMO_STAFF_USERS[3],
-  client: {
-    id: "usr_client_04",
-    name: "عبدالله الشمري",
-    email: "client@example.com",
-    role: "client",
-    image: null,
-  },
-};
-
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 /**
- * قراءة جلسة المستخدم الحالي (Server Component / Server Action فقط)
+ * قراءة جلسة المستخدم الحالي مع التحقق التشفيري من الكوكي وفحص جدول sessions وحالة الحساب في قاعدة البيانات
  */
 export async function getCurrentSession(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
@@ -62,37 +20,126 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
     return null;
   }
 
-  try {
-    const parsed = JSON.parse(decodeURIComponent(sessionCookie)) as SessionUser;
-    if (parsed && parsed.id && parsed.role) {
-      return parsed;
-    }
+  const verified = await verifySessionToken(sessionCookie);
+  if (!verified) {
     return null;
-  } catch {
+  }
+
+  try {
+    const [row] = await db
+      .select({
+        sessionId: sessions.id,
+        expiresAt: sessions.expiresAt,
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        agencyId: users.agencyId,
+        image: users.image,
+        isActive: users.isActive,
+        permissions: users.permissions,
+      })
+      .from(sessions)
+      .innerJoin(users, eq(sessions.userId, users.id))
+      .where(
+        and(
+          eq(sessions.id, verified.sid),
+          eq(sessions.token, verified.token),
+          eq(sessions.userId, verified.id),
+          gt(sessions.expiresAt, new Date())
+        )
+      )
+      .limit(1);
+
+    if (!row || !row.isActive) {
+      return null;
+    }
+
+    let agencyName: string | null = null;
+    if (row.role === "external_agency" && !row.agencyId) return null;
+    if (row.agencyId) {
+      const [ag] = await db
+        .select({ nameAr: agencies.nameAr, nameEn: agencies.nameEn, isBlocked: agencies.isBlocked })
+        .from(agencies)
+        .where(eq(agencies.id, row.agencyId))
+        .limit(1);
+      if (row.role === "external_agency" && (!ag || ag.isBlocked)) return null;
+      agencyName = ag?.nameEn || ag?.nameAr || null;
+    }
+
+    return {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      role: row.role as UserRole,
+      agencyId: row.agencyId,
+      agencyName,
+      image: row.image,
+      permissions: (row.permissions as UserCustomPermissions) || undefined,
+    };
+  } catch (dbErr) {
+    console.error("Session verification error:", dbErr);
     return null;
   }
 }
 
 /**
- * تسجيل الدخول وإنشاء كوكي الجلسة
+ * تسجيل الدخول وإنشاء جلسة موثقة في قاعدة البيانات مع كوكي موقعة HMAC-SHA256
  */
 export async function createSessionCookie(user: SessionUser) {
   const cookieStore = await cookies();
-  const serialized = encodeURIComponent(JSON.stringify(user));
+  const sid = `ses_${randomBytes(16).toString("hex")}`;
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
 
-  cookieStore.set(AUTH_COOKIE_NAME, serialized, {
+  await db.insert(sessions).values({
+    id: sid,
+    userId: user.id,
+    token,
+    expiresAt,
+  });
+
+  const signedValue = await signSessionPayload({
+    sid,
+    token,
+    id: user.id,
+    role: user.role,
+    exp: expiresAt.getTime(),
+  });
+
+  cookieStore.set(AUTH_COOKIE_NAME, signedValue, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7, // أسبوع كامل
+    maxAge: 60 * 60 * 24 * 7,
   });
 }
 
 /**
- * تسجيل الخروج وحذف كوكي الجلسة
+ * تسجيل الخروج وإبطال الجلسة من قاعدة البيانات وحذف الكوكي
  */
 export async function destroySessionCookie() {
   const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+
+  if (sessionCookie) {
+    const verified = await verifySessionToken(sessionCookie);
+    if (verified) {
+      try {
+        await db
+          .delete(sessions)
+          .where(
+            and(
+              eq(sessions.id, verified.sid),
+              eq(sessions.token, verified.token)
+            )
+          );
+      } catch (err) {
+        console.warn("Could not delete DB session during logout:", err);
+      }
+    }
+  }
+
   cookieStore.delete(AUTH_COOKIE_NAME);
 }

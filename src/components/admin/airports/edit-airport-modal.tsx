@@ -46,7 +46,8 @@ export function EditAirportModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (airport) {
+    if (!airport) return;
+    const timer = window.setTimeout(() => {
       setFormData({
         id: airport.id,
         iataCode: airport.iataCode,
@@ -66,7 +67,8 @@ export function EditAirportModal({
         notes: airport.notes || "",
       });
       setErrorMessage(null);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [airport]);
 
   if (!isOpen || !airport) return null;

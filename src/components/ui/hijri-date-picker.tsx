@@ -168,16 +168,19 @@ export function HijriDatePicker({
   const [selectedDay, setSelectedDay] = useState<number | null>(parsed?.day || null);
 
   useEffect(() => {
-    setMounted(true);
+    const timer = window.setTimeout(() => setMounted(true), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Sync internal view when value changes from outside
   useEffect(() => {
-    if (parsed) {
+    if (!parsed) return;
+    const timer = window.setTimeout(() => {
       setViewYear(parsed.year);
       setViewMonth(parsed.month);
       setSelectedDay(parsed.day);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [parsed]);
 
   // Position calculation for Floating Portal

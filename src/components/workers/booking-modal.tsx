@@ -38,6 +38,7 @@ import { publicBookingSchema } from "@/lib/validations/booking";
 import { getDynamicAirportOptionsAction } from "@/lib/actions/airports";
 import type { AirportDropdownOption } from "@/types/airport";
 import { trackLeadConversion, trackContactWhatsApp } from "@/lib/tracking/pixel-events";
+import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 
 // Comprehensive Saudi regions & major cities
 const SAUDI_CITIES_REGIONS = [
@@ -179,12 +180,13 @@ const SearchableCitySelect = React.memo(function SearchableCitySelect({
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 50);
-    } else {
-      setSearch("");
+      return () => clearTimeout(timer);
     }
+    const resetTimer = setTimeout(() => setSearch(""), 0);
+    return () => clearTimeout(resetTimer);
   }, [isOpen]);
 
   const filteredRegions = React.useMemo(() => {
@@ -417,12 +419,13 @@ const SearchableAirportSelect = React.memo(function SearchableAirportSelect({
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 50);
-    } else {
-      setSearch("");
+      return () => clearTimeout(timer);
     }
+    const resetTimer = setTimeout(() => setSearch(""), 0);
+    return () => clearTimeout(resetTimer);
   }, [isOpen]);
 
   const filteredOptions = React.useMemo(() => {
@@ -689,35 +692,30 @@ export function BookingModal({
   const [trackingCode, setTrackingCode] = useState("");
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Status check
+  const modalRef = useRef<HTMLDivElement>(null);
   const isReserved = worker.status === "reserved";
   const isContracted = worker.status === "contracted";
   const isUnavailable = isReserved || isContracted;
 
-  // Lock scroll on open without triggering whole-page layout shift
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    const prevOverflow = document.body.style.overflow;
-    const prevPaddingRight = document.body.style.paddingRight;
-
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-    }
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPaddingRight;
-    };
-  }, [isOpen]);
+  // Trap focus inside dialog, restore trigger focus on close, support Escape & scroll lock
+  useFocusTrap({
+    isOpen,
+    containerRef: modalRef,
+    onClose,
+    lockScroll: true,
+  });
 
   if (!isOpen) return null;
 
+  const toAsciiDigits = (input: string) =>
+    input
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/\D/g, "");
+
   // Strict digit and format handlers
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "");
+    const val = toAsciiDigits(e.target.value);
     if (val.length <= 15) {
       setClientPhone(val);
       if (fieldErrors.clientPhone) {
@@ -731,7 +729,7 @@ export function BookingModal({
   };
 
   const handleSecondaryPhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "");
+    const val = toAsciiDigits(e.target.value);
     if (val.length <= 15) {
       setSecondaryPhone(val);
       if (fieldErrors.secondaryPhone) {
@@ -745,7 +743,7 @@ export function BookingModal({
   };
 
   const handleIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "");
+    const val = toAsciiDigits(e.target.value);
     if (val.length <= 10) {
       setClientIdNumber(val);
       if (fieldErrors.clientIdNumber) {
@@ -759,7 +757,7 @@ export function BookingModal({
   };
 
   const handleVisaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value.replace(/\D/g, "");
+    const val = toAsciiDigits(e.target.value);
     if (val.length <= 10) {
       setVisaNumber(val);
       if (fieldErrors.visaNumber) {
@@ -911,10 +909,11 @@ export function BookingModal({
             (isAr ? "تعذر إتمام طلب الحجز، يرجى المحاولة لاحقاً" : "Failed to submit booking"),
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(
-        err?.message ||
-          (isAr ? "حدث خطأ غير متوقع أثناء إرسال الحجز" : "An error occurred"),
+        err instanceof Error && err.message
+          ? err.message
+          : (isAr ? "حدث خطأ غير متوقع أثناء إرسال الحجز" : "An error occurred"),
       );
     } finally {
       setIsSubmitting(false);
@@ -927,9 +926,19 @@ export function BookingModal({
   const whatsappUrl = getWhatsAppUrl(whatsappMsg);
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-[#061822]/85 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-[9999] bg-[#061822]/85 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
-        className="bg-white rounded-3xl max-w-xl w-full my-auto max-h-[92vh] overflow-y-auto shadow-2xl shadow-[#0a2c3d]/25 border border-slate-100 relative animate-in fade-in zoom-in-95 duration-150 scrollbar-thin flex flex-col transform-gpu will-change-transform"
+        ref={modalRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="booking-modal-title"
+        className="bg-white rounded-3xl max-w-xl w-full my-auto max-h-[92vh] overflow-y-auto shadow-2xl shadow-[#0a2c3d]/25 border border-slate-100 relative animate-in fade-in zoom-in-95 duration-150 scrollbar-thin flex flex-col transform-gpu will-change-transform focus:outline-none"
         dir={direction}
       >
         {/* Brand Accent Strip */}
@@ -946,8 +955,8 @@ export function BookingModal({
                   {isAr ? "حجز إلكتروني فوري ومؤكد" : "Instant Verified Booking"}
                 </span>
               </div>
-              <div className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-full border border-slate-200/60">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 bg-slate-100/80 px-2.5 py-1 rounded-full border border-slate-200/60">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
                 <span>{isAr ? "معتمد عبر منصة مساند" : "Musaned Certified"}</span>
               </div>
             </div>
@@ -956,7 +965,8 @@ export function BookingModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm font-bold transition-all cursor-pointer hover:rotate-90 shadow-2xs shrink-0"
+              aria-label={isAr ? "إغلاق" : "Close"}
+              className="min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center text-sm font-bold transition-all cursor-pointer hover:rotate-90 shadow-2xs shrink-0"
               title={isAr ? "إغلاق" : "Close"}
             >
               <X className="w-4 h-4" />
@@ -967,7 +977,10 @@ export function BookingModal({
             <>
               {/* Modal Title & Subtitle */}
               <div className="mb-4">
-                <h3 className="text-xl sm:text-2xl font-black text-[#0a2c3d] tracking-tight">
+                <h3
+                  id="booking-modal-title"
+                  className="text-xl sm:text-2xl font-black text-[#0a2c3d] tracking-tight"
+                >
                   {isAr
                     ? `حجز السيرة: ${worker.fullNameAr || worker.fullNameEn}`
                     : `Reserve: ${worker.fullNameEn}`}

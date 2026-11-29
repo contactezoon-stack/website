@@ -1,17 +1,19 @@
 "use client";
 
+import { adsConsentGranted } from "./consent";
+
 // Global Window types for advertising pixels
 declare global {
   interface Window {
-    snaptr?: (...args: any[]) => void;
+    snaptr?: (...args: unknown[]) => void;
     ttq?: {
-      track: (eventName: string, params?: Record<string, any>) => void;
+      track: (eventName: string, params?: Record<string, unknown>) => void;
       page: () => void;
-      [key: string]: any;
+      [key: string]: unknown;
     };
-    fbq?: (...args: any[]) => void;
-    gtag?: (...args: any[]) => void;
-    twq?: (...args: any[]) => void;
+    fbq?: (...args: unknown[]) => void;
+    gtag?: (...args: unknown[]) => void;
+    twq?: (...args: unknown[]) => void;
   }
 }
 
@@ -19,7 +21,7 @@ declare global {
  * إرسال حدث مشاهدة الصفحة لجميع البكسلات الإعلانية
  */
 export function trackPageView() {
-  if (typeof window === "undefined") return;
+  if (!adsConsentGranted()) return;
 
   try {
     if (typeof window.snaptr === "function") {
@@ -49,7 +51,7 @@ export function trackLeadConversion(data?: {
   profession?: string;
   source?: string;
 }) {
-  if (typeof window === "undefined") return;
+  if (!adsConsentGranted()) return;
 
   try {
     // 1. Snapchat Pixel
@@ -89,10 +91,6 @@ export function trackLeadConversion(data?: {
       });
     }
 
-    console.debug(
-      "[PixelTracker] Lead event tracked across active pixels:",
-      data,
-    );
   } catch (err) {
     console.debug("[PixelTracker] Error tracking lead event:", err);
   }
@@ -102,7 +100,7 @@ export function trackLeadConversion(data?: {
  * إرسال حدث التواصل المباشر عبر الواتساب أو الاتصال
  */
 export function trackContactWhatsApp(source: string = "floating_button") {
-  if (typeof window === "undefined") return;
+  if (!adsConsentGranted()) return;
 
   try {
     // 1. Snapchat Pixel
@@ -145,7 +143,7 @@ export function trackContactWhatsApp(source: string = "floating_button") {
  * إرسال حدث استعراض سيرة ذاتية أو باقة استقدام
  */
 export function trackViewCandidateOrPackage(title: string, id?: string) {
-  if (typeof window === "undefined") return;
+  if (!adsConsentGranted()) return;
 
   try {
     if (typeof window.snaptr === "function") {

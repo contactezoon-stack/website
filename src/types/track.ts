@@ -80,3 +80,44 @@ export interface TrackOrder {
   steps: TrackingStep[];
   isLiveDatabase?: boolean;
 }
+
+export interface BookingTrackingResult {
+  trackingCode: string;
+  status: "pending" | "converted" | "cancelled" | "contract_unavailable";
+}
+
+export interface PublicTrackSummaryStage {
+  id: TrackingStageId;
+  stepNumber: number;
+  titleAr: string;
+  titleEn: string;
+  status: "completed" | "current" | "upcoming";
+}
+
+export interface PublicTrackSummary {
+  requiresVerification: true;
+  queryRef: string;
+  currentStage: TrackingStageId;
+  stageTitleAr: string;
+  stageTitleEn: string;
+  stageNumber: number;
+  totalStages: 5;
+  isArchivedArrived: boolean;
+  contractMonthYear: string;
+  stages: PublicTrackSummaryStage[];
+}
+
+export type TrackSearchResult =
+  | { success: true; data: TrackOrder; summary?: never; booking?: never }
+  | { success: true; summary: PublicTrackSummary; data?: never; booking?: never }
+  | { success: true; booking: BookingTrackingResult; data?: never; summary?: never }
+  | {
+      success: false;
+      error:
+        | "invalid_or_short_query"
+        | "not_found"
+        | "verification_required"
+        | "verification_failed"
+        | "rate_limited"
+        | "server_error";
+    };

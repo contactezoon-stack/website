@@ -44,7 +44,8 @@ export function EditUserModal({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const timer = window.setTimeout(() => {
       setName(user.name || "");
       setNameEn(user.nameEn || "");
       setEmail(user.email || "");
@@ -57,7 +58,8 @@ export function EditUserModal({
       setIsActive(user.isActive);
       setPassword(user.savedPassword || "");
       setError(null);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [user]);
 
   if (!isOpen || !user) return null;
@@ -89,6 +91,11 @@ export function EditUserModal({
       }
     }
 
+    if (phone.trim().length > 20) {
+      setError(isAr ? "رقم الاتصال يجب ألا يتجاوز 20 خانة" : "Phone number must not exceed 20 characters");
+      return;
+    }
+
     if (role === "external_agency" && !agencyId) {
       setError(isAr ? "يرجى اختيار الوكالة الخارجية التابع لها هذا الحساب" : "Please select the overseas agency for this account");
       return;
@@ -116,8 +123,8 @@ export function EditUserModal({
       } else {
         setError(res.error || (isAr ? "فشلت عملية تحديث البيانات" : "Failed to update user account"));
       }
-    } catch (err: any) {
-      setError(err?.message || (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : (isAr ? "حدث خطأ غير متوقع" : "An unexpected error occurred"));
     } finally {
       setLoading(false);
     }
@@ -401,6 +408,7 @@ export function EditUserModal({
                     <input
                       type="tel"
                       required
+                      maxLength={20}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0532986666"
@@ -500,6 +508,7 @@ export function EditUserModal({
                 <Phone className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isAr ? "right-3.5" : "left-3.5"}`} />
                 <input
                   type="tel"
+                  maxLength={20}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="05XXXXXXXX"

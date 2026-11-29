@@ -13,6 +13,11 @@ import {
 import { eq, desc, asc, and, sql, inArray, like, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
+import { canManageInternalModule } from "@/lib/auth/roles";
+import { hashPassword, isStrongPassword } from "@/lib/auth/password";
+import { recordSystemAudit } from "@/lib/audit";
+import { sessions, systemAuditLogs } from "@/db/schema";
+import { getErrorMessage } from "@/lib/utils/error";
 
 import {
   TrainingStageItem,
@@ -27,7 +32,7 @@ import {
 /**
  * Helper to ensure default training stages exist for an agency or country
  */
-export async function ensureDefaultTrainingStagesForAgency(
+async function ensureDefaultTrainingStagesForAgency(
   agencyId: string,
   countryCode: string
 ) {
@@ -64,7 +69,6 @@ export async function ensureDefaultTrainingStagesForAgency(
   }
 }
 
-let isAgenciesTableMigrated = false;
 
 // ==========================================
 // 1. Get All Overseas Agencies with Analytics
@@ -76,16 +80,8 @@ export async function getAdminAgenciesAction(): Promise<{
 }> {
   try {
     const session = await getCurrentSession();
-    if (!session || (session.role !== "admin" && session.role !== "employee")) {
+    if (!canManageInternalModule(session, "agencies", "canView")) {
       throw new Error("Unauthorized access to agencies directory");
-    }
-
-    if (!isAgenciesTableMigrated) {
-      try {
-        await db.execute(sql`ALTER TABLE agencies ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN DEFAULT false NOT NULL`);
-        await db.execute(sql`ALTER TABLE agencies ADD COLUMN IF NOT EXISTS block_reason TEXT`);
-        isAgenciesTableMigrated = true;
-      } catch {}
     }
 
     // Fetch all agencies (without forced dummy auto-seeding)
@@ -105,33 +101,7 @@ export async function getAdminAgenciesAction(): Promise<{
       .from(users)
       .where(eq(users.role, "external_agency"));
 
-    const userIds = agencyUsers.map((u) => u.id);
-    let accountsList: { userId: string; password: string | null }[] = [];
-    if (userIds.length > 0) {
-      accountsList = await db
-        .select({
-          userId: accounts.userId,
-          password: accounts.password,
-        })
-        .from(accounts)
-        .where(inArray(accounts.userId, userIds));
-    }
-
-    const accountPasswordMap = new Map<string, string | null>();
-    for (const acc of accountsList) {
-      accountPasswordMap.set(acc.userId, acc.password);
-    }
-
-    const agencyPortalMap = new Map<string, { email: string; savedPassword: string | null; isActive: boolean }>();
-    for (const u of agencyUsers) {
-      if (u.agencyId) {
-        agencyPortalMap.set(u.agencyId, {
-          email: u.email,
-          savedPassword: accountPasswordMap.get(u.id) || null,
-          isActive: u.isActive,
-        });
-      }
-    }
+    const agencyPortalMap = new Map(agencyUsers.filter((user) => user.agencyId).map((user) => [user.agencyId, user]));
 
     // Fetch all workers and their contracts to compute rich metrics
     const workersList = await db
@@ -184,16 +154,9 @@ export async function getAdminAgenciesAction(): Promise<{
 
     for (const agency of allAgencies) {
       // Ensure training stages exist for this agency
-      let agencyStages = allTrainingStages.filter(
+      const agencyStages = allTrainingStages.filter(
         (s) => s.agencyId === agency.id
       );
-
-      if (agencyStages.length === 0) {
-        agencyStages = (await ensureDefaultTrainingStagesForAgency(
-          agency.id,
-          agency.countryCode
-        )) as any;
-      }
 
       // Filter workers for this agency
       const agencyWorkers = workersList.filter((w) => w.agencyId === agency.id);
@@ -371,7 +334,6 @@ export async function getAdminAgenciesAction(): Promise<{
           ? {
               hasAccount: true,
               email: agencyPortalMap.get(agency.id)!.email,
-              savedPassword: agencyPortalMap.get(agency.id)!.savedPassword,
               isActive: agencyPortalMap.get(agency.id)!.isActive,
             }
           : null,
@@ -400,7 +362,7 @@ export async function getAdminAgenciesAction(): Promise<{
       },
       currentUserRole: session.role,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to fetch admin agencies:", error);
     throw error;
   }
@@ -428,6 +390,9 @@ export async function createAgencyAction(data: {
       return { success: false, error: "فقط مدير النظام يملك صلاحية إضافة وكالات ومكاتب جديدة" };
     }
 
+    if (data.portalPassword && !isStrongPassword(data.portalPassword)) {
+      return { success: false, error: "كلمة المرور يجب أن تتكون من 12 إلى 128 خانة." };
+    }
     if (!data.nameAr.trim() || !data.nameEn.trim()) {
       return { success: false, error: "اسم المكتب بالعربي والإنجليزي مطلوب" };
     }
@@ -459,8 +424,8 @@ export async function createAgencyAction(data: {
     // Seed default training stages for this agency
     await ensureDefaultTrainingStagesForAgency(created.id, data.countryCode.trim().toUpperCase());
 
-    // Optional: Immediately create portal login account if password was provided
-    if (data.portalPassword && data.portalPassword.trim().length >= 6) {
+    // Create credentials only after validating the requested password.
+    if (data.portalPassword) {
       await setAgencyCredentialsAction({
         agencyId: created.id,
         email: data.email.trim().toLowerCase(),
@@ -474,9 +439,9 @@ export async function createAgencyAction(data: {
     revalidatePath("/admin/workers/new");
 
     return { success: true, agencyId: created.id };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to create agency:", error);
-    return { success: false, error: error?.message || "فشل إضافة المكتب الخارجي" };
+    return { success: false, error: getErrorMessage(error, "فشل إضافة المكتب الخارجي") };
   }
 }
 
@@ -506,7 +471,7 @@ export async function updateAgencyAction(
       return { success: false, error: "فقط مدير النظام يملك صلاحية تعديل بيانات المكاتب" };
     }
 
-    const updatePayload: Record<string, any> = {
+    const updatePayload: Partial<typeof agencies.$inferInsert> = {
       updatedAt: new Date(),
     };
 
@@ -531,14 +496,15 @@ export async function updateAgencyAction(
 
     await db.update(agencies).set(updatePayload).where(eq(agencies.id, agencyId));
 
+    await recordSystemAudit({ userId: session.id, action: "agency.update", entityType: "agency", entityId: agencyId });
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
     revalidatePath("/admin/operations");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to update agency:", error);
-    return { success: false, error: error?.message || "فشل تحديث بيانات المكتب" };
+    return { success: false, error: getErrorMessage(error, "فشل تحديث بيانات المكتب") };
   }
 }
 
@@ -560,13 +526,14 @@ export async function toggleAgencyVerificationAction(
       .set({ isVerified: newVerifiedState, updatedAt: new Date() })
       .where(eq(agencies.id, agencyId));
 
+    await recordSystemAudit({ userId: session.id, action: "agency.verify", entityType: "agency", entityId: agencyId });
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to toggle verification:", error);
-    return { success: false, error: error?.message || "فشل تغيير حالة الاعتماد" };
+    return { success: false, error: getErrorMessage(error, "فشل تغيير حالة الاعتماد") };
   }
 }
 
@@ -608,14 +575,15 @@ export async function updateAgencyTrainingPipelineAction(
       await db.insert(dynamicTrainingStatuses).values(toInsert);
     }
 
+    await recordSystemAudit({ userId: session.id, action: "agency.training.update", entityType: "agency", entityId: agencyId });
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
     revalidatePath("/admin/operations");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to update agency training pipeline:", error);
-    return { success: false, error: error?.message || "فشل حفظ مسار التدريب" };
+    return { success: false, error: getErrorMessage(error, "فشل حفظ مسار التدريب") };
   }
 }
 
@@ -633,112 +601,48 @@ export async function setAgencyCredentialsAction(data: {
       return { success: false, error: "فقط مدير النظام يملك صلاحية تعيين بيانات الدخول" };
     }
 
-    if (!data.agencyId || !data.email?.trim() || !data.password || data.password.length < 6) {
-      return { success: false, error: "يرجى تحديد البريد الإلكتروني وكلمة مرور لا تقل عن 6 خانات" };
+    const email = data.email?.trim().toLowerCase();
+    if (!data.agencyId || !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !isStrongPassword(data.password)) {
+      return { success: false, error: "يرجى تحديد بريد صالح وكلمة مرور من 12 إلى 128 خانة" };
+    }
+    const [agency] = await db.select().from(agencies).where(eq(agencies.id, data.agencyId)).limit(1);
+    if (!agency) return { success: false, error: "المكتب الخارجي غير موجود" };
+
+    const [linkedUser] = await db.select({ id: users.id }).from(users)
+      .where(and(eq(users.agencyId, agency.id), eq(users.role, "external_agency"))).limit(1);
+    const [emailOwner] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    if (emailOwner && emailOwner.id !== linkedUser?.id) {
+      return { success: false, error: "البريد الإلكتروني مستخدم في حساب آخر" };
     }
 
-    const cleanEmail = data.email.trim().toLowerCase();
-    const cleanPassword = data.password.trim();
-
-    const [agency] = await db
-      .select()
-      .from(agencies)
-      .where(eq(agencies.id, data.agencyId))
-      .limit(1);
-
-    if (!agency) {
-      return { success: false, error: "المكتب الخارجي غير موجود" };
-    }
-
-    // Check if user account already linked to this agency
-    const [existingUser] = await db
-      .select()
-      .from(users)
-      .where(eq(users.agencyId, data.agencyId))
-      .limit(1);
-
-    let targetUserId = existingUser?.id;
-
-    if (!targetUserId) {
-      const [existingByEmail] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, cleanEmail))
-        .limit(1);
-
-      targetUserId = existingByEmail ? existingByEmail.id : `usr_agency_${data.agencyId.replace(/-/g, "").slice(0, 12)}`;
-
-      await db
-        .insert(users)
-        .values({
-          id: targetUserId,
-          name: agency.nameEn || agency.nameAr,
-          email: cleanEmail,
-          role: "external_agency",
-          agencyId: data.agencyId,
-          phone: agency.phone,
-          isActive: true,
-        })
-        .onConflictDoUpdate({
-          target: users.id,
-          set: {
-            email: cleanEmail,
-            name: agency.nameEn || agency.nameAr,
-            role: "external_agency",
-            agencyId: data.agencyId,
-            phone: agency.phone,
-            isActive: true,
-          },
-        });
-    } else {
-      await db
-        .update(users)
-        .set({
-          email: cleanEmail,
-          name: agency.nameEn || agency.nameAr,
-          role: "external_agency",
-          agencyId: data.agencyId,
-          phone: agency.phone,
-          isActive: true,
-        })
-        .where(eq(users.id, targetUserId));
-    }
-
-    // Upsert password in accounts table
-    const accountId = `acc_${targetUserId}`;
-    await db
-      .insert(accounts)
-      .values({
-        id: accountId,
-        userId: targetUserId,
-        accountId: cleanEmail,
-        providerId: "credential",
-        password: cleanPassword,
-      })
-      .onConflictDoUpdate({
-        target: accounts.id,
-        set: {
-          accountId: cleanEmail,
-          password: cleanPassword,
-          updatedAt: new Date(),
-        },
-      });
-
-    // Update email on agency if needed
-    if (agency.email !== cleanEmail) {
-      await db
-        .update(agencies)
-        .set({ email: cleanEmail })
-        .where(eq(agencies.id, data.agencyId));
-    }
+    const userId = linkedUser?.id ?? crypto.randomUUID();
+    const [existingCredential] = await db.select({ id: accounts.id }).from(accounts)
+      .where(and(eq(accounts.userId, userId), eq(accounts.providerId, "credential"))).limit(1);
+    const password = hashPassword(data.password.trim());
+    const updateUser = linkedUser
+      ? db.update(users).set({ email, updatedAt: new Date() })
+        .where(and(eq(users.id, userId), eq(users.role, "external_agency"), eq(users.agencyId, agency.id)))
+      : db.insert(users).values({ id: userId, name: agency.nameEn || agency.nameAr, email,
+        role: "external_agency", agencyId: agency.id, phone: agency.phone, isActive: !agency.isBlocked });
+    const storeCredential = existingCredential
+      ? db.update(accounts).set({ accountId: email, password, updatedAt: new Date() })
+        .where(and(eq(accounts.id, existingCredential.id), eq(accounts.userId, userId), eq(accounts.providerId, "credential")))
+      : db.insert(accounts).values({ id: crypto.randomUUID(), userId, accountId: email, providerId: "credential", password });
+    await db.batch([
+      updateUser,
+      storeCredential,
+      db.update(agencies).set({ email }).where(eq(agencies.id, agency.id)),
+      db.delete(sessions).where(eq(sessions.userId, userId)),
+      db.insert(systemAuditLogs).values({ userId: session.id, action: "agency.credentials.reset", entityType: "agency", entityId: agency.id }),
+    ]);
 
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
 
     return { success: true };
-  } catch (error: any) {
-    console.error("Failed to set agency credentials:", error);
-    return { success: false, error: error?.message || "فشل تعيين بيانات الدخول" };
+  } catch (_error: unknown) {
+    console.error("Failed to set agency credentials");
+    return { success: false, error: "فشل تعيين بيانات الدخول" };
   }
 }
 
@@ -758,12 +662,7 @@ export async function deleteAgencyAction(agencyId: string): Promise<{ success: b
       .from(workerCvs)
       .where(eq(workerCvs.agencyId, agencyId));
 
-    if (linkedWorkers.length > 0) {
-      const workerIds = linkedWorkers.map((w) => w.id);
-      await db.delete(recruitmentContracts).where(inArray(recruitmentContracts.workerCvId, workerIds));
-      await db.delete(bookingRequests).where(inArray(bookingRequests.workerCvId, workerIds));
-      await db.delete(workerCvs).where(eq(workerCvs.agencyId, agencyId));
-    }
+    if (linkedWorkers.length) return { success: false, error: "لا يمكن حذف مكتب مرتبط بسير. أوقف الحساب للاحتفاظ بالسجلات." };
 
     // 2. Delete any portal accounts and users for this agency
     const linkedUsers = await db
@@ -782,14 +681,15 @@ export async function deleteAgencyAction(agencyId: string): Promise<{ success: b
     // 4. Delete agency record
     await db.delete(agencies).where(eq(agencies.id, agencyId));
 
+    await recordSystemAudit({ userId: session.id, action: "agency.delete", entityType: "agency", entityId: agencyId });
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
     revalidatePath("/admin/operations");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to delete agency:", error);
-    const rawMsg = String(error?.message || "");
+    const rawMsg = getErrorMessage(error, "");
     if (rawMsg.includes("foreign key") || rawMsg.includes("Failed query")) {
       return { success: false, error: "تعذر حذف المكتب لوجود سجلات أو عقود نشطة مرتبطة به في النظام." };
     }
@@ -831,9 +731,9 @@ export async function clearAllDemoAgenciesAction(): Promise<{ success: boolean; 
     revalidatePath("/admin/agency");
 
     return { success: true, deletedCount: demoAgencies.length };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to clear demo agencies:", error);
-    return { success: false, error: error?.message || "فشل مسح المكاتب التجريبية" };
+    return { success: false, error: getErrorMessage(error, "فشل مسح المكاتب التجريبية") };
   }
 }
 
@@ -845,7 +745,7 @@ export async function translateAgencyNameAction(text: string): Promise<{
   translatedText?: string;
   error?: string;
 }> {
-  if (!text || !text.trim()) {
+  if (!canManageInternalModule(await getCurrentSession(), "agencies", "canEdit") || typeof text !== "string" || text.length > 500 || !text.trim()) {
     return { success: false, error: "يرجى إدخال اسم المكتب بالعربية أولاً" };
   }
 
@@ -862,7 +762,7 @@ export async function translateAgencyNameAction(text: string): Promise<{
       const data = await res.json();
       if (Array.isArray(data?.[0])) {
         const translated = data[0]
-          .map((chunk: any) => chunk?.[0])
+          .map((chunk: unknown) => (Array.isArray(chunk) ? String(chunk[0] || "") : ""))
           .filter(Boolean)
           .join(" ")
           .trim();
@@ -940,6 +840,7 @@ export async function toggleAgencyBlockAction(
       })
       .where(eq(users.agencyId, agencyId));
 
+    await recordSystemAudit({ userId: session.id, action: "agency.block.update", entityType: "agency", entityId: agencyId });
     revalidatePath("/admin/agencies");
     revalidatePath("/admin/agency");
     revalidatePath("/admin/operations");
@@ -947,8 +848,8 @@ export async function toggleAgencyBlockAction(
     revalidatePath("/workers");
 
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to toggle agency block:", error);
-    return { success: false, error: error?.message || "فشل تغيير حالة حظر المكتب" };
+    return { success: false, error: getErrorMessage(error, "فشل تغيير حالة حظر المكتب") };
   }
 }

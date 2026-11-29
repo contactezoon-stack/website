@@ -92,7 +92,8 @@ export function AgencyPortalView({
   // Keep synced with appLocale if changed in parent
   useEffect(() => {
     if (appLocale === "ar" || appLocale === "en") {
-      setLang(appLocale);
+      const timer = window.setTimeout(() => setLang(appLocale), 0);
+      return () => window.clearTimeout(timer);
     }
   }, [appLocale]);
 
@@ -186,10 +187,10 @@ export function AgencyPortalView({
           text: res.error || t.feedback.inlineError,
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
-        text: err?.message || t.feedback.unexpectedError,
+        text: err instanceof Error && err.message ? err.message : t.feedback.unexpectedError,
       });
     } finally {
       setTimeout(() => setSavingId(null), 1000);
@@ -472,7 +473,7 @@ export function AgencyPortalView({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setStatusFilter(tab.id as any)}
+                onClick={() => setStatusFilter(tab.id as "all" | "contracted" | "medical" | "visa" | "flights")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   statusFilter === tab.id
                     ? "bg-white text-slate-900 shadow-2xs font-black"
@@ -616,7 +617,7 @@ export function AgencyPortalView({
                             value={c.medicalStatus}
                             onChange={(e) =>
                               handleInlineUpdate(c.contractId!, c.id, {
-                                medicalStatus: e.target.value as any,
+                                medicalStatus: e.target.value as AgencyCandidateItem["medicalStatus"],
                               })
                             }
                             className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:border-emerald-600 cursor-pointer shadow-2xs"
@@ -695,7 +696,7 @@ export function AgencyPortalView({
                             value={c.visaStatus}
                             onChange={(e) =>
                               handleInlineUpdate(c.contractId!, c.id, {
-                                visaStampingStatus: e.target.value as any,
+                                visaStampingStatus: e.target.value as AgencyCandidateItem["visaStatus"],
                               })
                             }
                             className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer shadow-2xs"
@@ -831,7 +832,7 @@ export function AgencyPortalView({
         /* ============================================================== */
         <div className="bg-white border border-slate-200/80 rounded-3xl shadow-2xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs border-collapse">
+            <table className="w-full text-start text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-700 font-bold whitespace-nowrap select-none">
                   <th className="py-3.5 px-4 text-center">
@@ -1059,7 +1060,7 @@ export function AgencyPortalView({
                                   options={wafidStatusOptions}
                                   onChange={(val) =>
                                     handleInlineUpdate(c.contractId!, c.id, {
-                                      medicalStatus: val as any,
+                                      medicalStatus: val as AgencyCandidateItem["medicalStatus"],
                                     })
                                   }
                                   size="sm"
@@ -1141,7 +1142,7 @@ export function AgencyPortalView({
                                   options={visaStatusOptions}
                                   onChange={(val) =>
                                     handleInlineUpdate(c.contractId!, c.id, {
-                                      visaStampingStatus: val as any,
+                                      visaStampingStatus: val as AgencyCandidateItem["visaStatus"],
                                     })
                                   }
                                   size="sm"
@@ -1301,7 +1302,7 @@ export function AgencyPortalView({
                     onChange={(e) =>
                       setEditingCandidate({
                         ...editingCandidate,
-                        medicalStatus: e.target.value as any,
+                        medicalStatus: e.target.value as AgencyCandidateItem["medicalStatus"],
                       })
                     }
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs cursor-pointer focus:outline-hidden focus:border-emerald-600"
@@ -1402,7 +1403,7 @@ export function AgencyPortalView({
                   onChange={(e) =>
                     setEditingCandidate({
                       ...editingCandidate,
-                      visaStatus: e.target.value as any,
+                      visaStatus: e.target.value as AgencyCandidateItem["visaStatus"],
                     })
                   }
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs cursor-pointer focus:outline-hidden focus:border-emerald-600"

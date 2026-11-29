@@ -63,20 +63,24 @@ export function CountrySelectCombobox({
 
   // Reset visible limit on search or tab change
   useEffect(() => {
-    setVisibleLimit(35);
+    const timer = window.setTimeout(() => setVisibleLimit(35), 0);
+    return () => window.clearTimeout(timer);
   }, [search, activeTab]);
 
   // Focus search input when dropdown opens
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         searchInputRef.current?.focus();
       }, 30);
-    } else {
+      return () => clearTimeout(timer);
+    }
+    const resetTimer = window.setTimeout(() => {
       setSearch("");
       setActiveTab("all");
       setVisibleLimit(35);
-    }
+    }, 0);
+    return () => window.clearTimeout(resetTimer);
   }, [isOpen]);
 
   // Click outside to close

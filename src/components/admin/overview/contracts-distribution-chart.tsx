@@ -37,10 +37,14 @@ export function ContractsDistributionChart({
   // SVG Donut Calculations
   const radius = 54;
   const circumference = 2 * Math.PI * radius; // ~339.292
-  let accumulatedPercent = 0;
-
-  // Items with count > 0 for donut segments
-  const activeSegments = currentDataset.filter((item) => item.count > 0);
+  // Items with count > 0 for donut segments with pure precomputed offsets
+  const activeSegments = currentDataset
+    .filter((item) => item.count > 0)
+    .reduce<Array<CountryStat & { startPercent: number }>>((acc, item) => {
+      const prevEnd = acc.length > 0 ? acc[acc.length - 1].startPercent + acc[acc.length - 1].percent : 0;
+      acc.push({ ...item, startPercent: prevEnd });
+      return acc;
+    }, []);
 
   return (
     <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col justify-between h-full">
@@ -131,8 +135,7 @@ export function ContractsDistributionChart({
               {/* Dynamic SVG Arcs */}
               {activeSegments.map((item) => {
                 const strokeDasharray = `${(item.percent / 100) * circumference} ${circumference}`;
-                const strokeDashoffset = -((accumulatedPercent / 100) * circumference);
-                accumulatedPercent += item.percent;
+                const strokeDashoffset = -((item.startPercent / 100) * circumference);
 
                 const isHovered = hoveredCountry?.name === item.name;
 

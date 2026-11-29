@@ -1,3 +1,4 @@
+import { hasModuleCapability } from "@/lib/auth/roles";
 import { Metadata } from "next";
 import { getCurrentSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -18,6 +19,7 @@ export default async function AdminCountriesPage() {
   if (!session) {
     redirect("/admin/login");
   }
+  if (!hasModuleCapability(session, "countries", "canView")) redirect("/admin/unauthorized");
 
   // Admin and Employee can access the countries directory
   if (session.role !== "admin" && session.role !== "employee") {

@@ -24,14 +24,14 @@ export function FloatingContact() {
         rel="noopener noreferrer"
         onClick={() => trackContactWhatsApp("floating_contact")}
         aria-label={locale === "en" ? "Instant WhatsApp Chat" : "تواصل فوري عبر الواتساب"}
-        className="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white flex items-center justify-center shadow-[0_4px_16px_rgba(37,211,102,0.4)] hover:scale-110 active:scale-95 transition-all duration-200 group relative cursor-pointer"
+        className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#15803d] hover:bg-[#166534] text-white flex items-center justify-center shadow-[0_4px_16px_rgba(21,128,61,0.4)] hover:scale-110 active:scale-95 transition-all duration-200 group relative cursor-pointer"
         title={locale === "en" ? `Instant WhatsApp Chat: ${whatsappDisplay}` : `محادثة واتساب فورية: ${whatsappDisplay}`}
       >
         <span className="relative flex h-full w-full items-center justify-center">
           <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7" />
         </span>
         <span
-          className={`absolute ${
+          className={`hidden sm:block absolute ${
             isRtl ? "right-full mr-3" : "left-full ml-3"
           } px-3 py-1.5 bg-[#0a2c3d] text-white text-xs font-bold rounded-xl shadow-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity`}
         >
@@ -43,12 +43,12 @@ export function FloatingContact() {
       <a
         href={`tel:${contactPhone.replace(/\s+/g, "")}`}
         aria-label={locale === "en" ? `Direct Call ${contactPhone}` : `اتصال هاتفي مباشر ${contactPhone}`}
-        className="w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-[#207281] hover:bg-[#0a2c3d] text-white flex items-center justify-center shadow-[0_4px_16px_rgba(32,114,129,0.35)] hover:scale-110 active:scale-95 transition-all duration-200 group relative cursor-pointer"
+        className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#207281] hover:bg-[#0a2c3d] text-white flex items-center justify-center shadow-[0_4px_16px_rgba(32,114,129,0.35)] hover:scale-110 active:scale-95 transition-all duration-200 group relative cursor-pointer"
         title={locale === "en" ? `Direct Call: ${contactPhone}` : `اتصال مباشر: ${contactPhone}`}
       >
         <Phone className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
         <span
-          className={`absolute ${
+          className={`hidden sm:block absolute ${
             isRtl ? "right-full mr-3" : "left-full ml-3"
           } px-3 py-1.5 bg-[#0a2c3d] text-white text-xs font-bold rounded-xl shadow-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity`}
         >

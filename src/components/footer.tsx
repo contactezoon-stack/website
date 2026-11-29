@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
-import { getSystemSettingsAction } from "@/lib/actions/settings";
 import {
   XTwitterIcon,
   InstagramIcon,
@@ -67,7 +66,7 @@ export function Footer() {
               <div className="font-extrabold text-xl text-[#0a2c3d] dark:text-white">
                 {t.common.brandName}
               </div>
-              <div className="text-[10px] font-mono text-[#207281] uppercase tracking-wider font-bold">
+              <div className="text-xs font-mono text-[#207281] dark:text-teal-300 uppercase tracking-wider font-bold">
                 {t.common.brandSubtitle}
               </div>
             </div>
@@ -126,7 +125,7 @@ export function Footer() {
             {/* WhatsApp */}
             {socialLinks.whatsapp && (
               <a
-                href={`https://wa.me/${socialLinks.whatsapp.replace(/\D/g, "")}`}
+                href={getWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
@@ -364,7 +363,7 @@ export function Footer() {
       </div>
 
       {/* Bottom Bar */}
-      <div className="bg-[#f0f4f6] dark:bg-[#040e14] text-[#5c727d] dark:text-slate-400 py-4 px-4 sm:px-8 border-t border-[#e8edf0] dark:border-slate-800">
+      <div className="bg-[#f0f4f6] dark:bg-[#040e14] text-slate-700 dark:text-slate-300 pt-4 pb-24 sm:py-4 px-4 sm:px-8 border-t border-[#e8edf0] dark:border-slate-800">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div>
             {locale === "en"
@@ -372,21 +371,21 @@ export function Footer() {
               : `جميع الحقوق محفوظة © ${new Date().getFullYear()} ${t.common.brandName} • ترخيص مساند رقم ${t.common.licenseNumber}`}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <div>{t.common.ministrySupervision}</div>
 
-            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-slate-400 dark:text-slate-600">|</span>
             <Link
               href="/privacy"
-              className="text-slate-500 hover:text-[#207281] dark:text-slate-400 dark:hover:text-teal-300 transition-colors"
+              className="text-slate-700 hover:text-[#207281] dark:text-slate-300 dark:hover:text-teal-300 font-semibold transition-colors py-1"
             >
               <span>{locale === "en" ? "Privacy Policy" : "سياسة الخصوصية"}</span>
             </Link>
 
-            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="text-slate-400 dark:text-slate-600">|</span>
             <Link
               href="/terms"
-              className="text-slate-500 hover:text-[#207281] dark:text-slate-400 dark:hover:text-teal-300 transition-colors"
+              className="text-slate-700 hover:text-[#207281] dark:text-slate-300 dark:hover:text-teal-300 font-semibold transition-colors py-1"
             >
               <span>{locale === "en" ? "Terms of Service" : "الشروط والأحكام"}</span>
             </Link>

@@ -30,6 +30,7 @@ import { EditAirportModal } from "./edit-airport-modal";
 import { DeleteAirportModal } from "./delete-airport-modal";
 import { toggleAirportStatusAction, seedAllSaudiAirportsAction } from "@/lib/actions/airports";
 import { useTranslation } from "@/i18n/context";
+import { confirmAlert, showAlert } from "@/components/ui/sweet-alert";
 
 interface AirportsDirectoryViewProps {
   initialAirports: AirportItem[];
@@ -63,13 +64,16 @@ export function AirportsDirectoryView({
 
   // Sync / Seed All 28 Saudi Airports
   const handleSyncAllAirports = async () => {
-    if (
-      !window.confirm(
-        isAr
-          ? "هل ترغب في استيراد وتحديث كافة مطارات المملكة العربية السعودية الـ 28 مطاراً؟ سيتم تحديث وتثبيت كافة المطارات الرسمية."
-          : "Do you want to import and sync all 28 official Saudi airports in the system?"
-      )
-    ) {
+    const confirmed = await confirmAlert({
+      title: isAr ? "تحديث مطارات المملكة" : "Sync Saudi Airports",
+      text: isAr
+        ? "هل ترغب في استيراد وتحديث كافة مطارات المملكة العربية السعودية الـ 28 مطاراً؟ سيتم تحديث وتثبيت كافة المطارات الرسمية."
+        : "Do you want to import and sync all 28 official Saudi airports in the system?",
+      icon: "question",
+      confirmText: isAr ? "نعم، استيراد" : "Sync Airports",
+      cancelText: isAr ? "إلغاء" : "Cancel",
+    });
+    if (!confirmed) {
       return;
     }
     setIsSyncing(true);
@@ -78,10 +82,18 @@ export function AirportsDirectoryView({
       if (res.success) {
         window.location.reload();
       } else {
-        alert(res.error || (isAr ? "فشل استيراد المطارات" : "Failed to import airports"));
+        await showAlert({
+          title: isAr ? "تعذر الاستيراد" : "Import Failed",
+          text: res.error || (isAr ? "فشل استيراد المطارات" : "Failed to import airports"),
+          icon: "danger",
+        });
       }
     } catch {
-      alert(isAr ? "حدث خطأ أثناء استيراد المطارات" : "An error occurred while importing airports");
+      await showAlert({
+        title: isAr ? "خطأ غير متوقع" : "Unexpected Error",
+        text: isAr ? "حدث خطأ أثناء استيراد المطارات" : "An error occurred while importing airports",
+        icon: "danger",
+      });
     } finally {
       setIsSyncing(false);
     }
@@ -302,7 +314,7 @@ export function AirportsDirectoryView({
           {/* Status Filter */}
           <select
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value as any)}
+            onChange={(e) => setSelectedStatus(e.target.value as "all" | "active" | "inactive")}
             className="px-3 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#111618] text-xs text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-[#248895]"
           >
             <option value="all">
@@ -319,7 +331,7 @@ export function AirportsDirectoryView({
           {/* Type Filter */}
           <select
             value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value as any)}
+            onChange={(e) => setSelectedType(e.target.value as "all" | "international" | "domestic")}
             className="px-3 py-2 rounded-xl border border-[#e2dfda] dark:border-[#283438] bg-white dark:bg-[#111618] text-xs text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-[#248895]"
           >
             <option value="all">{isAr ? "كافة التصنيفات" : "All Classifications"}</option>

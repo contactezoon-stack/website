@@ -163,10 +163,10 @@ export function AgencyOperationsTable({
           text: res.error || "Failed to update operation / تعذر حفظ التعديل",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFeedback({
         type: "error",
-        text: err?.message || "Error saving update / حدث خطأ أثناء الحفظ",
+        text: err instanceof Error && err.message ? err.message : "Error saving update / حدث خطأ أثناء الحفظ",
       });
     } finally {
       setTimeout(() => setSavingId(null), 1000);
@@ -305,7 +305,7 @@ export function AgencyOperationsTable({
           <button
             key={tab.id}
             type="button"
-            onClick={() => setStatusFilter(tab.id as any)}
+            onClick={() => setStatusFilter(tab.id as "all" | "contracted" | "medical" | "visa" | "flights")}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               statusFilter === tab.id
                 ? "bg-emerald-700 text-white shadow-xs"
@@ -319,7 +319,7 @@ export function AgencyOperationsTable({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className="w-full text-start text-xs border-collapse">
           <thead>
             <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold whitespace-nowrap select-none">
               <th className="py-3 px-4">Candidate | المرشحة</th>
@@ -429,7 +429,7 @@ export function AgencyOperationsTable({
                           value={c.medicalStatus}
                           onChange={(e) =>
                             handleInlineUpdate(c.contractId!, c.id, {
-                              medicalStatus: e.target.value as any,
+                              medicalStatus: e.target.value as AgencyCandidateItem["medicalStatus"],
                             })
                           }
                           className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden focus:border-emerald-600 cursor-pointer shadow-2xs"
@@ -453,7 +453,7 @@ export function AgencyOperationsTable({
                             value={c.wekalaStatus}
                             onChange={(e) =>
                               handleInlineUpdate(c.contractId!, c.id, {
-                                wekalaStatus: e.target.value as any,
+                                wekalaStatus: e.target.value as AgencyCandidateItem["wekalaStatus"],
                               })
                             }
                             className="px-2 py-1 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer shadow-2xs block"
@@ -491,7 +491,7 @@ export function AgencyOperationsTable({
                           value={c.visaStatus}
                           onChange={(e) =>
                             handleInlineUpdate(c.contractId!, c.id, {
-                              visaStampingStatus: e.target.value as any,
+                              visaStampingStatus: e.target.value as AgencyCandidateItem["visaStatus"],
                             })
                           }
                           className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer shadow-2xs"
@@ -622,7 +622,7 @@ export function AgencyOperationsTable({
                   onChange={(e) =>
                     setEditingCandidate({
                       ...editingCandidate,
-                      medicalStatus: e.target.value as any,
+                      medicalStatus: e.target.value as AgencyCandidateItem["medicalStatus"],
                     })
                   }
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs"
@@ -646,7 +646,7 @@ export function AgencyOperationsTable({
                     onChange={(e) =>
                       setEditingCandidate({
                         ...editingCandidate,
-                        wekalaStatus: e.target.value as any,
+                        wekalaStatus: e.target.value as AgencyCandidateItem["wekalaStatus"],
                       })
                     }
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs"
@@ -688,7 +688,7 @@ export function AgencyOperationsTable({
                   onChange={(e) =>
                     setEditingCandidate({
                       ...editingCandidate,
-                      visaStatus: e.target.value as any,
+                      visaStatus: e.target.value as AgencyCandidateItem["visaStatus"],
                     })
                   }
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs"

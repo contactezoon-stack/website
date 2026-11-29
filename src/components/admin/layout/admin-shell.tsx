@@ -28,6 +28,8 @@ export function AdminShell({ user, children }: AdminShellProps) {
   const isAuthOrStandalone =
     pathname === "/admin/login" ||
     pathname?.startsWith("/admin/login") ||
+    pathname === "/admin/reset-password" ||
+    pathname?.startsWith("/admin/reset-password") ||
     pathname === "/admin/unauthorized";
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);

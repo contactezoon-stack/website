@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Image from "next/image";
+import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 import {
   Clock,
   Share2,
@@ -43,6 +44,7 @@ import { BrandThemeSelector } from "./brand-theme-selector";
 import { BrandFontSelector } from "./brand-font-selector";
 import { TrackingPixelsCard } from "./tracking-pixels-card";
 import { BrandTheme, useTheme } from "@/lib/theme/theme-context";
+import { buildWhatsAppUrl } from "@/lib/utils/whatsapp";
 import { SystemSettingsData, updateSystemSettingsAction } from "@/lib/actions/settings";
 import { SessionUser } from "@/lib/auth/roles";
 import { useTranslation } from "@/i18n/context";
@@ -159,10 +161,11 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
       // Persist immediately to Database & trigger revalidation of the live website
       await persistHeroImages(updated);
       setTimeout(() => setFeedback(null), 4000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setUploadError(
-        err.message ||
-          (isAr
+        err instanceof Error && err.message
+          ? err.message
+          : (isAr
             ? "تعذر رفع صورة الهيرو، يرجى التأكد من الصيغة والحجم والمحاولة ثانية"
             : "Failed to upload hero image")
       );
@@ -251,7 +254,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
     return () => clearInterval(timer);
   }, [isDemoRunning, demoRemainingSec]);
 
-  const handleChange = (field: keyof SystemSettingsData, value: any) => {
+  const handleChange = <K extends keyof SystemSettingsData>(field: K, value: SystemSettingsData[K]) => {
     setSettings((prev) => ({
       ...prev,
       [field]: value,
@@ -824,7 +827,7 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                   />
                   {settings.socialWhatsapp && (
                     <a
-                      href={`https://wa.me/${settings.socialWhatsapp.replace(/\+/g, "")}`}
+                      href={buildWhatsAppUrl(settings.socialWhatsapp)}
                       target="_blank"
                       rel="noreferrer"
                       className="absolute rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600"
@@ -1775,6 +1778,11 @@ export function SettingsView({ initialSettings, currentUser }: SettingsViewProps
                   }
                   alt="Live Hero Preview"
                   fill
+                  unoptimized={isUnoptimizedImageSrc(
+                    heroImages.length > 0
+                      ? heroImages[previewSlideIdx] || heroImages[0]
+                      : HERO_POSTERS[previewSlideIdx]?.image || HERO_POSTERS[0].image
+                  )}
                   sizes="100vw"
                   className="object-cover object-center transition-all duration-700"
                 />

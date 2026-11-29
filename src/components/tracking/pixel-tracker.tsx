@@ -5,7 +5,8 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { trackPageView } from "@/lib/tracking/pixel-events";
 
-interface PixelTrackerProps {
+export interface PixelTrackerProps {
+  nonce?: string;
   snapchatPixelId?: string | null;
   tiktokPixelId?: string | null;
   metaPixelId?: string | null;
@@ -15,6 +16,7 @@ interface PixelTrackerProps {
 }
 
 export function PixelTracker({
+  nonce,
   snapchatPixelId,
   tiktokPixelId,
   metaPixelId,
@@ -23,14 +25,15 @@ export function PixelTracker({
   isTrackingEnabled = true,
 }: PixelTrackerProps) {
   const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin");
 
-  // Track page view automatically when route changes
+  // Track page view automatically when public route changes (never in /admin)
   useEffect(() => {
-    if (!isTrackingEnabled) return;
+    if (!isTrackingEnabled || isAdminRoute) return;
     trackPageView();
-  }, [pathname, isTrackingEnabled]);
+  }, [pathname, isTrackingEnabled, isAdminRoute]);
 
-  if (!isTrackingEnabled) return null;
+  if (!isTrackingEnabled || isAdminRoute) return null;
 
   return (
     <>
@@ -38,6 +41,7 @@ export function PixelTracker({
       {snapchatPixelId && snapchatPixelId.trim().length > 0 && (
         <Script
           id="snapchat-pixel"
+          nonce={nonce}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
@@ -58,6 +62,7 @@ export function PixelTracker({
       {tiktokPixelId && tiktokPixelId.trim().length > 0 && (
         <Script
           id="tiktok-pixel"
+          nonce={nonce}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
@@ -77,6 +82,7 @@ export function PixelTracker({
       {metaPixelId && metaPixelId.trim().length > 0 && (
         <Script
           id="meta-pixel"
+          nonce={nonce}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
@@ -88,6 +94,7 @@ export function PixelTracker({
               t.src=v;s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
+              fbq('set', 'autoConfig', false, '${metaPixelId.trim()}');
               fbq('init', '${metaPixelId.trim()}');
               fbq('track', 'PageView');
             `,
@@ -100,12 +107,14 @@ export function PixelTracker({
         <>
           <Script
             id="google-tag-src"
-            strategy="afterInteractive"
+            nonce={nonce}
+          strategy="afterInteractive"
             src={`https://www.googletagmanager.com/gtag/js?id=${googleTagId.trim()}`}
           />
           <Script
             id="google-tag-init"
-            strategy="afterInteractive"
+            nonce={nonce}
+          strategy="afterInteractive"
             dangerouslySetInnerHTML={{
               __html: `
                 window.dataLayer = window.dataLayer || [];
@@ -122,6 +131,7 @@ export function PixelTracker({
       {twitterPixelId && twitterPixelId.trim().length > 0 && (
         <Script
           id="twitter-pixel"
+          nonce={nonce}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
