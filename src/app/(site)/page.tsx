@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { HomeView } from "@/components/home-view";
+import { Suspense } from "react";
+import { HomeDetails, HomeView } from "@/components/home-view";
 import { getPublicPricingPackagesAction } from "@/lib/actions/countries";
 import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
-import { getSystemSettingsAction } from "@/lib/actions/settings";
 import { ar } from "@/i18n/dictionaries/ar";
 import {
   buildFaqJsonLd,
@@ -40,14 +40,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage() {
-  const [packages, supportStaff, settingsRes] = await Promise.all([
+async function HomeDetailsSection() {
+  const [packages, supportStaff] = await Promise.all([
     getPublicPricingPackagesAction(),
     getPublicSupportStaffAction(),
-    getSystemSettingsAction(),
   ]);
 
-  const heroBannerImages = settingsRes?.settings?.heroBannerImages || [];
+  return <HomeDetails initialPackages={packages} initialSupportStaff={supportStaff} />;
+}
+
+export default function HomePage() {
   const homeFaqSchema = buildFaqJsonLd(
     ar.home.faq.items.map((item) => ({ question: item.q, answer: item.a })),
   );
@@ -64,11 +66,11 @@ export default async function HomePage() {
           ]),
         }}
       />
-      <HomeView
-        initialPackages={packages}
-        initialSupportStaff={supportStaff}
-        heroBannerImages={heroBannerImages}
-      />
+      <HomeView>
+        <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
+          <HomeDetailsSection />
+        </Suspense>
+      </HomeView>
     </>
   );
 }

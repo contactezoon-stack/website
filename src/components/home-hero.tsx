@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,15 +13,14 @@ import {
   Users,
 } from "lucide-react";
 import { useTranslation } from "@/i18n/context";
+import { useSystemSettings } from "@/context/settings-context";
 import { HERO_POSTERS } from "./home-hero-pro-slider";
 import { isUnoptimizedImageSrc } from "@/lib/utils/image";
 
-interface HomeHeroProps {
-  heroBannerImages?: string[];
-}
-
-export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
+export function HomeHero() {
   const { t, locale, direction } = useTranslation();
+  const { settings: { heroBannerImages } } = useSystemSettings();
+  const router = useRouter();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   // Resolve slides: use custom uploaded banners if available, otherwise default curated posters
@@ -35,31 +35,32 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
       ? validUploadedImages.map((img, idx) => ({
           id: `custom-${idx}`,
           image: img,
-          titleAr: "شركة كفاءة للاستقدام",
-          titleEn: "Kafaa Recruitment Company",
         }))
       : HERO_POSTERS.map((poster) => ({
           id: `default-${poster.id}`,
           image: poster.image,
-          titleAr: poster.titleAr,
-          titleEn: poster.titleEn,
         }));
 
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [previousSlide, setPreviousSlide] = useState(0);
+  const [loadedImages, setLoadedImages] = useState<ReadonlySet<string>>(() => new Set());
   const [isPaused, setIsPaused] = useState(false);
-  const slideDuration = 5500;
-  const activeSlide = currentSlide < slides.length ? currentSlide : 0;
+  const requestedSlide = currentSlide < slides.length ? currentSlide : 0;
+  const activeSlide = loadedImages.has(slides[requestedSlide].image)
+    ? requestedSlide
+    : previousSlide < slides.length ? previousSlide : 0;
 
   // Synchronized Auto-Slider (only runs when there is more than 1 slide)
   useEffect(() => {
     if (slides.length <= 1 || isPaused) return;
 
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, slideDuration);
+    const timer = setTimeout(() => {
+      setPreviousSlide(activeSlide);
+      setCurrentSlide((requestedSlide + 1) % slides.length);
+    }, 5500);
 
-    return () => clearInterval(timer);
-  }, [slides.length, isPaused, slideDuration]);
+    return () => clearTimeout(timer);
+  }, [slides.length, isPaused, activeSlide, requestedSlide]);
 
   return (
     <section
@@ -68,7 +69,7 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* 1. High-Performance Background Slider / Static Banner */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
         {slides.map((slide, idx) => (
           <div
             key={slide.id}
@@ -76,16 +77,21 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
               activeSlide === idx ? "opacity-100 z-1" : "opacity-0 z-0"
             }`}
           >
-            <Image
-              src={slide.image}
-              alt={locale === "en" ? slide.titleEn : slide.titleAr}
-              fill
-              preload={idx === 0}
-              fetchPriority={idx === 0 ? "high" : "auto"}
-              unoptimized={isUnoptimizedImageSrc(slide.image)}
-              sizes="100vw"
-              className="object-cover object-center transition-opacity duration-700"
-            />
+            {(idx === activeSlide || idx === requestedSlide || loadedImages.has(slide.image)) && (
+              <Image
+                src={slide.image}
+                alt=""
+                fill
+                loading="eager"
+                fetchPriority={idx === 0 ? "high" : "low"}
+                unoptimized={isUnoptimizedImageSrc(slide.image)}
+                sizes="100vw"
+                className="object-cover object-center"
+                onLoad={() => {
+                  setLoadedImages((images) => images.has(slide.image) ? images : new Set([...images, slide.image]));
+                }}
+              />
+            )}
           </div>
         ))}
 
@@ -144,6 +150,8 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
                 const section = document.getElementById("customer-service");
                 if (section) {
                   section.scrollIntoView({ behavior: "smooth" });
+                } else {
+                  router.push("/contact");
                 }
               }}
               className="w-full sm:w-auto min-h-[44px] justify-center px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3 lg:py-3.5 rounded-xl sm:rounded-2xl bg-[#207281] hover:!bg-white hover:!text-[#207281] text-white text-xs sm:text-sm lg:text-base font-bold shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer group "
@@ -162,7 +170,11 @@ export function HomeHero({ heroBannerImages = [] }: HomeHeroProps) {
                 <button
                   key={slide.id}
                   type="button"
-                  onClick={() => setCurrentSlide(idx)}
+                  onClick={() => {
+                    setPreviousSlide(activeSlide);
+                    setCurrentSlide(idx);
+                  }}
+                  aria-pressed={activeSlide === idx}
                   className="p-2.5 cursor-pointer flex items-center justify-center min-w-[44px] min-h-[44px]"
                   aria-label={
                     locale === "en"

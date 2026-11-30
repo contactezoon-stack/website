@@ -42,6 +42,7 @@ import {
 } from "../../src/lib/functional/track-mapper";
 import { validateUserContactFields } from "../../src/lib/validations/user-contact";
 import { findBookingTrackingStatus } from "../../src/lib/functional/booking-tracking";
+import { isPublicWorker } from "../../src/lib/workers/visibility";
 import { extractDigits, normalizeDigits } from "../../src/lib/utils/digits";
 import { buildWhatsAppUrl, normalizeWhatsAppDigits } from "../../src/lib/utils/whatsapp";
 import { publicBookingSchema } from "../../src/lib/validations/booking";
@@ -1396,6 +1397,168 @@ test("legacy tracking strips PII before owner verification, preserves KFR-ORD tr
     if (validUserPhone.ok) {
       await pg.query("UPDATE users SET phone = $1 WHERE id = 'emp-1'", [validUserPhone.phone]);
     }
+  } finally {
+    await pg.close();
+  }
+});
+
+test("booking a published worker with null published_at populates published_at atomically, keeps public visibility, preserves existing published_at, and rejects double booking", async () => {
+  const { pg, db, agencyId } = await createMigratedPg();
+  try {
+    const wNullPublishedAt = randomUUID();
+    const wExistingPublishedAt = randomUUID();
+    const wPrivate = randomUUID();
+    const existingPublishedAt = "2026-10-01T10:00:00.000Z";
+
+    await pg.query(
+      `INSERT INTO worker_cvs (
+        id, agency_id, reference_code, status, published_at,
+        full_name_en, full_name_ar, passport_number, age, nationality, religion, marital_status, personal_photo_url
+      ) VALUES
+        ($1, $4, 'KFR-PH-9101', 'published', NULL, 'Worker Null Pub', 'عاملة بدون تاريخ نشر', 'P910001', 28, 'philippines', 'non_muslim', 'single', '/api/worker-media/9101'),
+        ($2, $4, 'KFR-PH-9102', 'published', $5::timestamptz, 'Worker With Pub', 'عاملة بتاريخ نشر', 'P910002', 29, 'philippines', 'muslim', 'single', '/api/worker-media/9102'),
+        ($3, $4, 'KFR-PH-9103', 'pending_admin_review', NULL, 'Private Worker', 'عاملة قيد المراجعة', 'P910003', 30, 'philippines', 'non_muslim', 'single', '/api/worker-media/9103')`,
+      [wNullPublishedAt, wExistingPublishedAt, wPrivate, agencyId, existingPublishedAt],
+    );
+
+    assert.equal(isPublicWorker("published", null), true);
+    assert.equal(isPublicWorker("pending_admin_review", null), false);
+    assert.equal(isPublicWorker("reserved", null), false);
+
+    const holdDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const trackingCode = "KFR-ORD-2026-9101";
+
+    // 1. Booking published worker with null published_at creates 1 record and keeps public visibility
+    const firstBooking = await db.execute<{ booking_id: string; tracking_code: string }>(
+      createPublicBookingAtomicQuery({
+        workerCvId: wNullPublishedAt,
+        existingClientId: null,
+        clientName: "عميل اختبار التتبع",
+        nationalId: null,
+        primaryPhone: "0559101001",
+        secondaryPhone: null,
+        hijriBirthDate: null,
+        trackingCode,
+        visaNumber: null,
+        notes: "اختبار عدم ظهور 404 بعد الحجز",
+        notificationTitle: "حجز جديد",
+        notificationMessage: "طلب اختباري",
+        reservedUntil: holdDeadline,
+      }),
+    );
+    assert.equal(firstBooking.rows.length, 1);
+    assert.equal(firstBooking.rows[0].tracking_code, trackingCode);
+
+    const bookingCountAfterFirst = await pg.query<{ cnt: number }>(
+      "SELECT COUNT(*)::int AS cnt FROM booking_requests WHERE worker_cv_id = $1",
+      [wNullPublishedAt],
+    );
+    assert.equal(bookingCountAfterFirst.rows[0].cnt, 1);
+
+    const workerAfterFirst = await pg.query<{ status: string; published_at: Date | null }>(
+      "SELECT status, published_at FROM worker_cvs WHERE id = $1",
+      [wNullPublishedAt],
+    );
+    assert.equal(workerAfterFirst.rows[0].status, "reserved");
+    assert.ok(workerAfterFirst.rows[0].published_at !== null);
+    assert.equal(
+      isPublicWorker(workerAfterFirst.rows[0].status, workerAfterFirst.rows[0].published_at),
+      true,
+    );
+
+    // Confirmation KFR-ORD tracking link / lookup works
+    const trackUrl = `/track?query=${encodeURIComponent(firstBooking.rows[0].tracking_code)}`;
+    const parsedQueryCode = new URLSearchParams(trackUrl.split("?")[1]).get("query");
+    assert.equal(parsedQueryCode, trackingCode);
+    assert.deepEqual(await findBookingTrackingStatus(db, parsedQueryCode!), {
+      trackingCode,
+      status: "pending",
+    });
+
+    // 2. Second booking attempt on the same reserved worker must be rejected
+    const secondBooking = await db.execute(
+      createPublicBookingAtomicQuery({
+        workerCvId: wNullPublishedAt,
+        existingClientId: null,
+        clientName: "عميل ثان",
+        nationalId: null,
+        primaryPhone: "0559101002",
+        secondaryPhone: null,
+        hijriBirthDate: null,
+        trackingCode: "KFR-ORD-2026-9102",
+        visaNumber: null,
+        notes: "محاولة ثانية",
+        notificationTitle: "حجز مكرر",
+        notificationMessage: "يجب أن يرفض",
+        reservedUntil: holdDeadline,
+      }),
+    );
+    assert.equal(secondBooking.rows.length, 0);
+
+    const bookingCountAfterSecond = await pg.query<{ cnt: number }>(
+      "SELECT COUNT(*)::int AS cnt FROM booking_requests WHERE worker_cv_id = $1",
+      [wNullPublishedAt],
+    );
+    assert.equal(bookingCountAfterSecond.rows[0].cnt, 1);
+
+    // 3. Existing published_at timestamp is preserved on booking
+    const thirdBooking = await db.execute(
+      createPublicBookingAtomicQuery({
+        workerCvId: wExistingPublishedAt,
+        existingClientId: null,
+        clientName: "عميل ثالث",
+        nationalId: null,
+        primaryPhone: "0559101003",
+        secondaryPhone: null,
+        hijriBirthDate: null,
+        trackingCode: "KFR-ORD-2026-9103",
+        visaNumber: null,
+        notes: "حفظ تاريخ النشر الأصلي",
+        notificationTitle: "حجز جديد",
+        notificationMessage: "حفظ التاريخ",
+        reservedUntil: holdDeadline,
+      }),
+    );
+    assert.equal(thirdBooking.rows.length, 1);
+
+    const workerWithExistingAfter = await pg.query<{ status: string; published_at: Date }>(
+      "SELECT status, published_at FROM worker_cvs WHERE id = $1",
+      [wExistingPublishedAt],
+    );
+    assert.equal(workerWithExistingAfter.rows[0].status, "reserved");
+    assert.equal(new Date(workerWithExistingAfter.rows[0].published_at).toISOString(), existingPublishedAt);
+    assert.equal(
+      isPublicWorker(workerWithExistingAfter.rows[0].status, workerWithExistingAfter.rows[0].published_at),
+      true,
+    );
+
+    // 4. Private/unapproved worker remains unbookable and hidden
+    const privateBooking = await db.execute(
+      createPublicBookingAtomicQuery({
+        workerCvId: wPrivate,
+        existingClientId: null,
+        clientName: "عميل رابع",
+        nationalId: null,
+        primaryPhone: "0559101004",
+        secondaryPhone: null,
+        hijriBirthDate: null,
+        trackingCode: "KFR-ORD-2026-9104",
+        visaNumber: null,
+        notes: "محاولة حجز سيرة خاصة",
+        notificationTitle: "غير مسموح",
+        notificationMessage: "غير مسموح",
+        reservedUntil: holdDeadline,
+      }),
+    );
+    assert.equal(privateBooking.rows.length, 0);
+
+    const privateAfter = await pg.query<{ status: string; published_at: Date | null }>(
+      "SELECT status, published_at FROM worker_cvs WHERE id = $1",
+      [wPrivate],
+    );
+    assert.equal(privateAfter.rows[0].status, "pending_admin_review");
+    assert.equal(privateAfter.rows[0].published_at, null);
+    assert.equal(isPublicWorker(privateAfter.rows[0].status, privateAfter.rows[0].published_at), false);
   } finally {
     await pg.close();
   }

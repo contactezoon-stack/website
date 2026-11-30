@@ -58,6 +58,18 @@ test("production route smoke checks and per-document CSP", async () => {
       assert.doesNotMatch(csp, /googletagmanager|facebook/);
       assert.doesNotMatch(html, /snapchat-pixel|google-tag-init/);
     }
+    if (path === "/") {
+      assert.doesNotMatch(html, /id="global-page-loader"/);
+      const hero = html.match(/<main\b[^>]*><section\b[^>]*>[\s\S]*?<\/section>/);
+      assert.ok(hero, "expected the actual hero in the initial HTML");
+      const firstDeferredSection = html.search(/\bhidden id="S:/);
+      assert.ok(firstDeferredSection < 0 || hero.index < firstDeferredSection, "the hero must be visible before deferred sections");
+      assert.match(hero[0], /<h1\b/);
+      const banners = hero[0].match(/<img\b[^>]*>/g) ?? [];
+      assert.equal(banners.length, 1, "only the initial banner should be requested on entry");
+      assert.match(banners[0], /loading="eager"/);
+      assert.match(banners[0], /fetchpriority="high"/i);
+    }
     return nonce;
   }));
   assert.equal(new Set(nonces.filter(Boolean)).size, 5);

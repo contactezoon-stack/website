@@ -83,7 +83,10 @@ export function createPublicBookingAtomicQuery(params: {
   return sql`
     WITH reserved_worker AS (
       UPDATE worker_cvs
-      SET status = 'reserved', updated_at = now()
+      SET
+        status = 'reserved',
+        published_at = COALESCE(published_at, now()),
+        updated_at = now()
       WHERE id = CAST(${params.workerCvId} AS uuid)
         AND status = 'published'
       RETURNING id, reference_code, full_name_ar, full_name_en

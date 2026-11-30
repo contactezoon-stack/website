@@ -7,11 +7,9 @@ import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { HomeHero } from "@/components/home-hero";
 import { HomePartners } from "@/components/home-partners";
-import { HomeServices } from "@/components/home-services";
 import { HomeCountries } from "@/components/home-countries";
 import { HomeCustomerService } from "@/components/home-customer-service";
 import { HomeJourneyHub } from "@/components/home-journey-hub";
-import { HomeReviews } from "@/components/home-reviews";
 import { HomeContact } from "@/components/home-contact";
 
 // 1. Elegant Fade Up (نقية وهادئة)
@@ -22,20 +20,6 @@ const fadeUpVariants: Variants = {
     y: 0,
     transition: {
       duration: 0.65,
-      ease: "easeOut",
-    },
-  },
-};
-
-// 2. Blur & Glass Reveal (ظهور ضبابي فاخر وعصري)
-const blurRevealVariants: Variants = {
-  hidden: { opacity: 0, y: 30, filter: "blur(10px)" },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: {
-      duration: 0.8,
       ease: "easeOut",
     },
   },
@@ -54,34 +38,15 @@ const slideInLeftVariants: Variants = {
   },
 };
 
-// 4. Perspective Zoom Reveal (تكبير عميق للأقسام التفاعلية وآراء العملاء)
-const zoomRevealVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.95, y: 30 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      duration: 0.7,
-      ease: "easeOut",
-    },
-  },
-};
-
 import type { PublicPricingPackage } from "@/types/country";
 import type { CustomerRep } from "@/data/customer-reps";
 
-interface HomeViewProps {
+interface HomeDetailsProps {
   initialPackages?: PublicPricingPackage[];
   initialSupportStaff?: CustomerRep[];
-  heroBannerImages?: string[];
 }
 
-export function HomeView({
-  initialPackages,
-  initialSupportStaff,
-  heroBannerImages = [],
-}: HomeViewProps = {}) {
+export function HomeView({ children }: { children: React.ReactNode }) {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -102,8 +67,19 @@ export function HomeView({
 
       <main className="flex-1 overflow-hidden">
         {/* 2. Grand Hero Section */}
-        <HomeHero heroBannerImages={heroBannerImages} />
+        <HomeHero />
+        {children}
+      </main>
 
+      <Footer />
+      <FloatingContact />
+    </div>
+  );
+}
+
+export function HomeDetails({ initialPackages, initialSupportStaff }: HomeDetailsProps) {
+  return (
+    <>
         {/* 3. Domestic Labor Packages & Authorized Countries (Curved Overlapping Sheet over Hero) */}
         <motion.div
           initial="hidden"
@@ -149,13 +125,6 @@ export function HomeView({
         >
           <HomeContact />
         </motion.div>
-      </main>
-
-      {/* 10. Luxury Multi-Column Footer */}
-      <Footer />
-
-      {/* 11. Floating Support Widget */}
-      <FloatingContact />
-    </div>
+    </>
   );
 }
