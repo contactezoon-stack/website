@@ -10,8 +10,8 @@ export default function GlobalLoading() {
       dir="rtl"
     >
       {/* Background Soft Ambient Glows */}
-      <div className="absolute top-1/3 -right-24 w-80 h-80 bg-[#207281]/10 dark:bg-[#207281]/25 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/3 -left-24 w-80 h-80 bg-teal-300/15 dark:bg-teal-400/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/3 -right-24 w-80 h-80 bg-[#207281]/10 dark:bg-[#207281]/25 rounded-full blur-3xl pointer-events-none " />
+      <div className="absolute bottom-1/3 -left-24 w-80 h-80 bg-teal-300/15 dark:bg-teal-400/15 rounded-full blur-3xl pointer-events-none  " />
 
       {/* Main Loader Content */}
       <div className="relative z-10 flex flex-col items-center text-center">
@@ -19,7 +19,7 @@ export default function GlobalLoading() {
         <div className="relative w-24 h-24 mb-6 flex items-center justify-center">
           {/* Outer Rotating Glowing Ring */}
           <div className="absolute inset-0 rounded-full border-3 border-transparent border-t-[#207281] dark:border-t-teal-400 border-r-[#207281]/40 dark:border-r-teal-400/40 border-b-teal-400/20 dark:border-b-teal-400/30 animate-spin [animation-duration:1.2s]" />
-          
+
           {/* Inner Counter-Rotating Soft Ring */}
           <div className="absolute inset-1.5 rounded-full border-2 border-transparent border-b-[#0a2c3d]/60 dark:border-b-teal-200/50 border-l-[#207281]/30 dark:border-l-teal-500/30 animate-spin [animation-duration:2s] [animation-direction:reverse]" />
 
