@@ -13,6 +13,34 @@ import {
   verifyContractOwnerFactor,
 } from "@/lib/functional/track-mapper";
 import { findBookingTrackingStatus } from "@/lib/functional/booking-tracking";
+import { sanedLinked, sanedTrack } from "@/lib/saned/client";
+
+/** A booking (W…) or a contract kept in Saned. Nothing about it is said before its owner's last four digits are right. */
+async function trackInSaned(number: string, phone?: string): Promise<TrackSearchResult> {
+  if (!/^[A-Z0-9-]{4,40}$/.test(number)) return { success: false, error: "not_found" };
+  const digits = normalizeDigits(phone || "").replace(/\D/g, "");
+  if (!digits) return { success: true, askPhoneFor: number };
+  if (digits.length < 4) return { success: false, error: "verification_failed" };
+
+  const res = await sanedTrack(number, digits.slice(-4));
+  if (!res.ok) {
+    if (res.status === 404 || res.status === 422) return { success: false, error: "verification_failed" };
+    if (res.status === 429) return { success: false, error: "rate_limited" };
+    console.error(`Saned: order not read (${res.status} ${res.error})`);
+    return { success: false, error: "server_error" };
+  }
+  const found = res.data;
+  if (found.type === "request") {
+    return {
+      success: true,
+      saned: { number, status: found.status === "cancelled" ? "cancelled" : "waiting", label: found.status_label, steps: [], expectedArrival: null, arrivalDate: null },
+    };
+  }
+  return {
+    success: true,
+    saned: { number, status: found.status, label: found.status_label, steps: found.steps, expectedArrival: found.expected_arrival, arrivalDate: found.arrival_date },
+  };
+}
 
 /**
  * Look up a booking status (KFR-ORD-...) or search public contract status.
@@ -47,6 +75,8 @@ export async function getTrackOrderByQueryAction(
       const booking = await findBookingTrackingStatus(db, bookingCode);
       return booking ? { success: true, booking } : { success: false, error: "not_found" };
     }
+
+    if (sanedLinked() && /^W[A-Z0-9]{8}$/.test(bookingCode)) return await trackInSaned(bookingCode, verificationInput);
 
     const cleanDigits = rawNormalized.replace(/\D/g, "");
     const isTenDigits = cleanDigits.length === 10;
@@ -138,6 +168,8 @@ export async function getTrackOrderByQueryAction(
       return { success: true, data: trackOrder };
     }
 
+    // Not among the site's own contracts: the newer ones are in Saned.
+    if (sanedLinked()) return await trackInSaned(bookingCode.replace(/\s+/g, ""), verificationInput);
     return { success: false, error: "not_found" };
   } catch (error: unknown) {
     console.error("Error in getTrackOrderByQueryAction:", error);

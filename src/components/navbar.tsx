@@ -12,12 +12,14 @@ import { useTheme } from "@/lib/theme/theme-context";
 import { BrandLogo } from "@/components/brand-logo";
 import { trackContactWhatsApp } from "@/lib/tracking/pixel-events";
 import { useSystemSettings } from "@/context/settings-context";
+import { useSanedLinked } from "@/context/site-extras";
 
 export function Navbar() {
   const pathname = usePathname();
   const { locale, setLocale, t } = useTranslation();
   const { effectiveMode, toggleMode } = useTheme();
   const { getWhatsAppUrl, whatsappDisplay } = useSystemSettings();
+  const linked = useSanedLinked();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -47,6 +49,7 @@ export function Navbar() {
       href: "/workers",
       label: locale === "en" ? "Worker CVs" : "السير الذاتية",
     },
+    ...(linked ? [{ href: "/rental", label: locale === "en" ? "Workers for rent" : "عاملات التأجير" }] : []),
     { href: "/procedures", label: t.nav.officialSteps },
     { href: "/procedures#faq", label: t.nav.faq },
     { href: "/contact", label: t.nav.contact },

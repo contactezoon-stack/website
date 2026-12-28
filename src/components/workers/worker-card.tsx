@@ -25,6 +25,7 @@ import {
 import { WhatsAppIcon } from "@/components/ui/social-icons";
 
 import { WorkerCV } from "@/types/worker";
+import { maleMaritalAr } from "@/lib/saned/map";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
 import { OfficialCvSheet } from "./official-cv-sheet";
@@ -73,10 +74,14 @@ export const WorkerCard = React.memo(function WorkerCard({
   // Religion formatted
   const religionDisplay =
     locale === "en"
-      ? worker.religion === "muslim"
+      ? worker.religion === "unknown"
+        ? "-"
+        : worker.religion === "muslim"
         ? "Muslim"
         : "Non-Muslim"
-      : worker.religion === "muslim"
+      : worker.religion === "unknown"
+        ? "-"
+        : worker.religion === "muslim"
         ? "مسلم/ة"
         : "غير مسلم/ة";
 
@@ -88,12 +93,14 @@ export const WorkerCard = React.memo(function WorkerCard({
           married: "Married",
           divorced: "Divorced",
           widowed: "Widowed",
+          unknown: "-",
         }[worker.maritalStatus] || "Single"
-      : {
+      : maleMaritalAr(worker) || {
           single: "عازبة",
           married: "متزوجة",
           divorced: "مطلقة",
           widowed: "أرملة",
+          unknown: "-",
         }[worker.maritalStatus] || "عازبة";
 
   // Absolute CV URL for QR code
@@ -286,12 +293,20 @@ export const WorkerCard = React.memo(function WorkerCard({
                       {locale === "en" ? "Monthly Salary" : "الراتب الشهري"}
                     </span>
                     <div className="text-sm font-black text-teal-300 leading-tight font-sans whitespace-nowrap">
-                      {worker.monthlySalary
-                        ? worker.monthlySalary.toLocaleString()
-                        : "1,500"}{" "}
-                      <span className="text-xs font-bold text-white">
-                        {locale === "en" ? "SAR" : "ر.س"}
-                      </span>
+                      {worker.saned && !worker.monthlySalary ? (
+                        <span className="block text-xs font-bold text-white whitespace-normal text-center">
+                          {locale === "en" ? "Ask the office" : "يُحدد مع المكتب"}
+                        </span>
+                      ) : (
+                        <>
+                          {worker.monthlySalary
+                            ? worker.monthlySalary.toLocaleString()
+                            : "1,500"}{" "}
+                          <span className="text-xs font-bold text-white">
+                            {locale === "en" ? "SAR" : "ر.س"}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -366,7 +381,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                             ? worker.professionEn || "Domestic Worker"
                             : worker.professionAr || "عاملة منزلية"}
                         </span>
-                        {worker.fullNameAr && (
+                        {worker.fullNameAr && worker.fullNameAr !== worker.fullNameEn && worker.fullNameAr !== worker.professionAr && (
                           <>
                             <span className="text-slate-500 text-xs">
                               •
@@ -415,7 +430,7 @@ export const WorkerCard = React.memo(function WorkerCard({
                           {locale === "en" ? "Age" : "السن"}
                         </span>
                         <span className="font-bold text-[#0a2c3d]">
-                          {worker.age} {locale === "en" ? "Years" : "سنة"}
+                          {worker.age ? `${worker.age} ${locale === "en" ? "Years" : "سنة"}` : "-"}
                         </span>
                       </div>
                       <div>
@@ -449,7 +464,8 @@ export const WorkerCard = React.memo(function WorkerCard({
                     </div>
                   </div>
 
-                  {/* Section 2: وثيقة السفر */}
+                  {/* Section 2: وثيقة السفر (a CV from Saned never carries the passport) */}
+                  {!worker.saned && (
                   <div className="mb-2.5">
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <div className="w-1 h-3 bg-[#207281] rounded-full" />
@@ -487,8 +503,10 @@ export const WorkerCard = React.memo(function WorkerCard({
                       </div>
                     </div>
                   </div>
+                  )}
 
                   {/* Section 3: المهارات */}
+                  {(!worker.saned || worker.saned.otherSkills.length > 0 || Object.values(worker.skills ?? {}).some(Boolean)) && (
                   <div className="mb-2">
                     <div className="flex items-center gap-1.5 mb-1.5">
                       <div className="w-1 h-3 bg-[#207281] rounded-full" />
@@ -523,8 +541,19 @@ export const WorkerCard = React.memo(function WorkerCard({
                           ✓ {locale === "en" ? "Elderly Care" : "كبار سن"}
                         </span>
                       )}
+                      {worker.skills?.infantsCare && worker.saned && (
+                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold">
+                          ✓ {locale === "en" ? "Infants" : "رضع"}
+                        </span>
+                      )}
+                      {worker.saned?.otherSkills.map((skill) => (
+                        <span key={skill} className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-xs font-bold">
+                          ✓ {skill}
+                        </span>
+                      ))}
                     </div>
                   </div>
+                  )}
                 </div>
 
                 {/* Footer in mini card */}
@@ -694,6 +723,7 @@ export const WorkerCard = React.memo(function WorkerCard({
         {/* ========================================================== */}
         <div className="py-2.5 flex items-center justify-center gap-3.5 border-b border-slate-100">
           {/* Button 1: Video Interview Player */}
+          {(!worker.saned || worker.videoUrl) && (
           <button
             type="button"
             onClick={handlePlayVideo}
@@ -710,6 +740,7 @@ export const WorkerCard = React.memo(function WorkerCard({
           >
             <Play className="w-5 h-5 fill-white ms-0.5 group-hover/btn:scale-110 transition-transform" />
           </button>
+          )}
 
           {/* Button 2: Download / Print CV */}
           <button

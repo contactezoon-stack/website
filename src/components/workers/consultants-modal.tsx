@@ -63,6 +63,7 @@ export function ConsultantsModal({
   return createPortal(
     <div className="fixed inset-0 z-[9999] bg-[#061822]/85 flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
       <div
+        data-staff-direct
         className="bg-white rounded-3xl max-w-4xl w-full my-auto max-h-[92vh] overflow-y-auto shadow-2xl shadow-[#0a2c3d]/25 border border-slate-100 relative animate-in fade-in zoom-in-95 duration-150 scrollbar-thin flex flex-col transform-gpu will-change-transform"
         dir={direction}
       >
@@ -133,10 +134,15 @@ export function ConsultantsModal({
                     </span>
                   </div>
                   <div className="text-[11px] text-white/80 mt-0.5 truncate">
-                    {worker.nationalityAr} • {worker.professionAr} •{" "}
-                    <span className="font-mono font-bold text-teal-300">
-                      {worker.monthlySalary} ر.س / شهرياً
-                    </span>
+                    {worker.nationalityAr} • {worker.professionAr}
+                    {worker.monthlySalary > 0 && (
+                      <>
+                        {" "}•{" "}
+                        <span className="font-mono font-bold text-teal-300">
+                          {worker.monthlySalary} ر.س / شهرياً
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -146,7 +152,7 @@ export function ConsultantsModal({
                   {isAr ? "تكلفة الاستقدام" : "Price"}
                 </div>
                 <div className="text-sm font-black text-teal-300 font-mono">
-                  {worker.recruitmentPrice.toLocaleString()} ر.س
+                  {worker.recruitmentPrice ? `${worker.recruitmentPrice.toLocaleString()} ر.س` : isAr ? "تواصل معنا" : "Contact us"}
                 </div>
               </div>
             </div>

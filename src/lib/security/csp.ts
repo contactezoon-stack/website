@@ -7,7 +7,9 @@ const advertisingDestinations = [
 
 export function buildContentSecurityPolicy(nonce: string, admin: boolean, development = false) {
   const ads = admin ? "" : " " + advertisingDestinations.join(" ");
-  const images = "'self' data: blob: https:";
+  // A Saned running on the same computer, while developing only.
+  const local = development ? " http://localhost:*" : "";
+  const images = "'self' data: blob: https:" + local;
   const frames = admin ? "'self'" : "'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com";
   return [
     "default-src 'self'",
@@ -15,7 +17,7 @@ export function buildContentSecurityPolicy(nonce: string, admin: boolean, develo
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https:",
     "img-src " + images,
-    "media-src 'self' blob: https:",
+    "media-src 'self' blob: https:" + local,
     `connect-src 'self'${admin ? " https://*.r2.cloudflarestorage.com" : ""}${development ? " ws: wss:" : ""}${ads}`,
     "frame-src " + frames + ads,
     "worker-src 'self' blob:",

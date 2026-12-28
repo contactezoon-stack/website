@@ -78,6 +78,9 @@ import { cookies, headers } from "next/headers";
 import { defaultLocale, type Locale, localeDirections } from "@/i18n/config";
 import { ThemeProvider, ColorMode, BrandTheme } from "@/lib/theme/theme-context";
 import { getSystemSettingsAction } from "@/lib/actions/settings";
+import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
+import { sanedLinked } from "@/lib/saned/client";
+import { SiteExtrasProvider } from "@/context/site-extras";
 import { PublicTracking } from "@/components/tracking/public-tracking";
 import { safeBrandColor, safeBrandFont } from "@/lib/security/theme";
 import { publicDomain } from "@/lib/r2";
@@ -103,7 +106,7 @@ export default async function SiteDocument({ children, tracking = false }: { chi
       : "teal";
 
   // Fetch tracking pixels configuration
-  const settingsRes = await getSystemSettingsAction().catch(() => null);
+  const [settingsRes, staff] = await Promise.all([getSystemSettingsAction().catch(() => null), tracking ? getPublicSupportStaffAction() : []]);
   const settings = settingsRes?.settings;
   const customFont = safeBrandFont(settings?.customFontUrl, publicDomain);
   const currentFontObj = getBrandFontById(settings?.brandFont);
@@ -209,7 +212,13 @@ export default async function SiteDocument({ children, tracking = false }: { chi
           </Suspense>
           <SettingsProvider initialSettings={settings}>
             <I18nProvider initialLocale={initialLocale}>
-              {children}
+              {tracking ? (
+                <SiteExtrasProvider linked={sanedLinked()} staff={staff}>
+                  {children}
+                </SiteExtrasProvider>
+              ) : (
+                children
+              )}
               {tracking && <PublicTracking nonce={nonce} isTrackingEnabled={settings?.isTrackingEnabled}
                 snapchatPixelId={settings?.snapchatPixelId} tiktokPixelId={settings?.tiktokPixelId}
                 metaPixelId={settings?.metaPixelId} googleTagId={settings?.googleTagId}

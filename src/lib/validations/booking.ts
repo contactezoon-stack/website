@@ -126,6 +126,8 @@ export const publicBookingSchema = z.object({
     .optional()
     .or(z.literal("")),
   workerCvId: z.string().min(1, "معرف العاملة مطلوب"),
+  /** The customer agreed that the office uses these to contact them. Needed when the site is linked with Saned. */
+  consent: z.boolean().optional(),
   notes: z.string().optional().or(z.literal("")),
 });
 

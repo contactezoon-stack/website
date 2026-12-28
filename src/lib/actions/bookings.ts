@@ -28,6 +28,9 @@ import {
 import { resolvePublicClientOwnership } from "@/lib/functional/client-protection";
 import { publicBookingSchema, type CreateBookingPublicInput } from "@/lib/validations/booking";
 import { safeWorkerPublicMediaUrl } from "@/lib/security/worker-media-access";
+import { sanedBook, sanedLinked } from "@/lib/saned/client";
+import { refreshSanedCvs } from "@/lib/saned/refresh";
+import { bookingMessage, saudiMobile } from "@/lib/saned/map";
 
 // ==========================================
 // Types
@@ -825,6 +828,34 @@ export async function deleteBookingAction(bookingId: string): Promise<{
   }
 }
 
+/** Linked with Saned: the booking goes there («طلبات الموقع») and keeps the worker for the customer. */
+async function bookInSaned(input: CreateBookingPublicInput): Promise<{ success: boolean; trackingCode?: string; reservedUntil?: string; error?: string }> {
+  const phone = saudiMobile(normalizeDigits(input.clientPhone));
+  if (!phone) return { success: false, error: "رقم الجوال 10 أرقام يبدأ بـ 05" };
+  if (input.consent !== true) return { success: false, error: "يرجى الموافقة على استخدام بياناتك للتواصل معك" };
+
+  const res = await sanedBook({
+    cv_code: input.workerCvId,
+    name: input.clientName.trim().slice(0, 80),
+    phone,
+    city: input.clientCity?.trim().slice(0, 60) || null,
+    message: bookingMessage(input),
+    consent: true,
+  });
+  // Booked, held by someone else or gone: either way what the site shows of her is old now.
+  if (res.ok || res.status === 404 || res.status === 409) {
+    refreshSanedCvs();
+    revalidatePath("/workers");
+    revalidatePath(`/workers/${input.workerCvId}`);
+  }
+  if (res.ok) return { success: true, trackingCode: res.data.reference, reservedUntil: res.data.held_until ?? undefined };
+
+  // Saned's own words are for the customer in these; anything else is the site's fault and stays in the log.
+  if ([404, 409, 422, 429].includes(res.status)) return { success: false, error: Object.values(res.fields ?? {})[0] || res.message };
+  console.error(`Saned: booking not sent (${res.status} ${res.error})`);
+  return { success: false, error: "تعذر إتمام طلب الحجز، يرجى المحاولة لاحقاً أو التواصل معنا عبر واتساب" };
+}
+
 // ==========================================
 // 5. Submit New Booking from Public Site (/workers/[id])
 // ==========================================
@@ -854,6 +885,8 @@ export async function submitPublicBookingAction(rawInput: CreateBookingPublicInp
     }
 
     const input = parseResult.data;
+    if (sanedLinked()) return await bookInSaned(input);
+
     const cleanPhone = normalizeDigits(input.clientPhone).replace(/\s+/g, "");
     const cleanId = input.clientIdNumber?.trim() ? normalizeDigits(input.clientIdNumber) : null;
     const cleanName = input.clientName.trim();

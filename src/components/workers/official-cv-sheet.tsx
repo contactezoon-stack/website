@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { WorkerCV } from "@/types/worker";
+import { maleMaritalAr } from "@/lib/saned/map";
 import {
   Printer,
   Share2,
@@ -165,22 +166,23 @@ export function OfficialCvSheet({
 
   // Religion formatted
   const religionDisplay =
-    worker.religion === "muslim" ? "مسلم/ة" : "غير مسلم/ة";
+    worker.religion === "unknown" ? "-" : worker.religion === "muslim" ? "مسلم/ة" : "غير مسلم/ة";
 
   // Marital Status formatted
-  const maritalDisplay = {
+  const maritalDisplay = maleMaritalAr(worker) || {
     single: "عازبة",
     married: "متزوجة",
     divorced: "مطلقة",
     widowed: "أرملة",
+    unknown: "-",
   }[worker.maritalStatus] || "عازبة";
 
   // Education formatted
   const educationDisplay =
-    worker.educationLevelAr || worker.educationLevelEn || "ثانوية عامة";
+    worker.educationLevelAr || worker.educationLevelEn || (worker.saned ? "-" : "ثانوية عامة");
 
   // Real skills array based strictly on database input
-  const skillsList = [
+  const allSkills = [
     {
       name: "التنظيف المنزلي",
       hasSkill: !!worker.skills?.cleaning,
@@ -222,6 +224,13 @@ export function OfficialCvSheet({
       label: worker.skills?.specialNeedsCare ? "تجيد (نعم)" : "لا تجيد",
     },
   ];
+  // A CV from Saned lists what she can do; what it doesn't mention isn't a «no».
+  const skillsList = worker.saned
+    ? [
+        ...allSkills.filter((skill) => skill.hasSkill && skill.name !== "تعلم الطبخ السعودي"),
+        ...worker.saned.otherSkills.map((name) => ({ name, hasSkill: true, label: "تجيد (نعم)" })),
+      ]
+    : allSkills;
 
   return (
     <div className={`relative ${isModal ? "p-1 sm:p-4 max-w-5xl w-full mx-auto" : "w-full"}`}>
@@ -381,7 +390,7 @@ export function OfficialCvSheet({
                   الراتب الشهري
                 </span>
                 <div className="text-xl sm:text-2xl font-black text-white tracking-tight drop-shadow-sm font-sans print:text-lg">
-                  {worker.monthlySalary.toLocaleString()} ريال / شهر
+                  {worker.monthlySalary ? `${worker.monthlySalary.toLocaleString()} ريال / شهر` : "يُحدد مع المكتب"}
                 </div>
               </div>
 
@@ -494,7 +503,7 @@ export function OfficialCvSheet({
                   <span className="text-base font-extrabold text-[#185a66] print:text-xs">
                     {worker.professionAr || "عاملة منزلية"}
                   </span>
-                  {worker.fullNameAr && (
+                  {worker.fullNameAr && worker.fullNameAr !== worker.fullNameEn && worker.fullNameAr !== worker.professionAr && (
                     <>
                       <span className="text-slate-300">•</span>
                       <span className="text-sm font-bold text-slate-700 print:text-xs">
@@ -535,27 +544,31 @@ export function OfficialCvSheet({
                     </span>
                   </div>
 
+                  {!worker.saned && (
                   <div>
                     <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">تاريخ الميلاد</span>
                     <span className="font-bold text-[#0a2c3d] font-mono">
                       {worker.dateOfBirth || "-"}
                     </span>
                   </div>
+                  )}
 
                   {/* Column 2 */}
                   <div>
                     <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">السن</span>
                     <span className="font-extrabold text-[#0a2c3d]">
-                      {worker.age} سنة
+                      {worker.age ? `${worker.age} سنة` : "-"}
                     </span>
                   </div>
 
+                  {!worker.saned && (
                   <div>
                     <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">مكان الميلاد / القدوم</span>
                     <span className="font-bold text-[#0a2c3d]">
                       {worker.cityOfOriginAr || worker.cityOfOriginEn || worker.nationalityAr}
                     </span>
                   </div>
+                  )}
 
                   <div>
                     <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">الوزن</span>
@@ -575,7 +588,7 @@ export function OfficialCvSheet({
                   <div>
                     <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">عدد الاطفال</span>
                     <span className="font-bold text-[#0a2c3d]">
-                      {worker.numberOfKids ?? 0}
+                      {worker.saned ? (worker.saned.children ?? "-") : (worker.numberOfKids ?? 0)}
                     </span>
                   </div>
 
@@ -594,6 +607,13 @@ export function OfficialCvSheet({
                     </span>
                   </div>
 
+                  {worker.saned ? (
+                  <div>
+                    <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">اللغات</span>
+                    <span className="font-bold text-[#0a2c3d]">{worker.saned.languages.join("، ") || "-"}</span>
+                  </div>
+                  ) : (
+                  <>
                   <div>
                     <span className="text-slate-600 block text-xs mb-0.5 font-medium print:text-[9px]">اللغة العربية</span>
                     <span className="font-bold text-[#0a2c3d]">
@@ -619,6 +639,8 @@ export function OfficialCvSheet({
                         : "لا تجيد"}
                     </span>
                   </div>
+                  </>
+                  )}
                 </div>
               </div>
             </div>
@@ -626,6 +648,7 @@ export function OfficialCvSheet({
             {/* ========================================================== */}
             {/* SECTION 2: تفاصيل جواز السفر والوثائق (Real Fields Only)   */}
             {/* ========================================================== */}
+            {!worker.saned && (
             <div className="mb-6 print:mb-2">
               <div className="flex items-center gap-2 mb-3 print:mb-1">
                 <div className="w-1.5 h-4 bg-[#207281] rounded-full print:h-3" />
@@ -673,10 +696,12 @@ export function OfficialCvSheet({
                 </div>
               </div>
             </div>
+            )}
 
             {/* ========================================================== */}
             {/* SECTION 3: المهارات الفعلية المسجلة (Exact Database Skills) */}
             {/* ========================================================== */}
+            {skillsList.length > 0 && (
             <div className="mb-6 print:mb-2">
               <div className="flex items-center gap-2 mb-3 print:mb-1">
                 <div className="w-1.5 h-4 bg-[#207281] rounded-full print:h-3" />
@@ -715,6 +740,7 @@ export function OfficialCvSheet({
                 </div>
               </div>
             </div>
+            )}
 
             {/* ========================================================== */}
             {/* SECTION 4: الخبرات السابقة المسجلة (Real Experience Only)  */}
@@ -757,7 +783,7 @@ export function OfficialCvSheet({
                             {exp.positionAr || exp.position || "عاملة منزلية"}
                           </td>
                           <td className="py-2.5 px-3 bg-[#fafbfc] print:py-1 print:px-2">
-                            {exp.durationYears} {exp.durationYears === 1 ? "سنة" : "سنوات"}
+                            {exp.durationYears ? `${exp.durationYears} ${exp.durationYears === 1 ? "سنة" : "سنوات"}` : "-"}
                           </td>
                         </tr>
                       ))}
@@ -767,12 +793,16 @@ export function OfficialCvSheet({
               ) : (
                 <div className="bg-[#fafbfc] border border-slate-200 rounded-xl p-3.5 text-center print:p-2">
                   <span className="font-extrabold text-sm text-[#0a2c3d] block mb-1 print:text-xs print:mb-0.5">
-                    {worker.experienceType === "has_gcc_exp"
+                    {worker.experienceType === "unknown"
+                      ? "لم تُذكر خبرة سابقة في السيرة"
+                      : worker.experienceType === "has_gcc_exp"
                       ? "خبرات عمل مهنية سابقة"
                       : "استقدام لأول مرة (جديدة بدون خبرات سابقة)"}
                   </span>
                   <p className="text-xs text-slate-500 print:text-[10px]">
-                    {worker.experienceType === "has_gcc_exp"
+                    {worker.saned
+                      ? [worker.experienceYears ? `سنوات الخبرة: ${worker.experienceYears}` : "", worker.saned.experienceText].filter(Boolean).join("، ")
+                      : worker.experienceType === "has_gcc_exp"
                       ? `خبرة مهنية مسجلة لمدة ${worker.experienceYears || 2} سنوات.`
                       : "عاملة جديدة مؤهلة ومدربة وخضعت للفحص الطبي المعتمد قبل الاستقدام."}
                   </p>
