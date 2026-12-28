@@ -8,7 +8,7 @@ import { WorkerCV, ReligionType, MaritalStatusType, LanguageLevel, WorkerStatus,
 import { getErrorMessage } from "@/lib/utils/error";
 import { getCurrentSession } from "@/lib/auth/session";
 import { resolveNationality, canonicalizeNationality } from "@/lib/utils/nationality";
-import { canonicalizeProfession } from "@/lib/utils/profession";
+import { canonicalizeProfession, OTHER_PROFESSIONS } from "@/lib/utils/profession";
 
 import { canManageInternalModule, hasModuleCapability, type SessionUser } from "@/lib/auth/roles";
 import { getWorkerAgencyOptions } from "@/lib/workers/agency-options";
@@ -18,6 +18,8 @@ import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { mayAttachWorkerMedia } from "@/lib/security/worker-media";
 import { getWorkerMediaId, safeWorkerPublicMediaUrl } from "@/lib/security/worker-media-access";
 import { releaseExpiredReservationsQuery } from "@/lib/functional/booking-queries";
+import { sanedCv, sanedCvs, sanedLinked } from "@/lib/saned/client";
+import { filterWorkers, mapSanedCv } from "@/lib/saned/map";
 
 function maskPassportServer(passportNumber: string | null | undefined): string {
   const clean = (passportNumber || "").trim();
@@ -32,6 +34,7 @@ export interface WorkerFiltersInput {
   status?: string;
   nationality?: string;
   profession?: string;
+  gender?: string;
   religion?: string;
   agencyId?: string;
   experience?: string;
@@ -158,6 +161,10 @@ async function listWorkers(filters: WorkerFiltersInput | undefined, session: Ses
       conditions.push(eq(workerCvs.religion, filters.religion as ReligionType));
     }
 
+    if (filters?.gender === "female" || filters?.gender === "male") {
+      conditions.push(eq(workerCvs.gender, filters.gender));
+    }
+
     // Profession filter (Supports canonical IDs and Arabic descriptions)
     if (filters?.profession && filters.profession !== "all") {
       const canonical = canonicalizeProfession(filters.profession);
@@ -206,7 +213,8 @@ async function listWorkers(filters: WorkerFiltersInput | undefined, session: Ses
           )
         );
       } else {
-        conditions.push(ilike(workerCvs.profession, `%${filters.profession}%`));
+        const words = OTHER_PROFESSIONS.find((p) => p.id === canonical)?.nameAr.split(" / ")[0];
+        conditions.push(ilike(workerCvs.profession, `%${words ?? filters.profession}%`));
       }
     }
 
@@ -425,6 +433,23 @@ async function listWorkers(filters: WorkerFiltersInput | undefined, session: Ses
 // 2. Create Worker CV Action
 // ==========================================
 export async function getPublicWorkersAction(filters?: WorkerFiltersInput) {
+  // Linked with Saned, every worker comes from there. The page filters and pages them itself, so it gets them all.
+  if (sanedLinked()) {
+    const [cvs, countries] = await Promise.all([sanedCvs(), db.select().from(recruitmentCountries).catch(() => [])]);
+    const all = cvs.map((cv) => mapSanedCv(cv, countries));
+    const workers = filterWorkers(all, filters);
+    const reserved = all.filter((w) => w.status === "reserved").length;
+    return {
+      workers,
+      /** Before the filters: the numbers beside them are counted from these. */
+      everyone: all,
+      total: workers.length,
+      page: 1,
+      limit: workers.length,
+      totalPages: 1,
+      stats: { total: all.length, published: all.length - reserved, pendingReview: 0, reserved, contracted: 0 },
+    };
+  }
   return listWorkers(filters, null);
 }
 
@@ -1119,6 +1144,11 @@ export async function deleteWorkerCvAction(workerId: string): Promise<{ success:
 // 5. Get Single Worker by ID or Reference Code (DB)
 // ==========================================
 export async function getWorkerByIdAction(idOrRef: string): Promise<WorkerCV | null> {
+  if (sanedLinked()) {
+    const [cv, countries] = await Promise.all([sanedCv((idOrRef || "").trim()), db.select().from(recruitmentCountries).catch(() => [])]);
+    return cv ? mapSanedCv(cv, countries) : null;
+  }
+
   try {
     const cleanKey = (idOrRef || "").trim();
     if (!cleanKey) return null;

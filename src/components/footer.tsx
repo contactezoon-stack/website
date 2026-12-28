@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
+import { useSanedLinked } from "@/context/site-extras";
 import {
   XTwitterIcon,
   InstagramIcon,
@@ -27,6 +28,7 @@ import {
 
 export function Footer() {
   const { t, locale, direction } = useTranslation();
+  const linked = useSanedLinked();
   const {
     getWhatsAppUrl,
     whatsappDisplay,
@@ -229,6 +231,17 @@ export function Footer() {
                   <span>{t.nav.chooseWorker}</span>
                 </Link>
               </li>
+              {linked && (
+                <li>
+                  <Link
+                    href="/rental"
+                    className="hover:text-[#288596] dark:hover:text-teal-300 transition-colors flex items-center gap-1.5"
+                  >
+                    <ChevronIcon className="w-3.5 h-3.5 text-[#288596] dark:text-teal-400" />
+                    <span>{locale === "en" ? "Workers for rent" : "عاملات التأجير"}</span>
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link
                   href="/track"

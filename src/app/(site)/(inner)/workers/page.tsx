@@ -18,6 +18,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     params.nationality ||
       params.country ||
       params.profession ||
+      params.gender ||
       params.religion ||
       params.q ||
       params.search ||
@@ -66,6 +67,7 @@ export default async function WorkersPage({ searchParams }: PageProps) {
   const nationality = rawNat ? canonicalizeNationality(rawNat) : undefined;
   const rawProf = typeof resolvedParams.profession === "string" ? resolvedParams.profession : undefined;
   const profession = rawProf && rawProf !== "all" ? canonicalizeProfession(rawProf) : undefined;
+  const gender = typeof resolvedParams.gender === "string" ? resolvedParams.gender : undefined;
   const religion = typeof resolvedParams.religion === "string" ? resolvedParams.religion : undefined;
   const searchQuery = typeof (resolvedParams.q || resolvedParams.search) === "string"
     ? ((resolvedParams.q || resolvedParams.search) as string)
@@ -78,10 +80,11 @@ export default async function WorkersPage({ searchParams }: PageProps) {
   const page = isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
 
   // Fetch real workers directly from Neon PostgreSQL Database with server filtering & pagination
-  const { workers, total, totalPages } = await getPublicWorkersAction({
+  const result = await getPublicWorkersAction({
     status: "published",
     nationality,
     profession,
+    gender,
     religion,
     searchQuery,
     experience,
@@ -91,6 +94,7 @@ export default async function WorkersPage({ searchParams }: PageProps) {
     page,
     limit: 50,
   });
+  const { workers, total, totalPages } = result;
 
   return (
     <Suspense
@@ -102,6 +106,7 @@ export default async function WorkersPage({ searchParams }: PageProps) {
     >
       <WorkersCatalogView
         initialWorkers={workers}
+        everyone={"everyone" in result ? result.everyone : undefined}
         initialTotal={total}
         initialPage={page}
         initialTotalPages={totalPages}

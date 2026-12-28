@@ -9,6 +9,7 @@ import { FloatingContact } from "@/components/floating-contact";
 import type { TrackSearchResult } from "@/types/track";
 import { useTranslation } from "@/i18n/context";
 import { getTrackOrderByQueryAction } from "@/lib/actions/track";
+import { SanedPhoneForm, SanedProgressCard } from "@/components/track/saned-track";
 import { normalizeDigits } from "@/lib/utils/digits";
 import {
   Search,
@@ -228,6 +229,10 @@ export function TrackView() {
                   : "جاري جلب أحدث بيانات المعاملة"}
               </p>
             </div>
+          ) : searchResult?.success && "askPhoneFor" in searchResult ? (
+            <SanedPhoneForm key={searchResult.askPhoneFor} number={searchResult.askPhoneFor} onFound={setSearchResult} />
+          ) : searchResult?.success && "saned" in searchResult ? (
+            <SanedProgressCard order={searchResult.saned} />
           ) : selectedBooking && bookingCopy ? (
             <div role="status" className="bg-white rounded-3xl border border-slate-200/80 p-10 text-center max-w-lg mx-auto shadow-xs">
               <div className="w-16 h-16 rounded-2xl bg-[#f0f8f9] text-[#207281] flex items-center justify-center mx-auto mb-4">

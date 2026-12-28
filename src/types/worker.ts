@@ -56,8 +56,8 @@ export interface WorkerCV {
   cityOfOriginAr: string;
   cityOfOriginEn: string;
   gender: "female" | "male";
-  religion: ReligionType;
-  maritalStatus: MaritalStatusType;
+  religion: ReligionType | "unknown";
+  maritalStatus: MaritalStatusType | "unknown";
   numberOfKids: number;
   heightCm?: number;
   weightKg?: number;
@@ -81,7 +81,7 @@ export interface WorkerCV {
 
   // Skills & Experience
   skills: WorkerSkills;
-  experienceType: ExperienceType;
+  experienceType: ExperienceType | "unknown";
   experienceYears: number;
   workExperience: WorkExperienceItem[];
 
@@ -95,12 +95,21 @@ export interface WorkerCV {
   isFeatured?: boolean;
   medicalFit: boolean; // Wafid clearance
   createdAt: string;
+
+  /** Only on a worker who comes from Saned (src/lib/saned): what the site's own fields can't hold. */
+  saned?: {
+    children: number | null;
+    languages: string[];
+    otherSkills: string[];
+    experienceText: string | null;
+  };
 }
 
 export interface WorkerFilterState {
   searchQuery: string;
   nationality: string; // "all" or specific
   profession: string; // "all" or specific
+  gender: string; // "all" | "female" | "male"
   religion: string; // "all" | "muslim" | "non_muslim"
   experience: string; // "all" | "first_timer" | "has_gcc_exp"
   maritalStatus: string; // "all" | "single" | "married" | ...

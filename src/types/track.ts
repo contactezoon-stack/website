@@ -107,7 +107,20 @@ export interface PublicTrackSummary {
   stages: PublicTrackSummaryStage[];
 }
 
+/** An order or a booking kept in Saned, as its owner sees it. */
+export interface SanedTracking {
+  number: string;
+  status: "waiting" | "in_progress" | "done" | "cancelled";
+  label: string;
+  steps: { key: string; label: string; state: "done" | "current" | "todo" }[];
+  expectedArrival: string | null;
+  arrivalDate: string | null;
+}
+
 export type TrackSearchResult =
+  /** Saned may have it: the last four digits of the customer's mobile are needed first. */
+  | { success: true; askPhoneFor: string; data?: never; summary?: never; booking?: never }
+  | { success: true; saned: SanedTracking; data?: never; summary?: never; booking?: never }
   | { success: true; data: TrackOrder; summary?: never; booking?: never }
   | { success: true; summary: PublicTrackSummary; data?: never; booking?: never }
   | { success: true; booking: BookingTrackingResult; data?: never; summary?: never }
