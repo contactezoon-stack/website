@@ -15,12 +15,14 @@ import { FloatingContact } from "@/components/floating-contact";
 import { WorkerCard } from "./worker-card";
 import { BookingModal } from "./booking-modal";
 import { WorkersFilters } from "./workers-filters";
+import { SpecialRequestStrip } from "@/components/requests/request-dialog";
 import { NATIONALITIES_LIST, PROFESSIONS_LIST } from "@/data/workers-data";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
 import {
   matchesProfession,
   canonicalizeProfession,
+  OTHER_PROFESSIONS,
 } from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
 import {
@@ -45,6 +47,8 @@ import {
 
 interface WorkersCatalogViewProps {
   initialWorkers?: WorkerCV[];
+  /** Every worker before the filters (when linked with Saned), for the numbers beside them. */
+  everyone?: WorkerCV[];
   initialTotal?: number;
   initialPage?: number;
   initialTotalPages?: number;
@@ -52,6 +56,7 @@ interface WorkersCatalogViewProps {
 
 export function WorkersCatalogView({
   initialWorkers,
+  everyone,
   initialTotal,
   initialPage = 1,
   initialTotalPages = 1,
@@ -75,6 +80,7 @@ export function WorkersCatalogView({
     searchQuery: "",
     nationality: "all",
     profession: "all",
+    gender: "all",
     religion: "all",
     experience: "all",
     maritalStatus: "all",
@@ -91,6 +97,7 @@ export function WorkersCatalogView({
       searchParams.get("nationality") || searchParams.get("country");
     const nat = rawNat ? canonicalizeNationality(rawNat) : undefined;
     const rawProf = searchParams.get("profession");
+    const gender = searchParams.get("gender");
     const rel = searchParams.get("religion");
     const q = searchParams.get("q") || searchParams.get("search");
     const rawPage = searchParams.get("page");
@@ -104,11 +111,12 @@ export function WorkersCatalogView({
         : undefined;
 
     const timer = window.setTimeout(() => {
-      if (nat || prof || rel || q) {
+      if (nat || prof || gender || rel || q) {
         setFilters((prev) => ({
           ...prev,
           nationality: nat && nat !== "all" ? nat : "all",
           profession: prof || "all",
+          gender: gender === "female" || gender === "male" ? gender : "all",
           religion: rel || "all",
           searchQuery: q || "",
         }));
@@ -117,6 +125,7 @@ export function WorkersCatalogView({
           searchQuery: "",
           nationality: "all",
           profession: "all",
+          gender: "all",
           religion: "all",
           experience: "all",
           maritalStatus: "all",
@@ -136,6 +145,8 @@ export function WorkersCatalogView({
       params.set("nationality", updated.nationality);
     if (updated.profession && updated.profession !== "all")
       params.set("profession", updated.profession);
+    if (updated.gender && updated.gender !== "all")
+      params.set("gender", updated.gender);
     if (updated.religion && updated.religion !== "all")
       params.set("religion", updated.religion);
     if (updated.searchQuery?.trim())
@@ -217,6 +228,11 @@ export function WorkersCatalogView({
     // Profession
     if (filters.profession !== "all") {
       result = result.filter((w) => matchesProfession(w, filters.profession));
+    }
+
+    // Women / men
+    if (filters.gender !== "all") {
+      result = result.filter((w) => w.gender === filters.gender);
     }
 
     // Religion
@@ -376,9 +392,9 @@ export function WorkersCatalogView({
                 filters={filters}
                 onFilterChange={handleFilterChange}
                 onResetFilters={handleResetFilters}
-                totalCount={baseWorkers.length}
+                totalCount={(everyone ?? baseWorkers).length}
                 filteredCount={filteredWorkers.length}
-                workers={baseWorkers}
+                workers={everyone ?? baseWorkers}
               />
             </aside>
 
@@ -485,6 +501,7 @@ export function WorkersCatalogView({
               {/* Active Filter Chips / Badges */}
               {(filters.nationality !== "all" ||
                 filters.profession !== "all" ||
+                filters.gender !== "all" ||
                 filters.religion !== "all" ||
                 filters.experience !== "all" ||
                 filters.maritalStatus !== "all" ||
@@ -534,10 +551,10 @@ export function WorkersCatalogView({
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#207281]/30 text-[#0a2c3d] font-bold text-xs shadow-2xs">
                       <span>
                         {locale === "en"
-                          ? PROFESSIONS_LIST.find(
+                          ? [...PROFESSIONS_LIST, ...OTHER_PROFESSIONS].find(
                               (p) => p.id === filters.profession,
                             )?.nameEn
-                          : PROFESSIONS_LIST.find(
+                          : [...PROFESSIONS_LIST, ...OTHER_PROFESSIONS].find(
                               (p) => p.id === filters.profession,
                             )?.nameAr}
                       </span>
@@ -552,6 +569,29 @@ export function WorkersCatalogView({
                             ? "Remove profession filter"
                             : "إزالة فلتر المهنة"
                         }
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  )}
+
+                  {/* Women / Men Chip */}
+                  {filters.gender !== "all" && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#207281]/30 text-[#0a2c3d] font-bold text-xs shadow-2xs">
+                      <span>
+                        {filters.gender === "male"
+                          ? locale === "en"
+                            ? "Men"
+                            : "رجالي"
+                          : locale === "en"
+                            ? "Women"
+                            : "نسائي"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleFilterChange({ gender: "all" })}
+                        className="hover:text-red-600 transition-colors cursor-pointer"
+                        title={locale === "en" ? "Remove filter" : "إزالة الفلتر"}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -750,6 +790,7 @@ export function WorkersCatalogView({
                   </button>
                 </div>
               )}
+              <SpecialRequestStrip />
             </div>
           </div>
         </section>

@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title: `السيرة الذاتية: ${worker.fullNameAr} (${worker.referenceCode}) | شركة كفاءة`,
-    description: `تفاصيل السيرة الذاتية للعاملة المنزلية ${worker.fullNameAr} من ${worker.nationalityAr}. العمر: ${worker.age} سنة، المهنة: ${worker.professionAr}${priceText} عبر مساند.`,
+    description: `تفاصيل السيرة الذاتية للعاملة المنزلية ${worker.fullNameAr} من ${worker.nationalityAr}. ${worker.age ? `العمر: ${worker.age} سنة، ` : ""}المهنة: ${worker.professionAr}${priceText} عبر مساند.`,
     robots: {
       index: isIndexable,
       follow: true,

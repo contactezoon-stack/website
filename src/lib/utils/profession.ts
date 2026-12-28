@@ -4,7 +4,8 @@
  * URL slugs (e.g. "domestic_worker", "cook", "nanny", "elderly_care", "housemaid"), and English terms.
  */
 
-export type CanonicalProfessionId = "domestic_worker" | "nanny" | "cook" | "elderly_care";
+export type CanonicalProfessionId = "domestic_worker" | "nanny" | "cook" | "elderly_care" | OtherProfessionId;
+type OtherProfessionId = "driver" | "house_guard" | "gardener" | "nurse" | "male_worker";
 
 export interface ProfessionMeta {
   id: CanonicalProfessionId;
@@ -13,7 +14,7 @@ export interface ProfessionMeta {
   keywords: string[];
 }
 
-export const PROFESSIONS_META: Record<CanonicalProfessionId, ProfessionMeta> = {
+export const PROFESSIONS_META: Record<Exclude<CanonicalProfessionId, OtherProfessionId>, ProfessionMeta> = {
   domestic_worker: {
     id: "domestic_worker",
     nameAr: "عاملة منزلية",
@@ -40,12 +41,25 @@ export const PROFESSIONS_META: Record<CanonicalProfessionId, ProfessionMeta> = {
   },
 };
 
+/** Jobs that are a list of their own, never among the housemaids. The page lists one only when it has someone. */
+export const OTHER_PROFESSIONS: { id: OtherProfessionId; nameAr: string; nameEn: string; words: RegExp }[] = [
+  { id: "driver", nameAr: "سائق خاص", nameEn: "Private Driver", words: /سائق|driver/i },
+  { id: "house_guard", nameAr: "حارس منزل", nameEn: "House Guard", words: /حارس|guard/i },
+  { id: "gardener", nameAr: "مزارع", nameEn: "Gardener", words: /مزارع|gardener/i },
+  { id: "nurse", nameAr: "ممرض / ممرضة منزلية", nameEn: "Home Nurse", words: /ممرض|nurse/i },
+  { id: "male_worker", nameAr: "عامل منزلي", nameEn: "Male Domestic Worker", words: /(^|\s)عامل(\s|$)/ },
+];
+
+const otherProfession = (text?: string | null) => OTHER_PROFESSIONS.find((p) => p.id === text || p.words.test(text || ""))?.id;
+
 /**
  * Resolves any raw profession string or slug into its primary canonical ID.
  */
 export function canonicalizeProfession(raw?: string | null): CanonicalProfessionId {
   if (!raw) return "domestic_worker";
   const clean = raw.toLowerCase().trim();
+  const other = otherProfession(clean);
+  if (other) return other;
 
   // Cook matchers
   if (
@@ -110,6 +124,9 @@ export function matchesProfession(
   if (!targetProfId || targetProfId === "all") return true;
 
   const target = canonicalizeProfession(targetProfId);
+  // A driver or a guard is only that, whatever his skills.
+  const other = otherProfession(worker.professionAr || worker.profession);
+  if (other || OTHER_PROFESSIONS.some((p) => p.id === target)) return other === target;
   const text = `${worker.profession || ""} ${worker.professionAr || ""} ${worker.professionEn || ""}`.toLowerCase();
 
   switch (target) {

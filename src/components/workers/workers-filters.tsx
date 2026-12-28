@@ -16,7 +16,7 @@ import { WhatsAppIcon } from "@/components/ui/social-icons";
 import { WorkerFilterState, WorkerCV } from "@/types/worker";
 import { NATIONALITIES_LIST, PROFESSIONS_LIST } from "@/data/workers-data";
 import { canonicalizeNationality } from "@/lib/utils/nationality";
-import { matchesProfession } from "@/lib/utils/profession";
+import { matchesProfession, OTHER_PROFESSIONS } from "@/lib/utils/profession";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
 
@@ -45,6 +45,7 @@ export function WorkersFilters({
     filters.searchQuery !== "",
     filters.nationality !== "all",
     filters.profession !== "all",
+    filters.gender !== "all",
     filters.religion !== "all",
     filters.experience !== "all",
     filters.maritalStatus !== "all",
@@ -53,9 +54,18 @@ export function WorkersFilters({
 
   const isFiltered = activeFiltersCount > 0;
 
+  // The numbers beside the countries and jobs follow the chosen side (women or men).
+  const ofGender = (workers ?? []).filter((w) => filters.gender === "all" || w.gender === filters.gender);
+
+  // Changing the side drops a chosen job that nobody on the new side has.
+  const chooseGender = (gender: string) => {
+    const kept = (workers ?? []).some((w) => (gender === "all" || w.gender === gender) && matchesProfession(w, filters.profession));
+    onFilterChange({ gender, ...(kept ? {} : { profession: "all" }) });
+  };
+
   // Helper: get count per nationality
   const getNationalityCount = (natId: string) => {
-    const list = workers ?? [];
+    const list = ofGender;
     if (natId === "all") return list.length;
     const targetCanonical = canonicalizeNationality(natId);
     return list.filter((w) => {
@@ -66,7 +76,7 @@ export function WorkersFilters({
 
   // Helper: get count per profession
   const getProfessionCount = (profId: string) => {
-    const list = workers ?? [];
+    const list = ofGender;
     if (profId === "all") return list.length;
     return list.filter((w) => matchesProfession(w, profId)).length;
   };
@@ -164,6 +174,34 @@ export function WorkersFilters({
           </div>
         </div>
 
+        {/* Women / Men Filter */}
+        <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
+          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-2">
+            {locale === "en" ? "Women / Men" : "نسائي / رجالي"}
+          </label>
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f8fafb] dark:bg-[#071f2d] rounded-2xl border border-slate-200/80 dark:border-[#144358] text-xs">
+            {[
+              { id: "all", ar: "الكل", en: "All" },
+              { id: "female", ar: "نسائي", en: "Women" },
+              { id: "male", ar: "رجالي", en: "Men" },
+            ].map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                aria-pressed={filters.gender === g.id}
+                onClick={() => chooseGender(g.id)}
+                className={`py-2 rounded-xl font-bold transition-all cursor-pointer text-center text-xs ${
+                  filters.gender === g.id
+                    ? "bg-white dark:bg-[#165662] text-[#207281] dark:text-white shadow-2xs font-extrabold"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                {locale === "en" ? g.en : g.ar}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* 2. Nationality (Country) Filter */}
         <div className="pt-4 border-t border-slate-100 dark:border-[#144358]">
           <label className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block mb-2.5">
@@ -217,7 +255,12 @@ export function WorkersFilters({
             {locale === "en" ? "Profession" : "المهنة المطلوبة"}
           </label>
           <div className="space-y-1">
-            {PROFESSIONS_LIST.map((prof) => {
+            {[
+              ...PROFESSIONS_LIST.filter(
+                (p) => filters.gender !== "male" || p.id === "all" || filters.profession === p.id || getProfessionCount(p.id) > 0,
+              ),
+              ...OTHER_PROFESSIONS.filter((p) => filters.profession === p.id || getProfessionCount(p.id) > 0),
+            ].map((prof) => {
               const isSelected = filters.profession === prof.id;
               const count = getProfessionCount(prof.id);
               return (

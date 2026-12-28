@@ -129,6 +129,7 @@ export function HomeCustomerService({ staffList }: HomeCustomerServiceProps = {}
 
   return (
     <section
+      data-staff-direct
       id="customer-service"
       className="py-20 bg-gradient-to-b from-[#f8fafb] via-white to-[#f8fafb] dark:from-[#061822] dark:via-[#081d29] dark:to-[#061822] border-b border-[#e8edf0] dark:border-slate-800/80 relative overflow-hidden transition-colors duration-300"
       dir={direction}

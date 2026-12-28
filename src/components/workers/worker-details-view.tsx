@@ -7,6 +7,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { FloatingContact } from "@/components/floating-contact";
 import { WorkerCV } from "@/types/worker";
+import { maleMaritalAr } from "@/lib/saned/map";
 import { WorkerCard } from "./worker-card";
 import { useTranslation } from "@/i18n/context";
 import { isUnoptimizedImageSrc } from "@/lib/utils/image";
@@ -139,7 +140,9 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
 
   // Religion text
   const religionText =
-    worker.religion === "muslim"
+    worker.religion === "unknown"
+      ? "-"
+      : worker.religion === "muslim"
       ? locale === "en"
         ? "Muslim"
         : "مسلمة"
@@ -148,11 +151,12 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
       : "غير مسلمة";
 
   // Marital Status
-  const maritalText = {
+  const maritalText = (locale === "ar" && maleMaritalAr(worker)) || {
     single: locale === "en" ? "Single" : "عزباء",
     married: locale === "en" ? "Married" : "متزوجة",
     divorced: locale === "en" ? "Divorced" : "مطلقة",
     widowed: locale === "en" ? "Widowed" : "أرملة",
+    unknown: "-",
   }[worker.maritalStatus];
 
   // Similar workers (from live DB only; no synthetic mock fallback)
@@ -294,6 +298,7 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                     <span>{locale === "en" ? "Official Photo" : "الصورة الشخصية"}</span>
                   </button>
 
+                  {(!worker.saned || worker.videoUrl) && (
                   <button
                     type="button"
                     onClick={() => setActiveTab("video")}
@@ -306,10 +311,11 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                     <Video className="w-3.5 h-3.5 text-[#207281]" />
                     <span>
                       {locale === "en"
-                        ? `Video Interview (${worker.videoDuration})`
-                        : `فيديو المقابلة (${worker.videoDuration})`}
+                        ? `Video Interview${worker.videoDuration ? ` (${worker.videoDuration})` : ""}`
+                        : `فيديو المقابلة${worker.videoDuration ? ` (${worker.videoDuration})` : ""}`}
                     </span>
                   </button>
+                  )}
                 </div>
 
                 {/* Display Media */}
@@ -379,11 +385,13 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                                 ? "Watch Skill Interview Video"
                                 : "مشاهدة فيديو المقابلة والمهارات"}
                             </span>
-                            <span className="text-xs text-white/70 mt-1">
-                              {locale === "en"
-                                ? `Duration: ${worker.videoDuration} min`
-                                : `المدة: ${worker.videoDuration} دقيقة`}
-                            </span>
+                            {worker.videoDuration && (
+                              <span className="text-xs text-white/70 mt-1">
+                                {locale === "en"
+                                  ? `Duration: ${worker.videoDuration} min`
+                                  : `المدة: ${worker.videoDuration} دقيقة`}
+                              </span>
+                            )}
                           </div>
                         </>
                       ) : (
@@ -421,10 +429,16 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                         : "تكلفة الاستقدام عبر مساند"}
                     </span>
                     <div className="text-2xl sm:text-3xl font-black text-[#0a2c3d] tracking-tight">
-                      {worker.recruitmentPrice.toLocaleString()}{" "}
-                      <span className="text-sm font-bold text-[#207281]">
-                        {locale === "en" ? "SAR (VAT Incl.)" : "ر.س شامل الضريبة"}
-                      </span>
+                      {worker.recruitmentPrice ? (
+                        <>
+                          {worker.recruitmentPrice.toLocaleString()}{" "}
+                          <span className="text-sm font-bold text-[#207281]">
+                            {locale === "en" ? "SAR (VAT Incl.)" : "ر.س شامل الضريبة"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-lg">{locale === "en" ? "Contact us" : "تواصل معنا للسعر"}</span>
+                      )}
                     </div>
                   </div>
 
@@ -433,10 +447,16 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                       {locale === "en" ? "Monthly Salary" : "الراتب الشهري"}
                     </span>
                     <div className="text-lg font-black text-slate-700">
-                      {worker.monthlySalary.toLocaleString()}{" "}
-                      <span className="text-xs font-bold text-slate-500">
-                        {locale === "en" ? "SAR" : "ر.س"}
-                      </span>
+                      {worker.monthlySalary ? (
+                        <>
+                          {worker.monthlySalary.toLocaleString()}{" "}
+                          <span className="text-xs font-bold text-slate-500">
+                            {locale === "en" ? "SAR" : "ر.س"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-xs font-bold">{locale === "en" ? "Ask the office" : "يُحدد مع المكتب"}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -556,11 +576,14 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                     <span className="font-mono text-xs font-black text-[#207281] bg-[#f0f8f9] px-3 py-1 rounded-xl border border-[#207281]/25">
                       {worker.referenceCode}
                     </span>
+                    {worker.medicalFit && (
                     <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/60">
                       {locale === "en" ? "Wafid Medical Fit" : "لائق طبياً Wafid"}
                     </span>
+                    )}
                   </div>
 
+                  {!worker.saned && (
                   <span className="text-xs font-bold text-slate-500">
                     {locale === "en" ? "Passport:" : "رقم الجواز:"}{" "}
                     <span className="font-mono text-slate-800 font-bold">
@@ -568,6 +591,7 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                       {worker.passportNumber.slice(-2)}
                     </span>
                   </span>
+                  )}
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl font-black text-[#0a2c3d] tracking-tight">
@@ -594,7 +618,7 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                       {locale === "en" ? "Age" : "العمر"}
                     </span>
                     <span className="text-sm font-extrabold text-[#0a2c3d] block mt-0.5">
-                      {worker.age} {locale === "en" ? "Years" : "سنة"}
+                      {worker.age ? `${worker.age} ${locale === "en" ? "Years" : "سنة"}` : "-"}
                     </span>
                   </div>
 
@@ -625,7 +649,7 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                       {locale === "en" ? "Height & Weight" : "الطول والوزن"}
                     </span>
                     <span className="text-sm font-extrabold text-[#0a2c3d] block mt-0.5 font-mono">
-                      {worker.heightCm} {locale === "en" ? "cm" : "سم"} | {worker.weightKg} {locale === "en" ? "kg" : "كجم"}
+                      {worker.heightCm ? `${worker.heightCm} ${locale === "en" ? "cm" : "سم"}` : "-"} | {worker.weightKg ? `${worker.weightKg} ${locale === "en" ? "kg" : "كجم"}` : "-"}
                     </span>
                   </div>
 
@@ -635,8 +659,8 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                     </span>
                     <span className="text-xs font-bold text-[#0a2c3d] block mt-0.5 leading-snug">
                       {locale === "en"
-                        ? worker.educationLevelEn
-                        : worker.educationLevelAr}
+                        ? worker.educationLevelEn || "-"
+                        : worker.educationLevelAr || "-"}
                     </span>
                   </div>
                 </div>
@@ -650,6 +674,9 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                     : "إتقان اللغات ومستوى التواصل"}
                 </h3>
 
+                {worker.saned ? (
+                <p className="text-sm font-bold text-[#0a2c3d]">{worker.saned.languages.join("، ") || "-"}</p>
+                ) : (
                 <div className="space-y-4">
                   <div>
                     <div className="flex items-center justify-between text-xs font-bold mb-1.5">
@@ -731,6 +758,7 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                     </div>
                   </div>
                 </div>
+                )}
               </div>
 
               {/* 3. Skills Matrix (مصفوفة المهارات) */}
@@ -861,6 +889,13 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                       <span>-</span>
                     )}
                   </div>
+
+                  {worker.saned?.otherSkills.map((skill) => (
+                    <div key={skill} className="p-3.5 rounded-2xl border flex items-center justify-between bg-emerald-50/60 border-emerald-200/80 text-emerald-900">
+                      <span className="font-bold">{skill}</span>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -883,9 +918,11 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                           <span className="font-extrabold text-sm text-[#0a2c3d]">
                             {locale === "en" ? exp.country : exp.countryAr}
                           </span>
+                          {exp.durationYears > 0 && (
                           <span className="text-xs font-black text-[#207281] bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
                             {exp.durationYears} {locale === "en" ? "Years" : "سنوات"}
                           </span>
+                          )}
                         </div>
                         <p className="text-xs font-bold text-slate-600 mb-1">
                           {locale === "en" ? exp.position : exp.positionAr}
@@ -899,7 +936,13 @@ export function WorkerDetailsView({ worker, isStaff = false }: WorkerDetailsView
                 ) : (
                   <div className="bg-[#f8fafb] rounded-2xl p-5 text-center border border-slate-200/70">
                     <p className="text-xs font-bold text-slate-600">
-                      {locale === "en"
+                      {worker.saned
+                        ? worker.experienceType === "has_gcc_exp"
+                          ? [worker.experienceYears ? `${locale === "en" ? "Years of experience" : "سنوات الخبرة"}: ${worker.experienceYears}` : "", worker.saned.experienceText].filter(Boolean).join("، ")
+                          : worker.experienceType === "first_timer"
+                          ? locale === "en" ? "First time working abroad." : "أول مرة تعمل في الخارج."
+                          : locale === "en" ? "No previous experience is mentioned in the CV." : "لم تُذكر خبرة سابقة في السيرة."
+                        : locale === "en"
                         ? "First-Timer (No previous overseas employment - underwent local orientation training)."
                         : "عاملة جديدة أول مرة (لم يسبق لها العمل بالخارج، خضعت لدورة تأهيل وتدريب شاملة في بلدها)."}
                     </p>

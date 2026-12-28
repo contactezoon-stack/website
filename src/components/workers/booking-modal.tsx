@@ -34,6 +34,7 @@ import { WorkerCV } from "@/types/worker";
 import { useTranslation } from "@/i18n/context";
 import { useSystemSettings } from "@/context/settings-context";
 import { submitPublicBookingAction } from "@/lib/actions/bookings";
+import { saudiMobile } from "@/lib/saned/map";
 import { publicBookingSchema } from "@/lib/validations/booking";
 import { getDynamicAirportOptionsAction } from "@/lib/actions/airports";
 import type { AirportDropdownOption } from "@/types/airport";
@@ -669,6 +670,7 @@ export function BookingModal({
   const [visaNumber, setVisaNumber] = useState("");
   const [clientCity, setClientCity] = useState("");
   const [notes, setNotes] = useState("");
+  const [consent, setConsent] = useState(false);
   const [airportOptions, setAirportOptions] = useState<AirportDropdownOption[]>([]);
   const [selectedAirportCode, setSelectedAirportCode] = useState("");
 
@@ -696,6 +698,9 @@ export function BookingModal({
   const isReserved = worker.status === "reserved";
   const isContracted = worker.status === "contracted";
   const isUnavailable = isReserved || isContracted;
+  // The booking goes to Saned: a Saudi mobile and the customer's consent are needed, the ID and birth date aren't.
+  const viaSaned = Boolean(worker.saned);
+  const hasPrice = worker.recruitmentPrice > 0;
 
   // Trap focus inside dialog, restore trigger focus on close, support Escape & scroll lock
   useFocusTrap({
@@ -834,7 +839,7 @@ export function BookingModal({
       finalNotesParts.push(
         `مطار الوصول المفضل: ${selectedAirport.value}${
           airportAdditionalFee > 0
-            ? ` (رسوم المطار: ${airportAdditionalFee} ر.س - الإجمالي: ${totalRecruitmentPrice} ر.س)`
+            ? ` (رسوم المطار: ${airportAdditionalFee} ر.س${hasPrice ? ` - الإجمالي: ${totalRecruitmentPrice} ر.س` : ""})`
             : " (بدون رسوم إضافية)"
         }`
       );
@@ -873,6 +878,13 @@ export function BookingModal({
       return;
     }
 
+    if (viaSaned && !saudiMobile(validationResult.data.clientPhone)) {
+      const message = isAr ? "رقم الجوال 10 أرقام يبدأ بـ 05" : "Saudi mobile: 10 digits starting with 05";
+      setFieldErrors({ clientPhone: message });
+      setError(message);
+      return;
+    }
+
     setFieldErrors({});
     setIsSubmitting(true);
 
@@ -887,6 +899,7 @@ export function BookingModal({
         clientCity: validationResult.data.clientCity,
         workerCvId: worker.id,
         notes: finalNotes || undefined,
+        consent: viaSaned ? consent : undefined,
       });
 
       if (res.success) {
@@ -1022,6 +1035,7 @@ export function BookingModal({
                           {worker.nationalityAr} • {worker.professionAr}
                         </span>
                       </div>
+                      {worker.monthlySalary > 0 && (
                       <div className="text-[11px] text-white/80 flex items-center gap-2">
                         <span>
                           {isAr ? "الراتب الشهري:" : "Monthly Salary:"}{" "}
@@ -1030,6 +1044,7 @@ export function BookingModal({
                           </strong>
                         </span>
                       </div>
+                      )}
                     </div>
 
                     {/* Total Recruitment Price Box */}
@@ -1038,10 +1053,16 @@ export function BookingModal({
                         {isAr ? "تكلفة الاستقدام الإجمالية" : "Total Recruitment Fee"}
                       </div>
                       <div className="text-base sm:text-lg font-black text-teal-300 font-mono leading-tight">
-                        {totalRecruitmentPrice.toLocaleString()}{" "}
-                        <span className="text-[10px] font-sans font-bold">ر.س</span>
+                        {hasPrice ? (
+                          <>
+                            {totalRecruitmentPrice.toLocaleString()}{" "}
+                            <span className="text-[10px] font-sans font-bold">ر.س</span>
+                          </>
+                        ) : (
+                          <span className="text-xs font-sans">{isAr ? "تواصل معنا" : "Contact us"}</span>
+                        )}
                       </div>
-                      {airportAdditionalFee > 0 ? (
+                      {!hasPrice ? null : airportAdditionalFee > 0 ? (
                         <div className="text-[9px] text-teal-300 font-semibold mt-0.5">
                           {worker.recruitmentPrice.toLocaleString()} + {airportAdditionalFee.toLocaleString()} (مطار {selectedAirport?.cityNameAr})
                         </div>
@@ -1175,7 +1196,7 @@ export function BookingModal({
                           disabled={isUnavailable}
                           value={clientPhone}
                           onChange={handlePhoneChange}
-                          placeholder="05XXXXXXXX أو رقم دولي"
+                          placeholder={viaSaned ? "05XXXXXXXX" : "05XXXXXXXX أو رقم دولي"}
                           dir="ltr"
                           className={`w-full px-3.5 py-2.5 bg-slate-50/70 border rounded-xl font-mono font-bold focus:outline-hidden focus:bg-white focus:ring-3 focus:ring-[#207281]/15 transition-all text-xs ${
                             fieldErrors.clientPhone
@@ -1348,8 +1369,8 @@ export function BookingModal({
                           <span>💡</span>
                           <span>
                             {isAr
-                              ? `رسوم المطار لهذا المسار: +${airportAdditionalFee.toLocaleString()} ر.س (المجموع الكلي: ${totalRecruitmentPrice.toLocaleString()} ر.س)`
-                              : `Airport surcharge: +${airportAdditionalFee} SAR (Total: ${totalRecruitmentPrice} SAR)`}
+                              ? `رسوم المطار لهذا المسار: +${airportAdditionalFee.toLocaleString()} ر.س${hasPrice ? ` (المجموع الكلي: ${totalRecruitmentPrice.toLocaleString()} ر.س)` : ""}`
+                              : `Airport surcharge: +${airportAdditionalFee} SAR${hasPrice ? ` (Total: ${totalRecruitmentPrice} SAR)` : ""}`}
                           </span>
                         </p>
                       ) : (
@@ -1360,6 +1381,7 @@ export function BookingModal({
                     </div>
 
                     {/* National ID / Iqama */}
+                    {!viaSaned && (
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="font-bold text-slate-700 truncate">
@@ -1411,8 +1433,10 @@ export function BookingModal({
                         </p>
                       )}
                     </div>
+                    )}
 
                     {/* Hijri Birth Date / Iqama Expiry */}
+                    {!viaSaned && (
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="font-bold text-slate-700 truncate text-[11px] sm:text-xs">
@@ -1448,6 +1472,7 @@ export function BookingModal({
                         {isAr ? "سنة / شهر / يوم للتحقق بمساند" : "YYYY/MM/DD for Musaned verification"}
                       </p>
                     </div>
+                    )}
                   </div>
                 </div>
 
@@ -1534,6 +1559,24 @@ export function BookingModal({
                     </span>
                   </div>
                 </div>
+
+                {viaSaned && !isUnavailable && (
+                  <label className="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed cursor-pointer">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 shrink-0 accent-[#207281] cursor-pointer"
+                    />
+                    <span>
+                      {isAr ? "أوافق على استخدام بياناتي للتواصل معي بخصوص هذا الطلب، حسب " : "I agree to be contacted about this request, under the "}
+                      <Link href="/privacy" target="_blank" className="font-bold text-[#207281] underline">
+                        {isAr ? "سياسة الخصوصية" : "privacy policy"}
+                      </Link>
+                    </span>
+                  </label>
+                )}
 
                 {/* SECTION 5: LUXURY CALL TO ACTION BUTTON */}
                 <div className="pt-2">
