@@ -22,6 +22,8 @@ const load = cache(async (path: string) => {
   const contact = await getContact();
   const site = await getSiteData(contact, route.workerId);
   if (route.workerId && !site.requested) return null;
+  // rental workers live in Saned only
+  if (route.page === "rental" && !site.data.linked) return null;
   return { route, contact, ...site };
 });
 
@@ -35,7 +37,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     return {
       ...BASE_METADATA,
       title,
-      description: `تفاصيل السيرة الذاتية للعاملة المنزلية ${cv.fullNameAr} من ${cv.nationalityAr}. العمر: ${cv.age} سنة، المهنة: ${cv.professionAr}${price} عبر مساند.`,
+      description: `تفاصيل السيرة الذاتية للعاملة المنزلية ${cv.fullNameAr} من ${cv.nationalityAr}. ${cv.age ? `العمر: ${cv.age} سنة، ` : ""}المهنة: ${cv.professionAr}${price} عبر مساند.`,
       robots: { index: cv.status === "published", follow: true },
       alternates: { canonical: `/workers/${encodeURIComponent(cv.id)}` },
       openGraph: { title, images: [cv.personalPhotoUrl || "/logo.png"] },
@@ -73,7 +75,7 @@ export default async function DesignV2Page({ params }: PageProps) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
       <div style={{ display: "contents" }} suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: renderBody(route.workerId ? "profile" : route.page, contact) }} />
+        dangerouslySetInnerHTML={{ __html: renderBody(route.workerId ? "profile" : route.page, contact, data.linked) }} />
       <SiteBridge data={data} />
     </>
   );

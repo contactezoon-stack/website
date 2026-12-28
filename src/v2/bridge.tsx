@@ -3,14 +3,16 @@
 import { useEffect } from "react";
 import type { submitPublicBookingAction } from "@/lib/actions/bookings";
 import type { submitCampaignLeadAction } from "@/lib/actions/campaign-leads";
+import type { submitSanedRequestAction } from "@/lib/actions/saned-requests";
 import type { getTrackOrderByQueryAction } from "@/lib/actions/track";
 import { trackContactWhatsApp, trackLeadConversion } from "@/lib/tracking/pixel-events";
 import type { SiteData } from "./data";
 
 type Booking = Parameters<typeof submitPublicBookingAction>[0];
+type SanedRequest = Parameters<typeof submitSanedRequestAction>[0];
 type Lead = Parameters<typeof submitCampaignLeadAction>[0];
 
-async function post<T>(action: "book" | "lead" | "track", input: object): Promise<T> {
+async function post<T>(action: "book" | "lead" | "request" | "track", input: object): Promise<T> {
   const response = await fetch("/api/site", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -34,6 +36,11 @@ const api = {
         source: input.campaignSlug === "offer" ? "campaign_landing_page" : "contact_page_form",
       });
     }
+    return result;
+  },
+  async request(input: SanedRequest) {
+    const result = await post<Awaited<ReturnType<typeof submitSanedRequestAction>>>("request", input);
+    if (result.success) trackLeadConversion({ name: input.name, phone: input.phone, source: input.cvCode ? "rental_request" : "special_request" });
     return result;
   },
   track: (query: string, verification?: string) => 

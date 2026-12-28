@@ -12,7 +12,7 @@ import {
   campaignLeads,
 } from "@/db/schema";
 import { eq, desc, and, or, sql, notInArray } from "drizzle-orm";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { getCurrentSession } from "@/lib/auth/session";
 import { canManageInternalModule } from "@/lib/auth/roles";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -28,7 +28,8 @@ import {
 import { resolvePublicClientOwnership } from "@/lib/functional/client-protection";
 import { publicBookingSchema, type CreateBookingPublicInput } from "@/lib/validations/booking";
 import { safeWorkerPublicMediaUrl } from "@/lib/security/worker-media-access";
-import { sanedBook, sanedCacheTag, sanedLinked } from "@/lib/saned/client";
+import { sanedBook, sanedLinked } from "@/lib/saned/client";
+import { refreshSanedCvs } from "@/lib/saned/refresh";
 import { bookingMessage, saudiMobile } from "@/lib/saned/map";
 
 // ==========================================
@@ -843,7 +844,7 @@ async function bookInSaned(input: CreateBookingPublicInput): Promise<{ success: 
   });
   // Booked, held by someone else or gone: either way what the site shows of her is old now.
   if (res.ok || res.status === 404 || res.status === 409) {
-    updateTag(sanedCacheTag);
+    refreshSanedCvs();
     revalidatePath("/workers");
     revalidatePath(`/workers/${input.workerCvId}`);
   }

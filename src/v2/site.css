@@ -1773,3 +1773,24 @@ aside.fixed div{display:flex;gap:8px;justify-content:center;margin-top:10px}
 aside[aria-label="تفضيلات الإعلانات"].fixed button{border:1px solid rgba(10,44,61,.18);border-radius:99px;padding:8px 22px;text-decoration:none}
 .nf{min-height:70vh;display:grid;place-content:center;text-align:center;gap:14px;padding:120px 20px}
 .nf .btn{justify-self:center}
+.consent-f{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.7;color:var(--mute);margin:0 0 14px;cursor:pointer}
+.consent-f input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--teal)}
+.consent-f a{color:var(--teal);text-decoration:underline}
+.rq-g{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.rq-g[hidden]{display:none!important}
+.rq-w{grid-column:1/-1}
+.rent-sec{padding-top:28px}
+.staff{display:grid;gap:10px;margin-top:16px}
+.staff div{display:flex;gap:8px}
+.staff a{display:flex;align-items:center;gap:12px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(10,44,61,.12);padding:12px 14px}
+.staff a.w{flex:1;min-width:0}
+.staff a.w>span:nth-child(2){flex:1;min-width:0}
+.staff b,.staff small{display:block}
+.staff small{color:var(--mute)}
+.staff svg{width:22px;height:22px;color:#15803d;flex:none}
+@media(min-width:1101px) and (max-width:1380px){.nav a{padding-inline:8px;font-size:14px}}
+.modal .in-f textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid rgba(10,44,61,.1);border-radius:14px;padding:12px 14px;resize:vertical}
+.pane>p.form-err{color:#b3403a;font-size:14px;margin-bottom:12px}
+.av-ok.held{background:#6b7780}
+.cv-facts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.cv-facts:empty{display:none}

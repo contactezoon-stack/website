@@ -15,7 +15,7 @@ const html = `<div class="toast" id="toast"></div>
         <div class="lic-line"><span><svg><use href="#i-shield"/></svg>مساند 4027836</span><span><svg><use href="#i-doc"/></svg>س.ت 1131317540</span></div>
         <div class="soc"><a href="https://twitter.com/kafaa_rec" target="_blank" rel="noopener" aria-label="X"><svg><use href="#i-x2"/></svg></a><a href="https://instagram.com/kafaa_rec" target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#i-ig"/></svg></a><a href="https://tiktok.com/@kafaa_rec" target="_blank" rel="noopener" aria-label="TikTok"><svg><use href="#i-tt"/></svg></a><a href="https://snapchat.com/add/kafaa_rec" target="_blank" rel="noopener" aria-label="Snapchat"><svg><use href="#i-sc"/></svg></a></div>
       </div>
-      <div class="f-col"><button class="f-t" type="button">الوصول السريع</button><div class="f-b"><a href="/workers">اختيار العمالة</a><a href="/packages">باقات الاستقدام</a><a href="/track">تتبّع حالة الطلب</a><a href="/procedures#p2">الوثائق والمتطلبات</a><a href="/procedures#p5">الأسئلة الشائعة</a><a href="/about">عن كفاءة</a><a href="/offer">صفحة العرض</a></div></div>
+      <div class="f-col"><button class="f-t" type="button">الوصول السريع</button><div class="f-b"><a href="/workers">اختيار العمالة</a><a href="/rental" data-saned>عاملات التأجير</a><a href="/packages">باقات الاستقدام</a><a href="/track">تتبّع حالة الطلب</a><a href="/procedures#p2">الوثائق والمتطلبات</a><a href="/procedures#p5">الأسئلة الشائعة</a><a href="/about">عن كفاءة</a><a href="/offer">صفحة العرض</a></div></div>
       <div class="f-col"><button class="f-t" type="button">سياسات الخدمة</button><div class="f-b"><ul class="pol"><li>تأشيرة عمل رسمية فقط</li><li>عقود موثّقة عبر مساند</li><li>فحص طبي معتمد Wafid</li><li>ضمان استبدال 90 يومًا</li></ul><a href="/privacy">سياسة الخصوصية</a><a href="/terms">الشروط والأحكام</a></div></div>
       <div class="f-contact">
         <h4>التواصل والمقر</h4>
@@ -50,6 +50,7 @@ const html = `<div class="toast" id="toast"></div>
     <label class="in-f"><span>هل عندك تأشيرة عمالة منزلية؟</span><select id="bkHas"><option>نعم، عندي تأشيرة</option><option>لا، أحتاج مساعدة في إصدارها</option></select></label>
     <label class="in-f"><span>رقم التأشيرة (إن وجد)</span><input class="num" id="bkVisa" inputmode="numeric" maxlength="10" placeholder="19XXXXXXXX"><small class="err"></small></label>
     <label class="in-f"><span>المدينة</span><select id="bkCity"><option>عنيزة / القصيم</option><option>بريدة</option><option>الرياض</option><option>جدة</option><option>الدمام</option><option>مدينة أخرى</option></select></label>
+    <label class="consent-f"><input type="checkbox" id="bkOk"><span>أوافق على استخدام بياناتي للتواصل معي بخصوص هذا الطلب، حسب <a href="/privacy" target="_blank">سياسة الخصوصية</a></span></label>
     <p class="form-err" id="bkErr" role="alert"></p>
     <button class="btn" style="width:100%" data-next id="bkSend">تأكيد الحجز</button>
   </div>
@@ -58,6 +59,24 @@ const html = `<div class="toast" id="toast"></div>
     <h3>تم حجز السيرة باسمك</h3><p>رقم الحجز <b class="num ltr" id="bkCode"></b></p>
     <ol class="nextsteps"><li>يتواصل معك مستشارك خلال 15 دقيقة على واتساب</li><li>يوصلك العقد الموحّد في مساند للتوقيع والدفع</li><li>تتابع كل مرحلة من صفحة التتبّع برقم الحجز</li></ol>
     <button class="btn" style="width:100%" id="doneM">تمام</button>
+  </div>
+</div></div>
+<div class="modal" id="rqModal" data-lenis-prevent><div class="box">
+  <button class="icon-btn x" id="rqX" aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+  <form class="pane on" id="rqForm" novalidate>
+    <h3 id="rqT"></h3><p id="rqP"></p>
+    <div class="rq-g" id="rqSpec"></div>
+    <div class="rq-g" id="rqRent"><label class="in-f"><span>مدة التأجير</span><input class="num" id="rqQty" inputmode="numeric" maxlength="4" placeholder="مثال: 2"></label><label class="in-f"><span>الوحدة</span><select id="rqPer"></select></label><label class="in-f rq-w"><span>تاريخ البداية</span><input type="date" id="rqDate"></label></div>
+    <label class="in-f"><span id="rqNL"></span><textarea id="rqNotes" rows="3" maxlength="700"></textarea></label>
+    <div class="rq-g"><label class="in-f"><span>الاسم *</span><input id="rqName" required maxlength="80" autocomplete="name"></label><label class="in-f"><span>الجوال *</span><input id="rqPhone" required inputmode="tel" maxlength="16" autocomplete="tel" placeholder="05XXXXXXXX"></label><label class="in-f rq-w"><span>المدينة</span><input id="rqCity" maxlength="60"></label></div>
+    <label class="consent-f"><input type="checkbox" id="rqOk"><span>أوافق على استخدام بياناتي للتواصل معي بخصوص هذا الطلب، حسب <a href="/privacy" target="_blank">سياسة الخصوصية</a></span></label>
+    <p class="form-err" id="rqErr" role="alert"></p>
+    <button class="btn" style="width:100%" id="rqSend">إرسال الطلب</button>
+  </form>
+  <div class="pane center" id="rqDone">
+    <svg class="okmark" viewBox="0 0 86 86"><circle cx="43" cy="43" r="38"/><path d="M26 44l11 11 23-24"/></svg>
+    <h3>وصلنا طلبك</h3><p>رقم الطلب <b class="num ltr" id="rqCode"></b><br>موظفنا يتواصل معك على جوالك. احتفظ بالرقم للمتابعة.</p>
+    <button class="btn" style="width:100%" id="rqEnd">تمام</button>
   </div>
 </div></div>`;
 

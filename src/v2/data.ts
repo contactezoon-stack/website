@@ -3,6 +3,13 @@ import type { PublicPricingPackage } from "@/types/country";
 import { getPublicPricingPackagesAction } from "@/lib/actions/countries";
 import { getPublicWorkersAction, getWorkerByIdAction } from "@/lib/actions/workers";
 import { getSystemSettingsAction } from "@/lib/actions/settings";
+import { getPublicSupportStaffAction } from "@/lib/actions/users-admin";
+import { sanedCvs, sanedLinked } from "@/lib/saned/client";
+import { mapSanedCv, NO_PHOTO, type SanedCv } from "@/lib/saned/map";
+import { OTHER_PROFESSIONS } from "@/lib/utils/profession";
+import {
+  RENTAL_PERIODS, REQUEST_AGES, REQUEST_EXPERIENCE, REQUEST_NATIONALITIES, REQUEST_PROFESSIONS, REQUEST_RELIGIONS,
+} from "@/lib/validations/saned-request";
 import { resolveNationality } from "@/lib/utils/nationality";
 import { TITLES } from "./meta";
 
@@ -11,8 +18,14 @@ const JOBS: Record<string, string> = {
   nanny: "مربية أطفال",
   cook: "طباخة منزلية",
   elderly_care: "رعاية كبار سن",
+  ...Object.fromEntries(OTHER_PROFESSIONS.map((item) => [item.id, item.nameAr])),
 };
-const MARITAL = { single: "عزباء", married: "متزوجة", divorced: "مطلقة", widowed: "أرملة" } as const;
+const MARITAL: Record<string, [woman: string, man: string]> = {
+  single: ["عزباء", "أعزب"], married: ["متزوجة", "متزوج"], divorced: ["مطلقة", "مطلق"], widowed: ["أرملة", "أرمل"],
+};
+const RELIGION: Record<string, [woman: string, man: string]> = {
+  muslim: ["مسلمة", "مسلم"], non_muslim: ["غير مسلمة", "غير مسلم"],
+};
 const PLACEHOLDER_CR = "1010000000";
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
@@ -26,6 +39,7 @@ const https = (value?: string | null) => (value && /^(https:\/\/|\/(?!\/))/.test
 function toWorker(cv: WorkerCV) {
   const country = resolveNationality(cv.nationality || cv.nationalityEn);
   const history = cv.workExperience ?? [];
+  const man = cv.gender === "male" ? 1 : 0;
   return {
     id: cv.id,
     code: cv.referenceCode,
@@ -34,15 +48,23 @@ function toWorker(cv: WorkerCV) {
     c: country.code === "other" ? cv.nationality : country.code.toUpperCase(),
     nat: cv.nationalityAr,
     flag: country.code !== "other" && country.flagPath.startsWith("/") ? country.flagPath : https(cv.flag),
-    photo: https(cv.personalPhotoUrl),
+    photo: cv.personalPhotoUrl === NO_PHOTO ? "" : https(cv.personalPhotoUrl),
     full: https(cv.standingPhotoUrl),
     video: https(cv.videoUrl),
     age: cv.age,
-    exp: history.length ? 1 : 0,
-    yrs: history.reduce((sum, item) => sum + (Number(item.durationYears) || 0), 0),
-    rel: cv.religion === "muslim" ? "مسلمة" : "غير مسلمة",
-    mar: MARITAL[cv.maritalStatus] ?? "—",
-    kids: cv.numberOfKids ?? 0,
+    man,
+    // null: the CV does not say, so the page stays silent instead of claiming "no experience"
+    exp: cv.saned ? { has_gcc_exp: 1, first_timer: 0, unknown: null }[cv.experienceType] : history.length ? 1 : 0,
+    yrs: (cv.saned && cv.experienceYears) || history.reduce((sum, item) => sum + (Number(item.durationYears) || 0), 0),
+    expText: cv.saned?.experienceText ?? "",
+    // rel and mar are the filter values; relT and marT are what the visitor reads
+    rel: RELIGION[cv.religion]?.[0] ?? "",
+    relT: RELIGION[cv.religion]?.[man] ?? "",
+    mar: MARITAL[cv.maritalStatus]?.[0] ?? "",
+    marT: MARITAL[cv.maritalStatus]?.[man] ?? "",
+    kids: cv.saned ? cv.saned.children : cv.numberOfKids ?? 0,
+    langs: cv.saned?.languages ?? null,
+    more: cv.saned?.otherSkills ?? [],
     job: JOBS[cv.profession] ?? JOBS.domestic_worker,
     jobT: JOBS[cv.professionAr] ?? cv.professionAr,
     edu: cv.educationLevelAr,
@@ -74,6 +96,11 @@ function toWorker(cv: WorkerCV) {
   };
 }
 
+/** A worker the office rents out. Her price is agreed by phone, so none is shown. */
+function toRental(cv: SanedCv) {
+  return { ...toWorker(mapSanedCv(cv, [])), all: cv.skills, about: cv.about ?? "" };
+}
+
 function toCountry(item: PublicPricingPackage, index: number) {
   const meta = resolveNationality(item.code);
   return {
@@ -98,7 +125,9 @@ async function publishedWorkers() {
     Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
       getPublicWorkersAction({ status: "published", sortBy: "featured", limit: PAGE_SIZE, page: index + 2 })),
   );
-  return { cvs: [first, ...rest].flatMap((result) => result.workers), total: first.total };
+  const cvs = [first, ...rest].flatMap((result) => result.workers);
+  // Saned's list also carries workers held for another customer
+  return { cvs, total: sanedLinked() ? cvs.filter((cv) => cv.status === "published").length : first.total };
 }
 
 export async function getContact() {
@@ -128,18 +157,39 @@ export type Contact = Awaited<ReturnType<typeof getContact>>;
 
 /** Everything the page script needs, read from the same actions the classic design uses. */
 export async function getSiteData(contact: Contact, workerId?: string) {
-  const [packages, published, requested] = await Promise.all([
+  const linked = sanedLinked();
+  const [packages, published, single, rentals, staff] = await Promise.all([
     getPublicPricingPackagesAction(),
     publishedWorkers(),
-    workerId ? getWorkerByIdAction(workerId) : null,
+    // throws when Saned cannot be reached; the list below may still have her
+    workerId ? getWorkerByIdAction(workerId).catch(() => undefined) : null,
+    linked ? sanedCvs("rental") : [],
+    getPublicSupportStaffAction().catch(() => []),
   ]);
   const cvs = published.cvs;
+  const requested = single === undefined
+    ? cvs.find((cv) => [cv.id, cv.referenceCode].includes(workerId ?? "")) ?? null
+    : single;
   if (requested && !cvs.some((cv) => cv.id === requested.id)) cvs.push(requested);
   return {
     requested,
     data: {
       countries: packages.map(toCountry),
       workers: cvs.map(toWorker),
+      linked,
+      rentals: rentals.map(toRental),
+      jobs: OTHER_PROFESSIONS.map((item) => ({ id: item.id, name: item.nameAr })),
+      staff: staff.map((rep) => ({ name: rep.name, role: rep.role, phone: rep.phone, shown: rep.displayPhone, wa: digits(rep.whatsapp) })),
+      request: linked
+        ? {
+            nationality: REQUEST_NATIONALITIES.map((item) => [item.code, item.nameAr]),
+            profession: REQUEST_PROFESSIONS.map((item) => [item.id, item.nameAr]),
+            religion: REQUEST_RELIGIONS.map((item) => [item.id, item.nameAr]),
+            age: REQUEST_AGES.map((item) => [item, item === "40+" ? "40 فأكثر" : `من ${item.replace("-", " إلى ")}`]),
+            experience: REQUEST_EXPERIENCE.map((item) => [item.id, item.nameAr]),
+            rentalPeriod: RENTAL_PERIODS.map((item) => [item.id, item.nameAr]),
+          }
+        : null,
       total: published.total,
       titles: TITLES,
       settings: {

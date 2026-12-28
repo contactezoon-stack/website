@@ -10,7 +10,7 @@ export type Design = "new" | "old";
 export const DESIGN_COOKIE = "kafaa_design";
 
 const PATHS = new Set([
-  "/", "/packages", "/workers", "/procedures", "/track", "/about", "/contact", "/offer", "/privacy", "/terms",
+  "/", "/packages", "/workers", "/rental", "/procedures", "/track", "/about", "/contact", "/offer", "/privacy", "/terms",
 ]);
 
 export function requestedDesign(value?: string | null): Design | null {

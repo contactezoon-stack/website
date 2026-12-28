@@ -1,5 +1,6 @@
 import { submitPublicBookingAction } from "@/lib/actions/bookings";
 import { submitCampaignLeadAction } from "@/lib/actions/campaign-leads";
+import { submitSanedRequestAction } from "@/lib/actions/saned-requests";
 import { getTrackOrderByQueryAction } from "@/lib/actions/track";
 import { BodySizeError, readBoundedBody } from "@/lib/security/media-policy";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
     const result =
       action === "book" ? await submitPublicBookingAction(input)
         : action === "lead" ? await submitCampaignLeadAction(input)
+          : action === "request" ? await submitSanedRequestAction(input)
           : action === "track" ? await getTrackOrderByQueryAction(
             String(input.query ?? ""), input.verification ? String(input.verification) : undefined)
             : null;

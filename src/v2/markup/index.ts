@@ -6,6 +6,7 @@ import home from "./view-home";
 import packages from "./view-packages";
 import workers from "./view-workers";
 import profile from "./view-profile";
+import rental from "./view-rental";
 import procedures from "./view-procedures";
 import track from "./view-track";
 import about from "./view-about";
@@ -14,7 +15,7 @@ import offer from "./view-offer";
 import privacy from "./view-privacy";
 import terms from "./view-terms";
 
-const VIEWS = { home, packages, workers, profile, procedures, track, about, contact: contactView, offer, privacy, terms };
+const VIEWS = { home, packages, workers, profile, rental, procedures, track, about, contact: contactView, offer, privacy, terms };
 export type ViewKey = keyof typeof VIEWS;
 
 const escapeHtml = (value: string) =>
@@ -44,11 +45,14 @@ function withContact(html: string, contact: Contact) {
 }
 
 /** Current page in place; the rest wait in inert templates so moving between pages needs no reload. */
-export function renderBody(active: ViewKey, contact: Contact) {
-  const views = (Object.keys(VIEWS) as ViewKey[]).map((key) => {
+export function renderBody(active: ViewKey, contact: Contact, linked: boolean) {
+  const keys = (Object.keys(VIEWS) as ViewKey[]).filter((key) => linked || key !== "rental");
+  const views = keys.map((key) => {
     const on = key === active;
     const main = `<main class="view${on ? " on" : ""}" id="v-${key}">${VIEWS[key]}</main>`;
     return on ? main : `<template data-view="${key}">${main}</template>`;
   });
-  return withContact((active === "home" ? preloader : "") + top + views.join("") + bottom, contact);
+  const html = (active === "home" ? preloader : "") + top + views.join("") + bottom;
+  // links marked data-saned need the office system; without it they are left out
+  return withContact(linked ? html : html.replace(/<a [^>]*data-saned[\s\S]*?<\/a>/g, ""), contact);
 }

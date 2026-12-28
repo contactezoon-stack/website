@@ -26,7 +26,12 @@ const NAT=D.countries,W=D.workers,FLAG={};
 NAT.forEach(n=>FLAG[n.c]=n.flag);W.forEach(w=>{if(!FLAG[w.c])FLAG[w.c]=w.flag});
 const JOBS=["عاملة منزلية","مربية أطفال","طباخة منزلية","رعاية كبار سن"];
 const JOBKEY={domestic_worker:JOBS[0],nanny:JOBS[1],cook:JOBS[2],elderly_care:JOBS[3]};
-const NOPHOTO='/icon.svg';
+const NOPHOTO='/workers/no-photo.svg';
+D.jobs.forEach(j=>{JOBKEY[j.id]=j.name;if(W.some(w=>w.open&&w.job===j.name))JOBS.push(j.name)});
+const fl=(w,c='')=>w.flag?`<img${c&&` class="${c}"`} src="${w.flag}" alt="">`:'';
+const money=n=>n>0?fmt(n)+' ر.س':'تواصل معنا';
+const age=w=>w.age?`<div><b class="num">${w.age}</b>سنة</div>`:'';
+const exper=w=>w.exp===null?'':`<div><b class="num">${w.exp?(w.yrs||'✓'):'جديدة'}</b>${w.exp?(w.yrs?'سنوات خبرة':'لديها خبرة'):'بدون خبرة سابقة'}</div>`;
 const photo=w=>w.photo||NOPHOTO;
 const LV={none:["لا تجيد",0],basic:["مبتدئ",.35],good:["جيد",.7],fluent:["طلاقة",1]};
 const FAQ=[
@@ -83,7 +88,7 @@ $$('.relsw').forEach(sw=>sw.addEventListener('click',e=>{const b=e.target.closes
   const grid=sw.nextElementSibling;if(hasG&&!RM)gsap.fromTo(grid.querySelectorAll('.price b'),{y:-14,opacity:0},{y:0,opacity:1,stagger:.04,duration:.5,ease:'expo.out'})}));
 
 /* CV card */
-const card=w=>{const n=natOf(w.c);return `<article class="cv" data-rv data-qv="cv:${w.id}" data-go="/workers/${w.id}"><div class="cv-top"><img class="bf" src="${FLAG[w.c]}" alt=""><span class="id num">${w.code}</span><span class="av-ok">متاحة</span></div><div class="cv-av"><img src="${photo(w)}" alt="${w.nm}" loading="lazy"><img class="fl" src="${FLAG[w.c]}" alt=""></div><div class="cv-bd"><h4>${w.nm}</h4><span class="job">${n.n} · ${w.jobT}</span><div class="cv-facts"><div><b class="num">${w.age}</b>سنة</div><div><b class="num">${w.exp?(w.yrs||'✓'):'—'}</b>${w.exp?'سنوات خبرة':'جديدة'}</div><div><b class="num">${fmt(w.salary)}</b>الراتب</div></div><div class="tags"><span>${w.rel}</span><span>${w.mar}</span>${w.exp?'<span>خبرة سابقة</span>':''}</div><div class="cv-ft"><a class="btn sm" href="/workers/${w.id}">عرض السيرة</a></div></div></article>`};
+const card=w=>{const n=natOf(w.c);return `<article class="cv" data-rv data-qv="cv:${w.id}" data-go="/workers/${w.id}"><div class="cv-top">${fl(w,'bf')}<span class="id num">${w.code}</span><span class="av-ok">متاحة</span></div><div class="cv-av"><img src="${photo(w)}" alt="${w.nm}" loading="lazy">${fl(w,'fl')}</div><div class="cv-bd"><h4>${w.nm}</h4><span class="job">${n.n} · ${w.jobT}</span><div class="cv-facts">${age(w)}${exper(w)}${w.salary?`<div><b class="num">${fmt(w.salary)}</b>الراتب</div>`:''}</div><div class="tags">${w.relT?`<span>${w.relT}</span>`:''}${w.marT?`<span>${w.marT}</span>`:''}${w.exp?'<span>خبرة سابقة</span>':''}</div><div class="cv-ft"><a class="btn sm" href="/workers/${w.id}">عرض السيرة</a></div></div></article>`};
 const openCV=W.filter(w=>w.open);
 $('#featGrid').innerHTML=openCV.slice().sort((a,b)=>b.feat-a.feat).slice(0,4).map(card).join('');
 if(!openCV.length)$('#feat').hidden=true;
@@ -106,12 +111,12 @@ $('#resetF').onclick=()=>{Object.assign(F,{nat:'ALL',job:'',rel:'',exp:'',age:''
 $('#cvQ').addEventListener('input',e=>{F.q=e.target.value.trim();renderCat()});
 $('#cvSort').addEventListener('change',e=>{F.sort=e.target.value;renderCat()});
 function renderCat(){
-  let list=openCV.filter(w=>(F.nat==='ALL'||w.c===F.nat)&&(!F.job||w.job===F.job)&&(!F.rel||w.rel===F.rel)&&(F.exp===''||String(w.exp)===F.exp)&&(!F.mar||w.mar===F.mar)&&(!F.age||(w.age>=+F.age.split('-')[0]&&w.age<=+F.age.split('-')[1]))&&(!F.q||(w.code+w.nm+Object.keys(w.sk).filter(k=>w.sk[k]).join(' ')+w.jobT+w.en_).toLowerCase().includes(F.q.toLowerCase())));
+  let list=openCV.filter(w=>(F.nat==='ALL'||w.c===F.nat)&&(!F.job||w.job===F.job)&&(!F.rel||w.rel===F.rel)&&(F.exp===''||String(w.exp)===F.exp)&&(!F.mar||w.mar===F.mar)&&(!F.age||(w.age>=+F.age.split('-')[0]&&w.age<=+F.age.split('-')[1]))&&(!F.q||(w.code+w.nm+w.more.join(' ')+Object.keys(w.sk).filter(k=>w.sk[k]).join(' ')+w.jobT+w.en_).toLowerCase().includes(F.q.toLowerCase())));
   const S={feat:(a,b)=>b.feat-a.feat,new:(a,b)=>b.t-a.t,pa:(a,b)=>a.price-b.price,pd:(a,b)=>b.price-a.price,age:(a,b)=>a.age-b.age};
   list.sort(S[F.sort]);
     $('#count').textContent=openCV.length?`${list.length} من أصل ${openCV.length} سيرة متاحة`:'نجهّز دفعة سير جديدة، اطلب ترشيحك الآن';
   let h=list.map(card).join('');
-  h+=`<div class="ask" data-rv><span class="eyebrow">${list.length?'ما لقيت المناسبة؟':'لا توجد سير مطابقة حاليًا'}</span><h4>${list.length?'قولنا وش تحتاج ونرشّح لك':'نجيب لك سير مطابقة خلال أيام'}</h4><p>أرسل المواصفات، ومستشار كفاءة يرسل لك سير مطابقة على واتساب.</p><a class="btn sm" href="/contact">اطلب ترشيح ${arr}</a>${list.length||!openCV.length?'':'<button class="btn sm ghost" data-reset>إظهار كل السير</button>'}</div>`;
+  h+=`<div class="ask" data-rv><span class="eyebrow">${list.length?'ما لقيت المناسبة؟':'لا توجد سير مطابقة حاليًا'}</span><h4>${list.length?'قولنا وش تحتاج ونرشّح لك':'نجيب لك سير مطابقة خلال أيام'}</h4><p>أرسل المواصفات، ومستشار كفاءة يرسل لك سير مطابقة على واتساب.</p>${D.linked?`<button class="btn sm" data-ask="recruitment">اطلب طلبًا خاصًا ${arr}</button>`:`<a class="btn sm" href="/contact">اطلب ترشيح ${arr}</a>`}${list.length||!openCV.length?'':'<button class="btn sm ghost" data-reset>إظهار كل السير</button>'}</div>`;
   $('#allGrid').innerHTML=h;
   $('#natChips').innerHTML=`<button class="chipf${F.nat==='ALL'?' on':''}" data-n="ALL">جميع الدول</button>`+NAT.map(x=>`<button class="chipf${F.nat===x.c?' on':''}" data-n="${x.c}"><img src="${FLAG[x.c]}" alt="">${x.n}</button>`).join('');
   buildSide($('#side'));buildSide($('#sheet'));
@@ -130,31 +135,34 @@ let curW=null;
 function renderProfile(id){
   const w=W.find(x=>x.id===id||x.code===id);if(!w)return false;const n=natOf(w.c);curW=w;
   $('#pcrumb').textContent=w.code;
-  const sk=Object.entries(w.sk).map(([k,v])=>`<span class="${v?'y':'n'}"><i>${v?'✓':'–'}</i>${k}</span>`).join('');
-  const lang=[['العربية',w.ar],['الإنجليزية',w.en]].map(([l,v])=>`<div><span>${l}</span><span class="bar"><i data-v="${LV[v][1]}"></i></span><small style="color:var(--mute)">${LV[v][0]}</small></div>`).join('');
-  const hist=w.hist.length?w.hist.map(h=>`<div class="exp-row"><span class="y num">${h[2]||'—'}<small>سنوات</small></span><div><b>${h[1]}</b><br><small style="color:var(--mute)">${h[0]}</small></div></div>`).join(''):'<p style="color:var(--mute)">لا توجد خبرة عمل سابقة مسجّلة في السيرة.</p>';
+  const sk=Object.entries(w.sk).filter(x=>!w.langs||x[1]).concat(w.more.map(x=>[x,1])).map(([k,v])=>`<span class="${v?'y':'n'}"><i>${v?'✓':'–'}</i>${k}</span>`).join('');
+  const lang=w.langs?w.langs.map(l=>`<div><span>${l}</span></div>`).join(''):[['العربية',w.ar],['الإنجليزية',w.en]].map(([l,v])=>`<div><span>${l}</span><span class="bar"><i data-v="${LV[v][1]}"></i></span><small style="color:var(--mute)">${LV[v][0]}</small></div>`).join('');
+  const hist=w.hist.length?w.hist.map(h=>`<div class="exp-row"><span class="y num">${h[2]||'—'}<small>سنوات</small></span><div><b>${h[1]}</b><br><small style="color:var(--mute)">${h[0]}</small></div></div>`).join(''):w.expText?'':w.exp===null?'':w.exp?`<p style="color:var(--mute)">لديها خبرة سابقة${w.yrs?` (${w.yrs} سنوات)`:''}، والتفاصيل عند المستشار.</p>`:'<p style="color:var(--mute)">لا توجد خبرة عمل سابقة مسجّلة في السيرة.</p>';
+  const expBlk=hist+(w.expText?`<p style="color:var(--mute);white-space:pre-line">${w.expText}</p>`:'');
+  const kv=[['الحالة الاجتماعية',w.marT],['عدد الأطفال',w.kids===null?'':String(w.kids)],['المؤهل الدراسي',w.edu],['المدينة',w.city],['الطول',w.h?w.h+' سم':''],['الوزن',w.wt?w.wt+' كجم':'']].filter(x=>x[1]).map(x=>`<div><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('');
+  const blk=(t,c,b)=>b?`<div class="blk"><h3>${t}</h3>${c?`<div class="${c}">${b}</div>`:b}</div>`:'';
   $('#prof').innerHTML=`
   <div class="gal"><div class="main"><img id="gMain" src="${photo(w)}" alt="${w.nm}">${w.video?'<button class="play"><i><svg width="16" height="16"><use href="#i-play"/></svg></i>فيديو المقابلة</button>':''}</div>
     <div class="thumbs"><button class="on" data-th="a"><img src="${photo(w)}" alt="الصورة الشخصية"></button>${w.full&&w.full!==w.photo?`<button data-th="b"><img src="${w.full}" alt="صورة كاملة"></button>`:''}${w.video?`<button data-th="v"><img src="${photo(w)}" alt="فيديو المقابلة"><span class="vtag"><svg width="22" height="22"><use href="#i-play"/></svg></span></button>`:''}<button data-th="p"><span class="ptag">صورة الجواز<br>عند الحجز</span></button></div></div>
   <div class="pinfo">
     <span class="eyebrow"><i></i>${w.open?'متاحة للاستقدام الفوري':'محجوزة حاليًا'}</span>
     <h1 style="margin-top:12px">${w.nm}</h1>
-    <div class="sub"><img src="${FLAG[w.c]}" alt="">${n.n} · ${w.jobT} · <span class="num ltr">${w.code}</span></div>
-    <div class="facts"><div><b class="num">${w.age}</b>سنة</div><div><b class="num">${w.exp?(w.yrs||'✓'):'جديدة'}</b>${w.exp?'سنوات خبرة':'بدون خبرة سابقة'}</div><div><b>${w.rel}</b>الديانة</div><div><b class="num"><span class="ltr">${w.days||n.d}</span></b>يوم للوصول</div></div>
-    <div class="blk"><h3>البيانات الشخصية</h3><div class="kv"><div><span>الحالة الاجتماعية</span><span>${w.mar}</span></div><div><span>عدد الأطفال</span><span class="num">${w.kids}</span></div><div><span>المؤهل الدراسي</span><span>${w.edu}</span></div><div><span>المدينة</span><span>${w.city}</span></div><div><span>الطول</span><span class="num">${w.h?w.h+' سم':'—'}</span></div><div><span>الوزن</span><span class="num">${w.wt?w.wt+' كجم':'—'}</span></div></div></div>
-    <div class="blk"><h3>المهارات</h3><div class="ck-list">${sk}</div></div>
-    <div class="blk"><h3>اللغات</h3><div class="lang-lv">${lang}</div></div>
-    <div class="blk"><h3>الخبرات السابقة</h3>${hist}</div>
+    <div class="sub">${fl(w)}${n.n} · ${w.jobT} · <span class="num ltr">${w.code}</span></div>
+    <div class="facts">${age(w)}${exper(w)}${w.relT?`<div><b>${w.relT}</b>الديانة</div>`:''}<div><b class="num"><span class="ltr">${w.days||n.d}</span></b>يوم للوصول</div></div>
+    ${blk('البيانات الشخصية','kv',kv)}
+    ${blk('المهارات','ck-list',sk)}
+    ${blk('اللغات','lang-lv',lang)}
+    ${blk('الخبرات السابقة','',expBlk)}
     <div class="blk cost"><h3>التكلفة</h3>
-      <div class="row"><span>تكلفة الاستقدام (شامل الضريبة)</span><span class="num">${fmt(w.price)} ر.س</span></div>
+      <div class="row"><span>تكلفة الاستقدام (شامل الضريبة)</span><span class="num">${money(w.price)}</span></div>
       <div class="row"><span>توثيق العقد في مساند</span><span>مشمول</span></div>
       <div class="row"><span>الاستقبال في المطار</span><span>مشمول</span></div>
-      <div class="row"><span>الراتب الشهري بعد الوصول</span><span class="num">${fmt(w.salary)} ر.س</span></div>
-      <div class="tot"><span>تُدفع عبر مساند</span><b class="num">${fmt(w.price)} ر.س</b></div>
+      <div class="row"><span>الراتب الشهري بعد الوصول</span><span class="num">${money(w.salary)}</span></div>
+      <div class="tot"><span>تُدفع عبر مساند</span><b class="num">${money(w.price)}</b></div>
       <p class="inst">رسوم التأشيرة الحكومية (2,000 ر.س) تُسدد منفصلة عبر سداد.</p>
     </div>
     <div class="warn" style="margin-bottom:16px"><svg><use href="#i-alert"/></svg><span>كل المدفوعات تتم عبر منصة مساند فقط. كفاءة لا تطلب أي تحويل لحساب شخصي.</span></div>
-    <div class="sticky-book"><div><small>${n.n} · ضمان 90 يومًا</small><b class="num">${fmt(w.price)} ر.س</b></div>${w.open?`<button class="btn light" id="bookBtn">احجز السيرة ${arr}</button>`:`<a class="btn light" href="/workers">سير متاحة ${arr}</a>`}</div>
+    <div class="sticky-book"><div><small>${n.n} · ضمان 90 يومًا</small><b class="num">${money(w.price)}</b></div>${w.open?`<button class="btn light" id="bookBtn">احجز السيرة ${arr}</button>`:`<a class="btn light" href="/workers">سير متاحة ${arr}</a>`}</div>
   </div>`;
   $('#mini').innerHTML=`<img src="${photo(w)}" alt=""><div><b>${w.nm}</b><small>${n.n} · ${w.jobT} · <span class="num">${w.code}</span></small></div>`;
   const bb=$('#bookBtn');if(bb)bb.onclick=openModal;
@@ -182,10 +190,11 @@ modal.addEventListener('click',e=>{
 async function sendBooking(){
   const visa=digits($('#bkVisa').value),err=$('#bkErr'),btn=$('#bkSend');
   if(!fieldErr($('#bkVisa'),visa&&!/^19\d{8}$/.test(visa)?'رقم التأشيرة 10 أرقام ويبدأ بـ 19':''))return;
+  if(!$('#bkOk').checked){err.textContent='يرجى الموافقة على استخدام بياناتك للتواصل معك';return}
   err.textContent='';btn.disabled=true;btn.textContent='جاري الحجز...';
   const has=$('#bkHas').selectedIndex===0;
   try{
-    const r=await api.book({workerCvId:curW.id,clientName:$('#bkName').value.trim(),clientPhone:digits($('#bkPhone').value),visaNumber:visa,clientCity:$('#bkCity').value,notes:has?'لدى العميل تأشيرة جاهزة':'يحتاج مساعدة في إصدار التأشيرة'});
+    const r=await api.book({workerCvId:curW.id,clientName:$('#bkName').value.trim(),clientPhone:digits($('#bkPhone').value),visaNumber:visa,clientCity:$('#bkCity').value,consent:true,notes:has?'لدى العميل تأشيرة جاهزة':'يحتاج مساعدة في إصدار التأشيرة'});
     if(!r.success){err.textContent=r.error||'تعذر إتمام الحجز، حاول مرة أخرى.';return}
     $('#bkCode').textContent=r.trackingCode;curW.open=0;const k=openCV.indexOf(curW);if(k>-1)openCV.splice(k,1);
     setStep(3);
@@ -193,7 +202,7 @@ async function sendBooking(){
   finally{btn.disabled=false;btn.textContent='تأكيد الحجز'}
 }
 $('#closeM').onclick=closeModal;$('#doneM').onclick=()=>{closeModal();go('/track')};
-scrim.onclick=()=>{openSheet(false);closeModal();closeQV();closeVideo()};
+scrim.onclick=()=>{openSheet(false);closeModal();closeRq();closeQV();closeVideo()};
 
 /* FAQ boxes */
 function faqBox(host,items,withTools){
@@ -247,13 +256,18 @@ function qvHTML(type,key){
     return `<div class="qv-hd"><img class="qv-flag" src="${FLAG[n.c]}" alt=""><div><span class="eyebrow">باقة ${n.n}</span><h3>${n.n}</h3><p>${n.sk}</p></div></div>
     <div class="qv-g3"><div><b class="num">${fmt(n.pm)}</b>ر.س مسلمة</div><div><b class="num">${fmt(n.pn)}</b>ر.س غير مسلمة</div><div><b class="num">${fmt(n.s)}</b>ر.س راتب شهري</div></div>
     <div class="qv-row"><span><svg><use href="#i-clock"/></svg>مدة الوصول <b class="num ltr">${n.d}</b> يوم</span><span><svg><use href="#i-check"/></svg>شامل الضريبة ورسوم مساند</span></div>
-    ${ws.length?`<h4>سير متاحة الآن من ${n.n}</h4><div class="qv-cvs">${ws.slice(0,3).map(w=>`<a href="/workers/${w.id}" class="qv-cv"><img src="${photo(w)}" alt=""><span><b>${w.nm}</b><small>${w.jobT} · ${w.age} سنة</small></span></a>`).join('')}</div>`:`<p class="qv-note">لا توجد سير متاحة من ${n.n} حاليًا، ونقدر نرشّح لك خلال أيام.</p>`}
+    ${ws.length?`<h4>سير متاحة الآن من ${n.n}</h4><div class="qv-cvs">${ws.slice(0,3).map(w=>`<a href="/workers/${w.id}" class="qv-cv"><img src="${photo(w)}" alt=""><span><b>${w.nm}</b><small>${w.jobT}${w.age?` · ${w.age} سنة`:''}</small></span></a>`).join('')}</div>`:`<p class="qv-note">لا توجد سير متاحة من ${n.n} حاليًا، ونقدر نرشّح لك خلال أيام.</p>`}
     <div class="qv-acts"><a class="btn" href="${wl({nationality:n.id})}">تصفّح سير ${n.n} ${arr}</a><a class="btn ghost" href="/packages">قارن كل الباقات</a></div>`}
+  if(type==='staff')return `<div class="qv-hd"><span class="qv-ic"><svg><use href="#i-wa"/></svg></span><div><h3>مع من تود التواصل؟</h3><p>اختر الموظف لتبدأ محادثة واتساب معه.</p></div></div><div class="staff">${D.staff.map(p=>`<div><a class="w" data-direct="1" href="https://api.whatsapp.com/send?phone=${p.wa}${key?'&text='+encodeURIComponent(key):''}" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span><b>${p.name}</b><small>${p.role}</small></span><span class="num ltr">${p.shown}</span></a><a href="tel:${p.phone.replace(/\s+/g,'')}" aria-label="اتصال بـ ${p.name}"><svg><use href="#i-phone"/></svg></a></div>`).join('')}</div>`;
+  if(type==='rent'){const w=D.rentals[+key],txt=`السلام عليكم، أود الاستفسار عن تأجير (${raw(w.nm)}) بالكود [${raw(w.code)}] من جنسية (${raw(w.nat)}).`;
+    return `<div class="qv-cvhd"><img src="${w.full||photo(w)}" alt=""><div><span class="eyebrow"><i></i>${w.open?'متاحة للتأجير':'محجوزة حاليًا'}</span><h3>${w.nm}</h3><p>${w.nat} · ${w.jobT} · <span class="num ltr">${w.code}</span></p></div></div>${w.video?`<video src="${w.video}" controls playsinline preload="metadata" style="width:100%;max-height:50vh;border-radius:16px;background:#000;margin:12px 0"></video>`:''}
+    <div class="qv-g3">${age(w)}${exper(w)}${w.relT?`<div><b>${w.relT}</b>الديانة</div>`:''}</div>${w.langs&&w.langs.length?`<h4>اللغات</h4><p class="qv-p">${w.langs.join('، ')}</p>`:''}${w.all.length?`<h4>المهارات</h4><div class="tags" style="justify-content:flex-start">${w.all.map(x=>`<span>${x}</span>`).join('')}</div>`:''}${w.about?`<h4>نبذة</h4><p class="qv-p" style="white-space:pre-line">${w.about}</p>`:''}
+    <div class="qv-acts">${w.open?`<button class="btn" data-ask="rental" data-w="${key}">طلب تأجير ${arr}</button>`:''}<a class="btn ghost" href="${WA}&text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>استفسار واتساب</a></div>`}
   if(type==='cv'){const w=W.find(x=>x.id==key),n=natOf(w.c);
-    return `<div class="qv-cvhd"><img src="${photo(w)}" alt=""><div><span class="eyebrow"><i></i>متاحة الآن</span><h3>${w.nm}</h3><p><img src="${FLAG[w.c]}" alt="" style="width:22px;height:15px;border-radius:3px;display:inline;vertical-align:middle"> ${n.n} · ${w.jobT} · <span class="num ltr">${w.code}</span></p></div></div>
-    <div class="qv-g3"><div><b class="num">${w.age}</b>سنة</div><div><b class="num">${w.exp?(w.yrs||'✓'):'—'}</b>${w.exp?'سنوات خبرة':'جديدة'}</div><div><b>${w.rel}</b>الديانة</div></div>
-    <h4>المهارات</h4><div class="tags" style="justify-content:flex-start">${Object.entries(w.sk).filter(x=>x[1]).map(x=>`<span>${x[0]}</span>`).join('')}</div>
-    <div class="qv-row"><span>تكلفة الاستقدام <b class="num">${fmt(w.price)} ر.س</b></span><span>الراتب <b class="num">${fmt(w.salary)} ر.س</b></span></div>
+    return `<div class="qv-cvhd"><img src="${photo(w)}" alt=""><div><span class="eyebrow"><i></i>متاحة الآن</span><h3>${w.nm}</h3><p>${w.flag?`<img src="${w.flag}" alt="" style="width:22px;height:15px;border-radius:3px;display:inline;vertical-align:middle"> `:''}${n.n} · ${w.jobT} · <span class="num ltr">${w.code}</span></p></div></div>
+    <div class="qv-g3">${age(w)}${exper(w)}${w.relT?`<div><b>${w.relT}</b>الديانة</div>`:''}</div>
+    <h4>المهارات</h4><div class="tags" style="justify-content:flex-start">${Object.entries(w.sk).filter(x=>x[1]).map(x=>x[0]).concat(w.more).map(x=>`<span>${x}</span>`).join('')}</div>
+    <div class="qv-row"><span>تكلفة الاستقدام <b class="num">${money(w.price)}</b></span><span>الراتب <b class="num">${money(w.salary)}</b></span></div>
     <div class="qv-acts"><a class="btn" href="/workers/${w.id}">السيرة الكاملة ${arr}</a><a class="btn ghost" href="${wl({nationality:n.id||w.c})}">سير مشابهة</a></div>`}
   if(type==='step'){const s=STEPS[+key];
     return `<div class="qv-hd"><span class="qv-ic"><svg><use href="#${s.ic}"/></svg></span><div><span class="eyebrow">المرحلة ${+key+1} من 5 · ${s.d}</span><h3>${s.t}</h3></div></div><p class="qv-p">${s.p}</p>${ul(s.l)}
@@ -312,7 +326,7 @@ const vm=$('#vmodal');
 function openVideo(w){$('#vPoster').src=photo(w);$('#vHost').innerHTML=`<video src="${w.video}" poster="${photo(w)}" controls autoplay playsinline></video>`;$('#vCap').textContent='فيديو مقابلة '+raw(w.nm);vm.classList.add('on');scrim.classList.add('on');lenis&&lenis.stop()}
 function closeVideo(){$('#vHost').innerHTML='';vm.classList.remove('on');if(!modal.classList.contains('on')&&!qv.classList.contains('on'))scrim.classList.remove('on');lenis&&lenis.start()}
 vm.addEventListener('click',e=>{if(e.target===vm||e.target.closest('#vX'))closeVideo()});
-addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeModal()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeVideo();closeModal();closeRq()}});
 
 /* procedures: readiness + finance */
 const rdBoxes=$$('#readyList input');
@@ -346,6 +360,10 @@ const msgHTML=(t,p,code)=>`<div class="trk-msg">${code?`<span class="num ltr">${
 async function lookup(q,verify){
   let r;try{r=escDeep(await api.track(q,verify))}catch(e){r={success:false,error:'server_error'}}
   if(!r.success){const m=TE[r.error]||TE.server_error;if(verify){$('#tvErr').textContent=m;return}return showTrack(msgHTML('لا توجد نتيجة',m))}
+  if(r.askPhoneFor)return showTrack(`<div class="trk-msg"><span class="num ltr">${r.askPhoneFor}</span><h3>تأكيد صاحب الطلب</h3></div><form class="trk-verify" id="tvForm"><label class="in-f"><span>آخر 4 أرقام من الجوال المسجّل في الطلب</span><input class="num" id="tvIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></label><button class="btn">عرض الحالة</button><span class="form-err" id="tvErr" role="alert"></span></form>${waBtn}`);
+  if(r.saned){const o=r.saned,dt=o.arrivalDate||o.expectedArrival,st={done:'completed',current:'current',todo:'upcoming'};
+    if(!o.steps.length)return showTrack(msgHTML(o.label,o.status==='cancelled'?'تواصل مع المكتب إذا احتجت متابعة هذا الرقم.':'مستشارك يتواصل معك لإكمال العقد.',o.number));
+    return showTrack(`<div class="hd"><div><b style="font-family:var(--fd);font-size:19px">${o.label}</b><br><small class="num ltr" style="color:var(--mute)">${o.number}</small></div></div>${stagesHTML(o.steps.map(x=>({titleAr:x.label,status:st[x.state]})))}${dt?`<div class="kv"><div><span>${o.arrivalDate?'تاريخ الوصول':'الوصول المتوقع'}</span><span class="num ltr">${dt}</span></div></div>`:''}${waBtn}`)}
   if(r.booking){const c=TR[r.booking.status]||TR.pending;return showTrack(msgHTML(c[0],c[1],r.booking.trackingCode))}
   if(r.summary)return showTrack(`<div class="hd"><div><b style="font-family:var(--fd);font-size:19px">${r.summary.stageTitleAr}</b><br><small style="color:var(--mute)">عقد ${r.summary.contractMonthYear||''}</small></div><span class="eyebrow"><i></i>المرحلة ${r.summary.stageNumber} من ${r.summary.totalStages}</span></div>${stagesHTML(r.summary.stages)}<form class="trk-verify" id="tvForm"><p>لعرض بيانات العاملة وموعد الوصول، أكّد أنك صاحب الطلب.</p><label class="in-f"><span>رقم الجوال أو الهوية المسجّل في العقد</span><input id="tvIn" inputmode="numeric" autocomplete="off"></label><button class="btn">عرض التفاصيل</button><span class="form-err" id="tvErr" role="alert"></span></form>${waBtn}`);
   const o=r.data,cur=o.steps.find(x=>x.status==='current')||o.steps[o.steps.length-1];
@@ -355,6 +373,43 @@ $('#trkForm').addEventListener('submit',async e=>{e.preventDefault();const inp=$
 $('#trkRes').addEventListener('submit',async e=>{if(e.target.id!=='tvForm')return;e.preventDefault();const v=$('#tvIn').value.trim(),b=e.target.querySelector('button');if(!v)return;b.disabled=true;await lookup(trkQ,v);b.disabled=false});
 /* forms */
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800)};
+
+/* ===== rental workers and special requests (office system) ===== */
+const rq=$('#rqModal');let rqFor=null;
+function openRq(type,w){rqFor={type,w};const f=$('#rqForm');f.reset();$('#rqErr').textContent='';f.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+  $('#rqT').textContent=w?'طلب تأجير':'طلب خاص';$('#rqP').textContent=w?`${raw(w.nm)} · ${raw(w.nat)} · ${raw(w.jobT)}`:'اكتب المواصفات اللي تبحث عنها، ونبحث لك عنها ونتواصل معك.';
+  $('#rqNL').textContent=w?'ملاحظات':'مواصفات أخرى';$('#rqSpec').hidden=!!w;$('#rqRent').hidden=type!=='rental';
+  $('#rqDate').min=new Date().toLocaleDateString('en-CA');
+  f.classList.add('on');$('#rqDone').classList.remove('on');rq.classList.add('on');scrim.classList.add('on');lenis&&lenis.stop()}
+function closeRq(){if(!rq.classList.contains('on'))return;rq.classList.remove('on');scrim.classList.remove('on');lenis&&lenis.start()}
+if(D.linked){
+  const opt=(k,any)=>(any?'<option value="">لا يهم</option>':'')+D.request[k].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
+  $('#rqSpec').innerHTML=[['nationality','الجنسية'],['profession','المهنة'],['age','العمر'],['religion','الديانة'],['experience','الخبرة']].map(([k,t],i)=>`<label class="in-f${i===4?' rq-w':''}"><span>${t}</span><select data-rq="${k}">${opt(k,1)}</select></label>`).join('');
+  $('#rqPer').innerHTML=opt('rentalPeriod');
+  const rcard=(w,i)=>`<article class="cv" data-rv data-rent="${i}"><div class="cv-top">${fl(w,'bf')}<span class="id num">${w.code}</span><span class="av-ok${w.open?'':' held'}">${w.open?'متاحة':'محجوزة'}</span></div><div class="cv-av"><img src="${photo(w)}" alt="${w.nm}" loading="lazy">${fl(w,'fl')}</div><div class="cv-bd"><h4>${w.nm}</h4><span class="job">${w.nat} · ${w.jobT}</span><div class="cv-facts">${age(w)}${exper(w)}</div><div class="tags">${w.relT?`<span>${w.relT}</span>`:''}${w.marT?`<span>${w.marT}</span>`:''}</div><div class="cv-ft"><button class="btn sm">${w.open?'عرض وطلب تأجير':'عرض السيرة'}</button></div></div></article>`;
+  const n=D.rentals.length;
+  $('#rentGrid').innerHTML=D.rentals.map(rcard).join('')+`<div class="ask" data-rv><span class="eyebrow">${n?'ما لقيت المناسبة؟':'لا توجد عاملات متاحات للتأجير حاليًا'}</span><h4>${n?'أرسل المواصفات ونبحث لك':'أرسل لنا ما تحتاجه'}</h4><p>نتواصل معك عند توفر المناسب.</p><button class="btn sm" data-ask="rental">اطلب طلبًا خاصًا ${arr}</button></div>`;
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-ask]');if(a){closeQV();return openRq(a.dataset.ask,a.dataset.w?D.rentals[+a.dataset.w]:null)}
+  const c=e.target.closest('[data-rent]');if(c)openQV('rent',c.dataset.rent);
+});
+$('#rqX').onclick=closeRq;$('#rqEnd').onclick=closeRq;rq.addEventListener('click',e=>{if(e.target===rq)closeRq()});
+$('#rqForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget,err=$('#rqErr'),btn=$('#rqSend');err.textContent='';
+  if(!validateForm(f))return;if(!$('#rqOk').checked){err.textContent='يرجى الموافقة على استخدام بياناتك للتواصل معك';return}
+  const {type,w}=rqFor,g=k=>w?'':f.querySelector(`[data-rq="${k}"]`).value;
+  btn.disabled=true;btn.textContent='جاري الإرسال...';
+  try{const r=await api.request({type,cvCode:w?w.code:null,nationality:g('nationality'),profession:g('profession'),religion:g('religion'),age:g('age'),experience:g('experience'),
+      rentalStart:type==='rental'?$('#rqDate').value:'',rentalPeriod:type==='rental'?$('#rqPer').value:'',rentalQuantity:type==='rental'?$('#rqQty').value:'',
+      name:$('#rqName').value.trim(),phone:$('#rqPhone').value,city:$('#rqCity').value.trim(),notes:$('#rqNotes').value.trim(),consent:true});
+    if(!r.success){err.textContent=r.error||'تعذر الإرسال، حاول مرة أخرى.';return}
+    $('#rqCode').textContent=r.reference;f.classList.remove('on');$('#rqDone').classList.add('on')}
+  catch(x){err.textContent='تعذر الاتصال. تأكد من الإنترنت أو راسلنا على واتساب.'}
+  finally{btn.disabled=false;btn.textContent='إرسال الطلب'}});
+/* office WhatsApp links let the customer pick a member of staff first, like the classic site */
+if(D.staff.length)document.addEventListener('click',e=>{const a=e.target.closest('a[href*="api.whatsapp.com"]');
+  if(!a||a.dataset.direct||e.button||e.ctrlKey||e.metaKey)return;const u=new URL(a.href);if(u.searchParams.get('phone')!==raw(S.whatsapp))return;
+  e.preventDefault();openQV('staff',u.searchParams.get('text')||'')});
 
 /* ===== contact page interactions ===== */
 (function(){
@@ -496,7 +551,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 
 /* ===== router with curtain transition ===== */
 function killST(){if(hasG){ScrollTrigger.getAll().forEach(t=>{try{t.animation&&!t.vars.scrub&&t.animation.progress(1)}catch(e){}t.kill()});gsap.matchMediaRefresh&&0}}
-const ROUTES=['packages','workers','procedures','track','about','contact','offer','privacy','terms'];
+const ROUTES=[...(D.linked?['rental']:[]),'packages','workers','procedures','track','about','contact','offer','privacy','terms'];
 const TITLES=D.titles,POS={};let cur=null,popNav=false;
 const here=()=>location.pathname+location.search+location.hash;
 /* internal links stay in the page; anything unknown is a normal navigation */
@@ -509,7 +564,7 @@ document.addEventListener('click',e=>{
   if(a){const h=a.getAttribute('href');if(!h.startsWith('/')||a.target||a.dataset.sec)return;const u=new URL(h,location.origin);if(!known(u.pathname))return;e.preventDefault();go(h);return}
   const c=e.target.closest('[data-go]');if(c)go(c.dataset.go);
 });
-addEventListener('popstate',()=>{popNav=true;closeQV();closeModal();closeMenu();route()});
+addEventListener('popstate',()=>{popNav=true;closeQV();closeModal();closeRq();closeMenu();route()});
 const natParam=v=>{if(!v)return'ALL';const x=v.toLowerCase().trim();const n=NAT.find(n=>[n.c.toLowerCase(),n.id,n.en.toLowerCase(),n.n].includes(x));return n?n.c:'ALL'};
 const relParam=v=>v==='muslim'?'مسلمة':v==='non_muslim'?'غير مسلمة':'';
 function render(){

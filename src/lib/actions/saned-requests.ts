@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
-import { sanedCacheTag, sanedLinked, sanedRequest } from "@/lib/saned/client";
+import { revalidatePath } from "next/cache";
+import { sanedLinked, sanedRequest } from "@/lib/saned/client";
+import { refreshSanedCvs } from "@/lib/saned/refresh";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { REQUEST_PROFESSIONS, requestMessage, sanedRequestSchema, type SanedRequestInput } from "@/lib/validations/saned-request";
 
@@ -31,7 +32,7 @@ export async function submitSanedRequestAction(raw: SanedRequestInput): Promise<
       consent: true,
     });
     if (d.cvCode && (res.ok || res.status === 404 || res.status === 409)) {
-      updateTag(sanedCacheTag);
+      refreshSanedCvs();
       revalidatePath("/rental");
     }
     if (res.ok) return { success: true, reference: res.data.reference };
