@@ -11,6 +11,7 @@ import {
   RENTAL_PERIODS, REQUEST_AGES, REQUEST_EXPERIENCE, REQUEST_NATIONALITIES, REQUEST_PROFESSIONS, REQUEST_RELIGIONS,
 } from "@/lib/validations/saned-request";
 import { resolveNationality } from "@/lib/utils/nationality";
+import { DEFAULT_RECRUITMENT_COUNTRIES } from "@/data/default-countries";
 import { TITLES } from "./meta";
 
 const JOBS: Record<string, string> = {
@@ -118,6 +119,28 @@ function toCountry(item: PublicPricingPackage, index: number) {
   };
 }
 
+/** The six countries and prices the classic design shows while the dashboard's price list is empty. */
+const FALLBACK_SKILLS: Record<string, string> = {
+  PH: "اللغة الإنجليزية ورعاية الأطفال",
+  ET: "سرعة الوصول وتكلفة اقتصادية",
+  KE: "اللغة الإنجليزية والنشاط العالي",
+  UG: "التكلفة الاقتصادية وسرعة الإنجاز",
+  ID: "الطبخ الخليجي والتنظيف الشامل",
+  LK: "الخبرة والهدوء ورعاية المسنين",
+};
+
+function fallbackCountries() {
+  return DEFAULT_RECRUITMENT_COUNTRIES.filter((item) => item.code in FALLBACK_SKILLS).map((item, index) => {
+    const meta = resolveNationality(item.code);
+    return {
+      c: item.code, id: meta.canonicalId, n: item.nameAr, en: item.nameEn,
+      pm: item.priceMuslim ?? item.defaultPrice, pn: item.priceNonMuslim ?? item.defaultPrice,
+      s: item.defaultSalary, d: days(item.visaProcessingDays), sk: FALLBACK_SKILLS[item.code],
+      flag: meta.flagPath, f: index === 0 ? 1 : 0,
+    };
+  });
+}
+
 async function publishedWorkers() {
   const first = await getPublicWorkersAction({ status: "published", sortBy: "featured", limit: PAGE_SIZE, page: 1 });
   const pages = Math.min(first.totalPages, MAX_PAGES);
@@ -174,7 +197,7 @@ export async function getSiteData(contact: Contact, workerId?: string) {
   return {
     requested,
     data: {
-      countries: packages.map(toCountry),
+      countries: packages.length ? packages.map(toCountry) : fallbackCountries(),
       workers: cvs.map(toWorker),
       linked,
       rentals: rentals.map(toRental),
