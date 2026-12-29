@@ -33,7 +33,7 @@ interface GoogleReviewsData {
   reviews: GoogleReviewItem[];
 }
 
-const DEFAULT_MAPS_URL = "https://maps.google.com/?cid=7474591436681583481";
+const DEFAULT_MAPS_URL = "https://maps.google.com/?cid=5987747262891692597";
 
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (

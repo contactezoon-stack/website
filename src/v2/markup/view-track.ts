@@ -15,10 +15,10 @@ const html = `<div class="wrap page-top">
       <div>
         <div class="trk-3" style="margin-top:0">
           <div class="pc" data-rv><span class="pi"><svg><use href="#i-search"/></svg></span><h3>1. أدخل الرقم</h3><p>رقم تتبّع الحجز أو التأشيرة أو عقد مساند.</p></div>
-          <div class="pc" data-rv><span class="pi"><svg><use href="#i-bolt"/></svg></span><h3>2. استعلام فوري</h3><p>مزامنة مباشرة مع سجلات ومراحل التشغيل.</p></div>
-          <div class="pc" data-rv><span class="pi"><svg><use href="#i-plane"/></svg></span><h3>3. تابع المراحل الخمس</h3><p>العقد، الوكالة، الفحص، التأشيرة، والمطار.</p></div>
+          <div class="pc" data-rv><span class="pi"><svg><use href="#i-bolt"/></svg></span><h3>2. استعلام مباشر</h3><p>تظهر لك حالة الطلب من سجلاتنا مباشرة.</p></div>
+          <div class="pc" data-rv><span class="pi"><svg><use href="#i-plane"/></svg></span><h3>3. تابع المراحل الخمس</h3><p>العقد والوكالة والفحص والتأشيرة والوصول.</p></div>
         </div>
-        <p class="note">استفسار عاجل؟ اتصل بالهاتف الموحّد <a class="ltr" href="tel:0163637171" style="color:var(--teal);font-weight:600">016 363 7171</a></p>
+        <p class="note">لديك استفسار عاجل؟ اتصل بالهاتف الموحّد <a class="ltr" href="tel:0163637171" style="color:var(--teal);font-weight:600">016 363 7171</a></p>
       </div>
     </div>
   </div>`;

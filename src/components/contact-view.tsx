@@ -330,7 +330,7 @@ export function ContactView() {
                 </div>
 
                 <a
-                  href="https://maps.google.com/?q=مكتب+كفاءة+للاستقدام+عنيزة"
+                  href="https://maps.google.com/?cid=5987747262891692597"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-6 w-full py-3.5 px-4 bg-white dark:bg-[#071f2d] hover:bg-slate-50 dark:hover:bg-[#0f2f42] text-[#0a2c3d] dark:text-white hover:text-[#207281] dark:hover:text-teal-300 border border-slate-200 dark:border-[#144358] rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-2xs hover:scale-[1.02] active:scale-95"
@@ -657,7 +657,7 @@ export function ContactView() {
                   <div className="w-full h-[280px] sm:h-[320px] rounded-2xl overflow-hidden border border-slate-200 dark:border-[#144358] relative bg-slate-100 dark:bg-[#071f2d] shadow-inner">
                     <iframe
                       title="موقع شركة كفاءة للاستقدام على خرائط جوجل"
-                      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3618.347318021156!2d43.9912759!3d26.0827289!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1581e18d6e32644b%3A0x86134b223eb39e99!2z2YXZg9iq2Kgg2YPZgdin2KHYqSDZhNmE2KXYs9iq2YLYr9in2YU!5e0!3m2!1sar!2ssa!4v1700000000000!5m2!1sar!2ssa"
+                      src="https://maps.google.com/maps?cid=5987747262891692597&hl=ar&z=16&output=embed"
                       width="100%"
                       height="100%"
                       style={{ border: 0 }}
@@ -714,7 +714,7 @@ export function ContactView() {
                       : "هل تحتاج توجيهات للوصول؟"}
                   </span>
                   <a
-                    href="https://maps.google.com/?q=مكتب+كفاءة+للاستقدام+عنيزة"
+                    href="https://maps.google.com/?cid=5987747262891692597"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-black text-[#207281] dark:text-teal-300 hover:underline"

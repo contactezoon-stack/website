@@ -416,7 +416,7 @@ export function HomeContact() {
                 <span>
                   {locale === "en"
                     ? "Zamel Al-Sulaim Rd, Unaizah, Al-Qassim Province, Saudi Arabia"
-                    : "طريق زامل السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية"}
+                    : "شارع زامل العبدالله السليم، عنيزة، منطقة القصيم، المملكة العربية السعودية"}
                 </span>
               </p>
 
@@ -428,7 +428,7 @@ export function HomeContact() {
                       ? "Kafaa Recruitment Company Location on Google Maps"
                       : "موقع شركة كفاءة للاستقدام على خرائط جوجل"
                   }
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3618.347318021156!2d43.9912759!3d26.0827289!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1581e18d6e32644b%3A0x86134b223eb39e99!2z2YXZg9iq2Kgg2YPZgdin2KHYqSDZhNmE2KXYs9iq2YLYr9in2YU!5e0!3m2!1sar!2ssa!4v1700000000000!5m2!1sar!2ssa"
+                  src="https://maps.google.com/maps?cid=5987747262891692597&hl=ar&z=16&output=embed"
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
@@ -489,7 +489,7 @@ export function HomeContact() {
                   : "هل تحتاج توجيهات للوصول؟"}
               </span>
               <a
-                href="https://maps.google.com/?q=مكتب+كفاءة+للاستقدام+عنيزة"
+                href="https://maps.google.com/?cid=5987747262891692597"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-black text-[#207281] dark:text-teal-400 hover:underline"

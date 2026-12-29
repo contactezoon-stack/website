@@ -30,7 +30,7 @@ export function buildOrganizationJsonLd(siteUrl: string = getSiteUrl()) {
     },
     address: {
       "@type": "PostalAddress",
-      streetAddress: "طريق الملك عبدالعزيز",
+      streetAddress: "شارع زامل العبدالله السليم",
       addressLocality: "عنيزة",
       addressRegion: "القصيم",
       addressCountry: "SA",

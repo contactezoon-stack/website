@@ -167,7 +167,8 @@ export async function getContact() {
     license: settings?.musanedLicenseNumber?.trim() || "4027836",
     // the dashboard default is a placeholder, so keep the real registration until it is edited
     cr: cr && cr !== PLACEHOLDER_CR ? cr : "1131317540",
-    address: settings?.officeAddress?.trim() || "",
+    // the seeded default misnames the street; the markup carries the address shown on Google Maps
+    address: /^طريق زامل السليم/.test(settings?.officeAddress?.trim() ?? "") ? "" : settings?.officeAddress?.trim() || "",
     x: https(settings?.socialTwitter),
     instagram: https(settings?.socialInstagram),
     tiktok: https(settings?.socialTiktok),

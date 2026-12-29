@@ -37,10 +37,14 @@ function withContact(html: string, contact: Contact) {
     ["https://instagram.com/kafaa_rec", contact.instagram],
     ["https://tiktok.com/@kafaa_rec", contact.tiktok],
     ["https://snapchat.com/add/kafaa_rec", contact.snapchat],
-    ["طريق زامل السليم، عنيزة، منطقة القصيم", contact.address.replace(/،?\s*المملكة العربية السعودية\s*$/, "")],
+    ["شارع زامل العبدالله السليم، عنيزة، منطقة القصيم", contact.address.replace(/،?\s*المملكة العربية السعودية\s*$/, "")],
   ];
   const table = new Map(swaps.filter(([, to]) => to).map(([from, to]) => [from, escapeHtml(to)]));
   const pattern = new RegExp([...table.keys()].map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+  // banners uploaded in the dashboard take the place of the stock photos
+  const [living, , family] = contact.hero;
+  if (living) html = html.replaceAll("/v2/img/hero.jpg", escapeHtml(living)).replaceAll("/v2/img/about.jpg", escapeHtml(living));
+  if (family) html = html.replaceAll("/v2/img/home.jpg", escapeHtml(family));
   return html.replace(pattern, (match) => table.get(match) ?? match);
 }
 

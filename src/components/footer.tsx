@@ -346,7 +346,7 @@ export function Footer() {
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-[#288596] dark:text-teal-400 shrink-0 mt-0.5" />
                 <a
-                  href="https://maps.google.com/?cid=7474591436681583481"
+                  href="https://maps.google.com/?cid=5987747262891692597"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="leading-snug hover:text-[#288596] dark:hover:text-teal-300 transition-colors"

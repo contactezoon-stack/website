@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const GOOGLE_MAPS_URL = "https://maps.google.com/?cid=7474591436681583481";
+const GOOGLE_MAPS_URL = "https://maps.google.com/?cid=5987747262891692597";
 
 export async function GET() {
   const featurableId = process.env.FEATURABLE_WIDGET_ID;
