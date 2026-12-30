@@ -84,8 +84,71 @@ export const PAGES = {
 
 export type PageKey = keyof typeof PAGES;
 
+/** English names, titles and descriptions. */
+export const PAGES_EN: Record<PageKey, { name: string; title: string; description: string }> = {
+  home: {
+    name: "Home",
+    title: "Kafaa Recruitment | Musaned licence 4027836",
+    description: "The official website of Kafaa Recruitment. Approved domestic worker recruitment under the Ministry of Human Resources and Musaned, made simple and reliable.",
+  },
+  packages: {
+    name: "Packages & prices",
+    title: "Approved packages and official prices | Kafaa Recruitment",
+    description: "Compare approved domestic worker packages from the Philippines, Indonesia, Kenya, Uganda, Sri Lanka and Ethiopia at official Musaned prices with a 90-day guarantee.",
+  },
+  workers: {
+    name: "CV catalogue",
+    title: "Available CVs | Kafaa Recruitment",
+    description: "Browse available domestic worker CVs from the Philippines, Indonesia, Ethiopia, Kenya, Uganda and Sri Lanka. Review experience and skills and book through Musaned.",
+  },
+  rental: {
+    name: "Workers for hire",
+    title: "Workers for hire | Kafaa Recruitment",
+    description: "Domestic workers already in the Kingdom, for hire through Kafaa Recruitment. View CVs and send your request.",
+  },
+  procedures: {
+    name: "Process & requirements",
+    title: "Recruitment steps, documents and requirements | Kafaa Recruitment",
+    description: "Every step of recruiting a domestic worker on Musaned: required documents for citizens and residents, financial requirements and the 90-day guarantee.",
+  },
+  track: {
+    name: "Track request",
+    title: "Track your request by visa or Musaned contract number | Kafaa Recruitment",
+    description: "Check your domestic worker recruitment status by visa or Musaned contract number, through all five stages.",
+  },
+  about: {
+    name: "About Kafaa",
+    title: "About Kafaa Recruitment | Musaned licence 4027836",
+    description: "Kafaa Recruitment is licensed by the Ministry of Human Resources and Social Development, no. 4027836. Our vision, mission and values.",
+  },
+  contact: {
+    name: "Contact us",
+    title: "Contact us | Kafaa Recruitment",
+    description: "Contact Kafaa Recruitment in Unaizah, Qassim. Phone 0163637171, WhatsApp 0532986666, enquiry form and office map.",
+  },
+  offer: {
+    name: "Offers",
+    title: "Domestic worker offers with a 90-day guarantee | Kafaa Recruitment",
+    description: "Claim your domestic worker recruitment offer with Kafaa. Full 90-day guarantee and 100% Musaned contracts, licence 4027836.",
+  },
+  privacy: {
+    name: "Privacy policy",
+    title: "Privacy policy | Kafaa Recruitment",
+    description: "Privacy and confidentiality policy of Kafaa Recruitment, Musaned licence 4027836, in line with the Saudi PDPL.",
+  },
+  terms: {
+    name: "Terms & conditions",
+    title: "Terms & conditions | Kafaa Recruitment",
+    description: "Terms, conditions and service policies of Kafaa Recruitment, Musaned licence 4027836.",
+  },
+};
+
 export const TITLES = Object.fromEntries(
   Object.entries(PAGES).map(([key, page]) => [key, page.title]),
+) as Record<PageKey, string>;
+
+export const TITLES_EN = Object.fromEntries(
+  Object.entries(PAGES_EN).map(([key, page]) => [key, page.title]),
 ) as Record<PageKey, string>;
 
 export function pageFor(slug: string[]): { page: PageKey; workerId?: string } | null {

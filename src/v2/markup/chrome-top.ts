@@ -57,7 +57,7 @@ const html = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
 <header class="hdr" id="hdr">
   <div class="hdr-top"><div class="wrap">
     <div class="l"><span><svg><use href="#i-shield"/></svg>ترخيص مساند 4027836</span><span><svg><use href="#i-pin"/></svg>عنيزة، القصيم</span><span><svg><use href="#i-clock"/></svg>السبت – الخميس · 9 ص – 1 م و 4 م – 9 م</span></div>
-    <div class="l"><a class="ltr" href="tel:0163637171">016 363 7171</a><a class="lang" href="/" id="enBtn" lang="en" aria-label="English version">EN</a></div>
+    <div class="l"><a class="ltr" href="tel:0163637171">016 363 7171</a><a class="lang" href="/" data-lang lang="en" aria-label="English version">EN</a></div>
   </div></div>
   <div class="in">
     <a href="/" class="brand" aria-label="شركة كفاءة للاستقدام"><span class="lg"><svg><use href="#logo"/></svg></span><span><b>كفاءة للاستقدام</b><small>KAFAA RECRUITMENT</small></span></a>
@@ -73,7 +73,7 @@ const html = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
     </nav>
     <div class="acts">
       <a class="btn sm" href="/workers">تصفّح السير <svg class="ar"><use href="#i-arrow"/></svg></a>
-      <button class="burger" id="burger" aria-label="القائمة"><span></span><span></span></button>
+      <a class="lang m-lang" href="/" data-lang lang="en" aria-label="English version">EN</a><button class="burger" id="burger" aria-label="القائمة"><span></span><span></span></button>
     </div>
   </div>
 </header>

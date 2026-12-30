@@ -3,7 +3,7 @@
  *
  * - SITE_DESIGN=v2 makes the new design the default. Remove it to go back to the classic one.
  * - ?design=new or ?design=old previews either one in a single browser for a week.
- * - The English site is always the classic design, because v2 is Arabic only.
+ * - Language does not matter here: v2 serves Arabic and English (src/v2/en.ts).
  */
 export type Design = "new" | "old";
 
@@ -17,12 +17,10 @@ export function requestedDesign(value?: string | null): Design | null {
   return value === "new" || value === "old" ? value : null;
 }
 
-export function usesDesignV2({ preview, configured, locale }: {
+export function usesDesignV2({ preview, configured }: {
   preview: Design | null;
   configured?: string;
-  locale?: string;
 }) {
-  if (locale === "en") return false;
   return preview ? preview === "new" : configured === "v2";
 }
 

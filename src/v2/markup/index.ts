@@ -1,4 +1,5 @@
-import type { Contact } from "../data";
+import type { Contact, Lang } from "../data";
+import { EN } from "../en";
 import top from "./chrome-top";
 import bottom from "./chrome-bottom";
 import preloader from "./preloader";
@@ -48,15 +49,42 @@ function withContact(html: string, contact: Contact) {
   return html.replace(pattern, (match) => table.get(match) ?? match);
 }
 
+const ARABIC = /[\u0600-\u06ff]/;
+const words = (text: string) => {
+  const phrase = text.trim();
+  return text.replace(phrase, () => EN[phrase.replace(/\s+/g, " ")] ?? phrase);
+};
+
+/**
+ * English copy of the markup. data-* values stay Arabic because filters and the office's records use them,
+ * and an <option> keeps its Arabic text as its value for the same reason.
+ */
+export function toEnglish(html: string) {
+  return html
+    .replace(/<option>([^<]+)<\/option>/g, (_, text) => `<option value="${text}">${text}</option>`)
+    .replace(/<[^>]*>|[^<]+/g, (part) => {
+      if (!ARABIC.test(part)) return part;
+      return part[0] === "<"
+        ? part.replace(/\b(aria-label|placeholder|title|alt)="([^"]*)"/g, (_, name, text) => `${name}="${words(text)}"`)
+        : words(part);
+    })
+    // "+1,850" reads "1,850+" in English
+    .replace(/>\+([\d,]+)</g, ">$1+<")
+    // the arrow points forward, which is right in English
+    .replace(/(<symbol id="i-arrow"[^>]*>)([\s\S]*?)(<\/symbol>)/, '$1<g transform="matrix(-1 0 0 1 24 0)">$2</g>$3')
+    .replace(/(data-lang) lang="en" aria-label="English version">EN</g, '$1 lang="ar" aria-label="النسخة العربية">عربي<');
+}
+
 /** Current page in place; the rest wait in inert templates so moving between pages needs no reload. */
-export function renderBody(active: ViewKey, contact: Contact, linked: boolean) {
+export function renderBody(active: ViewKey, contact: Contact, linked: boolean, lang: Lang) {
   const keys = (Object.keys(VIEWS) as ViewKey[]).filter((key) => linked || key !== "rental");
   const views = keys.map((key) => {
     const on = key === active;
     const main = `<main class="view${on ? " on" : ""}" id="v-${key}">${VIEWS[key]}</main>`;
     return on ? main : `<template data-view="${key}">${main}</template>`;
   });
-  const html = (active === "home" ? preloader : "") + top + views.join("") + bottom;
+  const arabic = (active === "home" ? preloader : "") + top + views.join("") + bottom;
+  const html = lang === "en" ? toEnglish(arabic) : arabic;
   // links marked data-saned need the office system; without it they are left out
   return withContact(linked ? html : html.replace(/<a [^>]*data-saned[\s\S]*?<\/a>/g, ""), contact);
 }

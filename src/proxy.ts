@@ -45,7 +45,6 @@ export async function proxy(request: NextRequest) {
   const v2 = !admin && usesDesignV2({
     preview: preview ?? requestedDesign(request.cookies.get(DESIGN_COOKIE)?.value),
     configured: process.env.SITE_DESIGN,
-    locale: request.cookies.get("NEXT_LOCALE")?.value,
   }) ? designPath(pathname) : null;
   const target = request.nextUrl.clone();
   if (v2) target.pathname = v2;

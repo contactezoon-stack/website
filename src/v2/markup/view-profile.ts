@@ -24,7 +24,7 @@ const html = `<div class="wrap page-top" style="padding-bottom:20px"><div class=
   </section>
   <section class="sec wk-faq" style="padding-top:0">
     <div class="wrap faq">
-      <div><span class="eyebrow">قبل الحجز</span><h2 class="h2x" style="font-size:clamp(28px,4vw,44px)">أسئلة قبل الحجز هذه السيرة</h2><p style="color:var(--mute);margin:12px 0 22px">لم تجد إجابتك؟ مستشارنا في خدمتك عبر واتساب أو الهاتف.</p><a class="btn ghost" href="/contact">تواصل مع مستشار</a></div>
+      <div><span class="eyebrow">قبل الحجز</span><h2 class="h2x" style="font-size:clamp(28px,4vw,44px)">أسئلة شائعة قبل حجز هذه السيرة</h2><p style="color:var(--mute);margin:12px 0 22px">لم تجد إجابتك؟ مستشارنا في خدمتك عبر واتساب أو الهاتف.</p><a class="btn ghost" href="/contact">تواصل مع مستشار</a></div>
       <div class="faqbox" data-faq="profile"></div>
     </div>
   </section>`;

@@ -3,6 +3,7 @@ import { IBM_Plex_Sans_Arabic, Readex_Pro } from "next/font/google";
 import { I18nProvider } from "@/i18n/context";
 import { PublicTracking } from "@/components/tracking/public-tracking";
 import { getContact } from "@/v2/data";
+import { getLang } from "@/v2/lang";
 import "@/v2/site.css";
 
 const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
@@ -18,15 +19,15 @@ const BOOT = `(function(){var h=document.documentElement;h.classList.add('js');w
 
 export default async function DesignV2Layout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const { settings } = await getContact();
+  const [{ settings }, lang] = await Promise.all([getContact(), getLang()]);
   return (
-    <html lang="ar" dir="rtl" className={`${readex.variable} ${plex.variable}`} suppressHydrationWarning>
+    <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} className={`${readex.variable} ${plex.variable}`} suppressHydrationWarning>
       <head>
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body suppressHydrationWarning>
         {children}
-        <I18nProvider initialLocale="ar">
+        <I18nProvider initialLocale={lang}>
           <PublicTracking nonce={nonce} isTrackingEnabled={settings?.isTrackingEnabled}
             snapchatPixelId={settings?.snapchatPixelId} tiktokPixelId={settings?.tiktokPixelId}
             metaPixelId={settings?.metaPixelId} googleTagId={settings?.googleTagId}

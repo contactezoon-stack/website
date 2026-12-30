@@ -1816,3 +1816,35 @@ aside[aria-label="تفضيلات الإعلانات"].fixed button{border:1px so
   .bn-bg::after{background:linear-gradient(180deg,rgba(6,27,38,.7) 0,rgba(6,27,38,.08) 120px,rgba(6,27,38,.12) 230px,rgba(6,27,38,.82) 340px,#061b26 430px)}
   .bn-dots{bottom:auto;top:-42px;inset-inline:0;justify-content:center}
 }
+
+/* ---------- English: the same design read from the left ---------- */
+[dir="ltr"] body{line-height:1.65}
+[dir="ltr"] .brand small{text-align:left}
+[dir="ltr"] .btn:hover .ar{transform:translateX(5px)}
+[dir="ltr"] .hero h1 em::after,[dir="ltr"] .banner h1 em::after,[dir="ltr"] .sk .bar i,[dir="ltr"] .stepper i::after,[dir="ltr"] .pre .bar i,[dir="ltr"] .lang-lv .bar i,[dir="ltr"] .nav a::after,[dir="ltr"] .vbar i{transform-origin:left}
+[dir="ltr"] .jrail i,[dir="ltr"] .pre .bar i{background:linear-gradient(90deg,var(--sand),#5fc3cf)}
+@media (min-width:821px){[dir="ltr"] .jrail i{transform-origin:left}}
+[dir="ltr"] .f-col a:hover,[dir="ltr"] .mnav-in a:hover .mi,[dir="ltr"] .mnav-in a.on .mi{transform:translateX(4px)}
+[dir="ltr"] .cm:hover{transform:translateX(6px)}
+[dir="ltr"] .scroll-cue{transform:translateX(-50%)}
+[dir="ltr"] .cat-top .chips{-webkit-mask:linear-gradient(270deg,transparent 0,#000 28px);mask:linear-gradient(270deg,transparent 0,#000 28px)}
+[dir="ltr"] .mnav{clip-path:circle(0 at 92% 40px)}
+[dir="ltr"] body.menu .mnav{clip-path:circle(150% at 92% 40px)}
+[dir="ltr"] .banner h1{max-width:15ch;line-height:1.12}
+@keyframes mq-ltr{to{transform:translateX(-50%)}}
+@media (min-width:821px){
+  [dir="ltr"] .bn-pics{left:19%}
+  [dir="ltr"] .bn-bg::after{background:linear-gradient(90deg,#061b26 0%,#061b26 19%,rgba(6,27,38,.86) 36%,rgba(6,27,38,.42) 54%,rgba(6,27,38,.06) 74%),linear-gradient(0deg,rgba(6,27,38,.94) 4%,rgba(6,27,38,.5) 24%,transparent 46%),linear-gradient(180deg,rgba(6,27,38,.72),transparent 24%)}
+}
+[dir="ltr"] .strip-track,[dir="ltr"] .marq .track,[dir="ltr"] .rv-track{animation-name:mq-ltr}
+[dir="ltr"] .nav a,[dir="ltr"] .hdr .btn,[dir="ltr"] .brand b{white-space:nowrap}
+[dir="ltr"] .counters b{text-align:left!important}
+[dir="ltr"] #cvSort,[dir="ltr"] .in-f select,[dir="ltr"] .trk-bar select,[dir="ltr"] .calc select,[dir="ltr"] .sortsel{background-position:right 14px center}
+[dir="ltr"] .cf-cnt{float:right}
+@media (min-width:1101px) and (max-width:1380px){[dir="ltr"] .nav a{padding-inline:7px;font-size:13.5px}[dir="ltr"] .hdr .in{gap:14px}}
+@media (max-width:820px){[dir="ltr"] .ct-intent .lbl{flex:none}}
+.m-lang{display:none}
+@media (max-width:820px){.m-lang{display:grid;place-items:center;min-width:44px;height:36px;padding:0 12px;margin-inline-start:auto;font-size:13.5px;font-weight:600;color:var(--navy);border-color:rgba(10,44,61,.2)}.m-lang+.burger{margin-inline-start:12px}
+  body.on-home .hdr:not(.solid) .m-lang,body.menu .m-lang{color:#fff;border-color:rgba(255,255,255,.35)}}
+/* the floating button must not cover the booking bar */
+@media (min-width:821px){body.view-profile .wa-float{bottom:112px}}

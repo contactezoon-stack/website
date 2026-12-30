@@ -56,7 +56,8 @@ export function SiteBridge({ data }: { data: SiteData }) {
     if (started) return;
     started = true;
     document.documentElement.dataset.ready = "1";
-    void import("./app").then(({ start }) => start(data, api));
+    void Promise.all([import("./app"), data.lang === "en" ? import("./en") : null])
+      .then(([{ start }, words]) => start(data, api, words?.EN));
     document.addEventListener("click", (event) => {
       const link = (event.target as Element).closest?.('a[href*="api.whatsapp.com"]');
       if (link) trackContactWhatsApp(link.classList.contains("wa-float") ? "floating_button" : "site_link");

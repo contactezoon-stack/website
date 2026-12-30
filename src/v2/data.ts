@@ -12,7 +12,11 @@ import {
 } from "@/lib/validations/saned-request";
 import { resolveNationality } from "@/lib/utils/nationality";
 import { DEFAULT_RECRUITMENT_COUNTRIES } from "@/data/default-countries";
-import { TITLES } from "./meta";
+import { EN } from "./en";
+import { TITLES, TITLES_EN } from "./meta";
+
+export type Lang = "ar" | "en";
+const say = (lang: Lang, value: string) => (lang === "en" ? EN[value.trim()] ?? value : value);
 
 const JOBS: Record<string, string> = {
   domestic_worker: "عاملة منزلية",
@@ -37,17 +41,19 @@ const days = (value?: string) => (value ?? "").replace(/[^\d–-]/g, "").replace
 const https = (value?: string | null) => (value && /^(https:\/\/|\/(?!\/))/.test(value) ? value : "");
 
 /** Only these CV fields reach the browser; passport and agency data never do. */
-function toWorker(cv: WorkerCV) {
+function toWorker(cv: WorkerCV, lang: Lang) {
+  const en = lang === "en";
+  const t = (value: string) => say(lang, value);
   const country = resolveNationality(cv.nationality || cv.nationalityEn);
   const history = cv.workExperience ?? [];
   const man = cv.gender === "male" ? 1 : 0;
   return {
     id: cv.id,
     code: cv.referenceCode,
-    nm: cv.fullNameAr,
+    nm: (en && cv.fullNameEn) || cv.fullNameAr,
     en_: cv.fullNameEn ?? "",
     c: country.code === "other" ? cv.nationality : country.code.toUpperCase(),
-    nat: cv.nationalityAr,
+    nat: (en && cv.nationalityEn) || cv.nationalityAr,
     flag: country.code !== "other" && country.flagPath.startsWith("/") ? country.flagPath : https(cv.flag),
     photo: cv.personalPhotoUrl === NO_PHOTO ? "" : https(cv.personalPhotoUrl),
     full: https(cv.standingPhotoUrl),
@@ -58,23 +64,23 @@ function toWorker(cv: WorkerCV) {
     exp: cv.saned ? { has_gcc_exp: 1, first_timer: 0, unknown: null }[cv.experienceType] : history.length ? 1 : 0,
     yrs: (cv.saned && cv.experienceYears) || history.reduce((sum, item) => sum + (Number(item.durationYears) || 0), 0),
     expText: cv.saned?.experienceText ?? "",
-    // rel and mar are the filter values; relT and marT are what the visitor reads
+    // rel, mar and job are the filter values, Arabic in both languages; relT and marT are what the visitor reads
     rel: RELIGION[cv.religion]?.[0] ?? "",
-    relT: RELIGION[cv.religion]?.[man] ?? "",
+    relT: t(RELIGION[cv.religion]?.[man] ?? ""),
     mar: MARITAL[cv.maritalStatus]?.[0] ?? "",
-    marT: MARITAL[cv.maritalStatus]?.[man] ?? "",
+    marT: t(MARITAL[cv.maritalStatus]?.[man] ?? ""),
     kids: cv.saned ? cv.saned.children : cv.numberOfKids ?? 0,
-    langs: cv.saned?.languages ?? null,
-    more: cv.saned?.otherSkills ?? [],
+    langs: cv.saned?.languages.map(t) ?? null,
+    more: (cv.saned?.otherSkills ?? []).map(t),
     job: JOBS[cv.profession] ?? JOBS.domestic_worker,
-    jobT: JOBS[cv.professionAr] ?? cv.professionAr,
-    edu: cv.educationLevelAr,
-    city: cv.cityOfOriginAr,
+    jobT: (en && cv.professionEn) || (JOBS[cv.professionAr] ?? cv.professionAr),
+    edu: t((en && cv.educationLevelEn) || cv.educationLevelAr),
+    city: t((en && cv.cityOfOriginEn) || cv.cityOfOriginAr),
     h: cv.heightCm ?? 0,
     wt: cv.weightKg ?? 0,
     ar: cv.arabicLevel ?? "none",
     en: cv.englishLevel ?? "none",
-    sk: {
+    sk: Object.fromEntries(Object.entries({
       "تنظيف": cv.skills.cleaning ? 1 : 0,
       "غسيل وكي": cv.skills.washingIroning ? 1 : 0,
       "رعاية أطفال": cv.skills.childCare ? 1 : 0,
@@ -82,10 +88,10 @@ function toWorker(cv: WorkerCV) {
       "رعاية رضّع": cv.skills.infantsCare ? 1 : 0,
       "رعاية كبار سن": cv.skills.elderlyCare ? 1 : 0,
       ...(cv.skills.specialNeedsCare ? { "احتياجات خاصة": 1 } : {}),
-    },
+    }).map(([name, has]) => [t(name), has])),
     hist: history.map((item) => [
-      item.countryAr || item.country || "",
-      item.positionAr || item.position || "",
+      t((en && item.country) || item.countryAr || item.country || ""),
+      t((en && item.position) || item.positionAr || item.position || ""),
       Number(item.durationYears) || 0,
     ] as const),
     price: cv.recruitmentPrice,
@@ -98,44 +104,45 @@ function toWorker(cv: WorkerCV) {
 }
 
 /** A worker the office rents out. Her price is agreed by phone, so none is shown. */
-function toRental(cv: SanedCv) {
-  return { ...toWorker(mapSanedCv(cv, [])), all: cv.skills, about: cv.about ?? "" };
+function toRental(cv: SanedCv, lang: Lang) {
+  return { ...toWorker(mapSanedCv(cv, []), lang), all: cv.skills.map((skill) => say(lang, skill)), about: cv.about ?? "" };
 }
 
-function toCountry(item: PublicPricingPackage, index: number) {
+function toCountry(item: PublicPricingPackage, index: number, lang: Lang) {
   const meta = resolveNationality(item.code);
   return {
     c: item.code,
     id: meta.code === "other" ? item.id : meta.canonicalId,
-    n: item.countryAr,
+    n: lang === "en" ? item.countryEn || item.countryAr : item.countryAr,
+    ar: item.countryAr,
     en: item.countryEn,
     pm: amount(item.priceMuslim ?? item.price),
     pn: amount(item.priceNonMuslim ?? item.price),
     s: amount(item.salary),
     d: days(item.duration),
-    sk: item.popularSkill,
+    sk: lang === "en" ? item.popularSkillEn || item.popularSkill : item.popularSkill,
     flag: meta.code !== "other" && meta.flagPath.startsWith("/") ? meta.flagPath : https(item.flag),
     f: index === 0 ? 1 : 0,
   };
 }
 
 /** The six countries and prices the classic design shows while the dashboard's price list is empty. */
-const FALLBACK_SKILLS: Record<string, string> = {
-  PH: "اللغة الإنجليزية ورعاية الأطفال",
-  ET: "سرعة الوصول وتكلفة اقتصادية",
-  KE: "اللغة الإنجليزية والنشاط العالي",
-  UG: "التكلفة الاقتصادية وسرعة الإنجاز",
-  ID: "الطبخ الخليجي والتنظيف الشامل",
-  LK: "الخبرة والهدوء ورعاية المسنين",
+const FALLBACK_SKILLS: Record<string, [ar: string, en: string]> = {
+  PH: ["اللغة الإنجليزية ورعاية الأطفال", "English and childcare"],
+  ET: ["سرعة الوصول وتكلفة اقتصادية", "Fast arrival, low cost"],
+  KE: ["اللغة الإنجليزية والنشاط العالي", "English and high energy"],
+  UG: ["التكلفة الاقتصادية وسرعة الإنجاز", "Low cost, quick process"],
+  ID: ["الطبخ الخليجي والتنظيف الشامل", "Gulf cooking and full cleaning"],
+  LK: ["الخبرة والهدوء ورعاية المسنين", "Experienced, calm, elderly care"],
 };
 
-function fallbackCountries() {
+function fallbackCountries(lang: Lang) {
   return DEFAULT_RECRUITMENT_COUNTRIES.filter((item) => item.code in FALLBACK_SKILLS).map((item, index) => {
     const meta = resolveNationality(item.code);
     return {
-      c: item.code, id: meta.canonicalId, n: item.nameAr, en: item.nameEn,
+      c: item.code, id: meta.canonicalId, n: lang === "en" ? item.nameEn : item.nameAr, ar: item.nameAr, en: item.nameEn,
       pm: item.priceMuslim ?? item.defaultPrice, pn: item.priceNonMuslim ?? item.defaultPrice,
-      s: item.defaultSalary, d: days(item.visaProcessingDays), sk: FALLBACK_SKILLS[item.code],
+      s: item.defaultSalary, d: days(item.visaProcessingDays), sk: FALLBACK_SKILLS[item.code][lang === "en" ? 1 : 0],
       flag: meta.flagPath, f: index === 0 ? 1 : 0,
     };
   });
@@ -180,7 +187,8 @@ export async function getContact() {
 export type Contact = Awaited<ReturnType<typeof getContact>>;
 
 /** Everything the page script needs, read from the same actions the classic design uses. */
-export async function getSiteData(contact: Contact, workerId?: string) {
+export async function getSiteData(contact: Contact, lang: Lang, workerId?: string) {
+  const pick = (item: { nameAr: string; nameEn: string }) => (lang === "en" ? item.nameEn : item.nameAr);
   const linked = sanedLinked();
   const [packages, published, single, rentals, staff] = await Promise.all([
     getPublicPricingPackagesAction(),
@@ -198,24 +206,25 @@ export async function getSiteData(contact: Contact, workerId?: string) {
   return {
     requested,
     data: {
-      countries: packages.length ? packages.map(toCountry) : fallbackCountries(),
-      workers: cvs.map(toWorker),
+      lang,
+      countries: packages.length ? packages.map((item, index) => toCountry(item, index, lang)) : fallbackCountries(lang),
+      workers: cvs.map((cv) => toWorker(cv, lang)),
       linked,
-      rentals: rentals.map(toRental),
+      rentals: rentals.map((cv) => toRental(cv, lang)),
       jobs: OTHER_PROFESSIONS.map((item) => ({ id: item.id, name: item.nameAr })),
-      staff: staff.map((rep) => ({ name: rep.name, role: rep.role, phone: rep.phone, shown: rep.displayPhone, wa: digits(rep.whatsapp) })),
+      staff: staff.map((rep) => ({ name: rep.name, role: say(lang, rep.role), phone: rep.phone, shown: rep.displayPhone, wa: digits(rep.whatsapp) })),
       request: linked
         ? {
-            nationality: REQUEST_NATIONALITIES.map((item) => [item.code, item.nameAr]),
-            profession: REQUEST_PROFESSIONS.map((item) => [item.id, item.nameAr]),
-            religion: REQUEST_RELIGIONS.map((item) => [item.id, item.nameAr]),
-            age: REQUEST_AGES.map((item) => [item, item === "40+" ? "40 فأكثر" : `من ${item.replace("-", " إلى ")}`]),
-            experience: REQUEST_EXPERIENCE.map((item) => [item.id, item.nameAr]),
-            rentalPeriod: RENTAL_PERIODS.map((item) => [item.id, item.nameAr]),
+            nationality: REQUEST_NATIONALITIES.map((item) => [item.code, pick(item)]),
+            profession: REQUEST_PROFESSIONS.map((item) => [item.id, pick(item)]),
+            religion: REQUEST_RELIGIONS.map((item) => [item.id, pick(item)]),
+            age: REQUEST_AGES.map((item) => [item, lang === "en" ? item.replace("40+", "40 or over").replace("-", " to ") : item === "40+" ? "40 فأكثر" : `من ${item.replace("-", " إلى ")}`]),
+            experience: REQUEST_EXPERIENCE.map((item) => [item.id, pick(item)]),
+            rentalPeriod: RENTAL_PERIODS.map((item) => [item.id, pick(item)]),
           }
         : null,
       total: published.total,
-      titles: TITLES,
+      titles: lang === "en" ? TITLES_EN : TITLES,
       settings: {
         phone: contact.phone,
         whatsapp: contact.whatsapp,

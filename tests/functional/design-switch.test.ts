@@ -13,10 +13,6 @@ test("preview choice wins over the default in both directions", () => {
   assert.equal(requestedDesign("anything"), null);
 });
 
-test("English visitors always get the classic design", () => {
-  assert.equal(usesDesignV2({ preview: "new", configured: "v2", locale: "en" }), false);
-});
-
 test("only public pages are mapped", () => {
   assert.equal(designPath("/"), "/v2");
   assert.equal(designPath("/workers/KFR-PH-101"), "/v2/workers/KFR-PH-101");
